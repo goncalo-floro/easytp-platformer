@@ -65,7 +65,7 @@ def main(playwright, name):
         press = lambda text, **k: ui.get_by_role("button", name=text, **k).first.click()  # noqa: E731
         tab = lambda text: ui.get_by_role("tab", name=text).click()  # noqa: E731
         shown = lambda: ui.locator("main:not([hidden])")  # noqa: E731
-        shot = lambda n: SHOTS and page.screenshot(path=os.path.join(SHOTS, n + ".png"))  # noqa: E731
+        shot = lambda n: SHOTS and page.screenshot(path=os.path.join(SHOTS, f"{name}-{n}.png"))  # noqa: E731
 
         def wait(script, seconds=15):  # wait_for_function precisa de eval, que a interface não tem
             for _ in range(seconds * 5):
@@ -340,7 +340,7 @@ def site(playwright, name):
             colors = Image.open(io.BytesIO(ui.locator("#game-box iframe").screenshot())).convert("RGB").getcolors(1 << 24)
             assert len(colors) > 12, "o jogo está em branco"
             if SHOTS:
-                page.screenshot(path=os.path.join(SHOTS, "site.png"))
+                page.screenshot(path=os.path.join(SHOTS, f"{name}-site.png"))
             ui.get_by_role("button", name="Voltar a editar").click()
         page.wait_for_timeout(1800)
         page.reload()
