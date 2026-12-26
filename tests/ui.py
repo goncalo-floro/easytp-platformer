@@ -370,7 +370,7 @@ def site(playwright, name):
         drop(os.path.join(project, "assets", "sprites", "corrida.png"), os.path.join(project, "assets", "audio", "sfx", "boing.wav"))
         expect(ui.locator("dialog")).to_have_count(0)
         if name == "webkit":  # o Playwright não consegue responder por nós aos pedidos de worklets
-            errors = [e for e in errors if "Cross-origin script load denied" not in e]
+            errors = [e for e in errors if "Cross-origin script load denied" not in e and "apply a stylesheet" not in e]  # o estilo é o que ele põe para tirar fotografias
         assert not errors, errors
         if os.environ.get("GODOT"):
             os.environ["SIMPLE"] = "1"

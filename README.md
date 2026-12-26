@@ -15,7 +15,7 @@ easytp platformer                          # abre a interface
 easytp platformer new "O meu jogo"         # cria logo o jogo de exemplo
 ```
 
-Também dá na app, em **Ferramentas**. `easytp platformer help` mostra todas as opções. O jogo abre no [Godot](https://godotengine.org/download) 4.3 ou mais recente.
+Também dá na app e no [site](https://goncalo-floro.github.io/easy_templates/#ferramentas), em **Ferramentas**. No site, escreve lá `goncalo-floro/easytp-platformer`. `easytp platformer help` mostra todas as opções. O jogo abre no [Godot](https://godotengine.org/download) 4.3 ou mais recente.
 
 ## O que dá para fazer
 
