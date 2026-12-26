@@ -194,6 +194,30 @@ func rules() -> void:
 	await frames(50)
 	check(absf(lift.global_position.y - lift_y) > 8.0 and absf(hero.global_position.y - lift.global_position.y - gap) < 3.0, "o elevador leva o boneco")
 
+	# Com os dedos: dois ao mesmo tempo, e deslizar de um botão para o outro
+	await open("res://src/levels/level_1.tscn")
+	hero = player()
+	await frames(20)
+	before = hero.global_position.x
+	touch(0, Vector2(60, 158), true)
+	await frames(20)
+	check(hero.global_position.x - before > 10.0, "anda com um dedo no botão")
+	touch(1, Vector2(300, 150), true)
+	await frames(4)
+	check(hero.velocity.y < 0.0 and hero.velocity.x > 0.0, "e salta com outro ao mesmo tempo")
+	touch(1, Vector2.ZERO, false)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = Vector2(20, 156)
+	get_viewport().push_input(drag, true)
+	await frames(20)
+	check(hero.velocity.x < 0.0, "deslizar para o outro lado muda de direção")
+	touch(2, Vector2(160, 12), true)
+	await frames(4)
+	check(get_tree().paused and not Input.is_action_pressed("move_left"), "o botão de pausa para o jogo e larga o resto")
+	await shot("touch")
+	scene().get_node("Pause").set_paused(false)
+
 	# Saltar na parede: encostado ao degrau
 	await open("res://src/levels/level_1.tscn")
 	hero = player()
@@ -249,6 +273,14 @@ func tap(action: String) -> void:
 	press(action)
 	await frames(3)
 	press(action, false)
+
+
+func touch(finger: int, place: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = place
+	event.pressed = down
+	get_viewport().push_input(event, true)
 
 
 func walks(hero: Player, count: int) -> float:

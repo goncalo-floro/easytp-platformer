@@ -17,6 +17,7 @@ func _ready() -> void:
 	Game.level_name = title
 	add_child(load("res://src/ui/hud.tscn").instantiate())
 	add_child(load("res://src/ui/pause.tscn").instantiate())
+	add_child(Touch.new())
 	Sound.play_music(music, music_volume)
 	for actor in find_children("*", "Actor", true, false):
 		actor.level_settings = settings

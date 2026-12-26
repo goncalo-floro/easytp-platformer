@@ -69,43 +69,56 @@ async function findFiles() {
 }
 
 // ---------- criar o projeto ----------
-async function iconOf() {
-  const frame = M().player.anims.idle.frames[0], [w, h] = Assets.size(frame), canvas = el("canvas", { width: 128, height: 128 }), g = canvas.getContext("2d");
+async function iconOf(side = 128) {
+  const frame = M().player.anims.idle.frames[0], [w, h] = Assets.size(frame), canvas = el("canvas", { width: side, height: side }), g = canvas.getContext("2d");
+  g.scale(side / 128, side / 128);
   g.fillStyle = "#a9e0d4"; g.beginPath(); g.roundRect(0, 0, 128, 128, 24); g.fill(); g.imageSmoothingEnabled = false;
   await Assets.bitmap(Assets.get(frame.image));
   if (frame.image === "player") g.drawImage(Assets.image("player"), 8, 8, 16, 16, 16, 18, 96, 96); else Assets.draw(g, frame, 64, 64, { center: true, scale: 100 / Math.max(w, h) });
   return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
 }
-/** Para onde vai o jogo: godot, pygame ou web. Vazio se a pessoa desistir. */
+/** O que se leva e para que plataformas: { base, platforms }, ou null se a pessoa desistir. */
 function askTarget() {
-  const target = (id, title, text) => el("button", { value: id, className: "target" }, el("b", {}, title), el("span", {}, text));
+  const list = Targets.list(L), names = Targets.names(L), chosen = Object.assign({ base: "ready", platforms: ["windows", "web"] }, askTarget.last);
   return new Promise(resolve => {
-    const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Exportar para onde?", "Export to what?")),
-      target("godot", "Godot", L("Um projeto com cenas e código, para continuares a fazer o jogo no editor do Godot.", "A project with scenes and code, to keep making the game in the Godot editor.")),
-      target("pygame", "Pygame", L("O jogo todo em Python, com os níveis e as personagens em ficheiros simples de mudar.", "The whole game in Python, with levels and characters in files that are easy to change.")),
-      target("web", "Web", L("Uma página já pronta a jogar. Abre com dois cliques, e podes pô-la no itch.io ou no GitHub Pages.", "A page that is ready to play. It opens with a double click, and you can put it on itch.io or GitHub Pages.")),
-      el("p", { className: "hint" }, L("Para mais tarde abrires o jogo aqui outra vez, exporta para Godot ou Pygame: levam um platformer.json.", "To open the game here again later, export to Godot or Pygame: they include a platformer.json.")),
-      el("div", { className: "bar" }, el("button", { value: "" }, L("Cancelar", "Cancel")))));
-    dialog.addEventListener("close", () => { dialog.remove(); resolve(dialog.returnValue); });
-    document.body.append(dialog); dialog.showModal();
+    const platforms = el("div", { className: "platforms" }), hint = el("p", { className: "hint", id: "platform-hint" }), go = el("button", { value: "ok", className: "main" }, L("Exportar", "Export"));
+    const update = () => { hint.textContent = Targets.hint(L, chosen.base, chosen.platforms); go.disabled = !chosen.platforms.length; };
+    const draw = () => {
+      const can = list.find(([id]) => id === chosen.base)[3];
+      chosen.platforms = chosen.platforms.filter(p => can.includes(p));
+      if (!chosen.platforms.length) chosen.platforms = ["windows"];
+      platforms.replaceChildren(...can.map(id => { const box = el("input", { type: "checkbox", checked: chosen.platforms.includes(id), onchange: () => { chosen.platforms = can.filter(p => p === id ? box.checked : chosen.platforms.includes(p)); update(); } }); return el("label", {}, box, names[id]); }));
+      update();
+    };
+    const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Exportar", "Export")),
+      el("fieldset", {}, el("legend", {}, L("O que queres levar?", "What do you want to take?")), ...list.map(([id, title, text]) => el("label", { className: "target" }, el("input", { type: "radio", name: "base", value: id, checked: id === chosen.base, onchange: () => { chosen.base = id; draw(); } }), el("b", {}, title), el("span", {}, text)))),
+      el("fieldset", {}, el("legend", {}, L("Para onde? Podes escolher várias.", "For what? You can choose several.")), platforms, hint),
+      el("div", { className: "bar" }, go, el("button", { value: "", formNoValidate: true }, L("Cancelar", "Cancel")))));
+    dialog.addEventListener("close", () => { dialog.remove(); if (dialog.returnValue) askTarget.last = { ...chosen }; resolve(dialog.returnValue ? chosen : null); });
+    draw(); document.body.append(dialog); dialog.showModal();
   });
 }
 async function create() {
   settle();
   if (!await findFiles()) return;
-  const base = await askTarget();
-  if (!base) return;
-  const model = { ...M(), assets: Assets.used(M()) }, options = { hero: model.hero, language: portuguese ? "pt" : "en", example: false };
-  if (base === "web") {
-    notice(L("A juntar o jogo...", "Putting the game together..."));
-    try { const files = { "game.data.js": await Engine2D.web(model), "icon.png": await iconOf() }; clearTimeout(notice.timer); $("notice").textContent = ""; await easytp.create({ base, options, files }); }
-    catch (e) { notice(L("Não consegui exportar: ", "The export failed: ") + e.message); }
-    return;
+  const target = await askTarget();
+  if (!target) return;
+  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: portuguese ? "pt" : "en", example: false, windows: on("windows"), web: on("web") };
+  let files = {};
+  if (base === "ready") {
+    notice(L("A juntar o jogo...", "Putting the game together..."), 60000);
+    try {
+      if (on("windows")) files["windows/game/game.zip"] = new Uint8Array(await Engine2D.pack(model));
+      if (on("web")) Object.assign(files, { "browser/game.data.js": await Engine2D.web(model), "browser/icon.png": await iconOf(512) });
+    } catch (e) { return notice(L("Não consegui exportar: ", "The export failed: ") + e.message); }
+    notice("");
+  } else {
+    files = base === "pygame" ? Pygame.build(model) : { ...Godot.build(model), ...Targets.presets(platforms) };
+    for (const a of Object.values(model.assets)) files[a.path] = { file: a.file };
+    files["assets/icon.png"] = await iconOf(base === "godot" ? 512 : 128); // o Android quer um grande
   }
-  const files = base === "pygame" ? Pygame.build(model) : Godot.build(model);
-  for (const a of Object.values(model.assets)) files[a.path] = { file: a.file };
-  files["assets/icon.png"] = await iconOf();
-  files["platformer.json"] = JSON.stringify(model, (key, value) => key === "file" ? undefined : value);
+  // Assim qualquer uma destas pastas se pode voltar a abrir aqui. Na versão pronta a jogar não vai, porque é para dar a outras pessoas.
+  if (base !== "ready") files["platformer.json"] = JSON.stringify(model, (key, value) => key === "file" ? undefined : value);
   clearTimeout(saving); easytp.save(JSON.stringify(model)); // a interface fecha-se a seguir
   await easytp.create({ base, options, files });
 }

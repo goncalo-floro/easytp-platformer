@@ -4,6 +4,8 @@ const NAME = "{{nome}}";
 const say = (pt, en) => /^pt/i.test(navigator.language) ? pt : en;
 const message = document.getElementById("message"), canvas = document.getElementById("canvas");
 message.textContent = say("A carregar...", "Loading...");
+document.getElementById("turn").textContent = say("Vira o telemóvel de lado", "Turn your phone sideways");
+if (location.protocol.startsWith("http")) document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "manifest.json" })); // para se poder instalar como app
 
 (async () => {
   if (typeof FILES === "undefined") throw new Error(say("Falta o game.data.js. Esta página faz-se na interface do Platformer, em Exportar.", "game.data.js is missing. This page is made in the Platformer interface, with Export."));

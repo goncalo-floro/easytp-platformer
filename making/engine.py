@@ -55,6 +55,7 @@ def main():
         for name in os.listdir(os.path.join(project, "out")):
             if name.endswith((".js", ".pck")):
                 shutil.copy(os.path.join(project, "out", name), OUT)
+        shutil.copy(os.path.join(OUT, "godot.pck"), os.path.join(ROOT, "extras", "windows@ready", "windows", "{{nome}}.pck"))
         # Comprimido, porque são 40 MB. A interface descomprime-o.
         with open(os.path.join(project, "out", "godot.wasm"), "rb") as file, open(os.path.join(OUT, "godot.wasm.gz"), "wb") as out:
             out.write(gzip.compress(file.read(), 9, mtime=0))
