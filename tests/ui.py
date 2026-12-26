@@ -8,6 +8,7 @@ import json
 import math
 import os
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
@@ -15,8 +16,6 @@ import time
 import wave
 import zipfile
 
-from easy_templates import tools
-from easy_templates.paths import WEB
 from easy_templates.server import make_server
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
@@ -25,6 +24,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run  # noqa: E402
 
 SHOTS = os.environ.get("SHOTS")
+
+
+# As janelas do sistema não se controlam num teste: devolvem uma pasta verdadeira do armazenamento do browser.
+FOLDER = """delete window.showOpenFilePicker; window.showDirectoryPicker = () => navigator.storage.getDirectory();"""
 
 
 def launch(playwright, name):  # com WebGL, mesmo sem placa gráfica
@@ -277,48 +280,30 @@ def main(playwright, name):
         server.shutdown()
 
 
-def site(playwright, name):
-    """O mesmo no site: a ferramenta vem do jsDelivr, os ficheiros são arrastados e o projeto sai num .zip."""
+def site(playwright, name, folders=False):
+    """O site próprio (making/site.mjs), sem o Easy Templates. LIVE=endereço usa o que já está publicado."""
     with tempfile.TemporaryDirectory() as home:
+        ready = os.path.join(home, "pronto")
+        subprocess.run(["node", os.path.join(run.ROOT, "making", "site.mjs"), ready], check=True, capture_output=True)
+
         class Files(http.server.SimpleHTTPRequestHandler):
             def __init__(self, *args):
-                super().__init__(*args, directory=WEB)
+                super().__init__(*args, directory=ready)
 
             def log_message(self, *args):
                 pass
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Files)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = launch(playwright, name)
-        context = browser.new_context(viewport={"width": 1366, "height": 820}, locale="pt-PT")
-        context.add_init_script("delete window.showDirectoryPicker; delete window.showOpenFilePicker;")
-        allow, commit = {"Access-Control-Allow-Origin": "*"}, "a" * 40
-        files = dict(tools._walk(run.ROOT))
-        tree = [{"path": p, "type": "blob", "mode": "100644", "size": os.path.getsize(f)} for p, f in files.items()]
-        types = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".gz": "application/gzip"}
-        live = os.environ.get("LIVE")  # LIVE=1: o site e o repositório verdadeiros, já publicados
-        route = (lambda *_: None) if live else context.route
-        route("https://raw.githubusercontent.com/**", lambda r: r.fulfill(json={}, headers=allow))
-        route("https://api.github.com/**", lambda r: r.fulfill(json={"sha": commit} if "commits" in r.request.url else {"tree": tree, "truncated": False}, headers=allow))
-
-        def cdn(route):
-            path = route.request.url.split("?")[0].split(commit + "/")[1]
-            if path not in files:
-                return route.fulfill(status=404, headers=allow)
-            with open(files[path], "rb") as file:
-                route.fulfill(body=file.read(), headers={**allow, "Content-Type": types.get(os.path.splitext(path)[1], "text/plain")})
-        route("https://cdn.jsdelivr.net/**", cdn)
+        context = browser.new_context(viewport={"width": 1366, "height": 820}, locale="pt-PT", accept_downloads=True)
+        context.add_init_script(FOLDER if folders else "delete window.showDirectoryPicker; delete window.showOpenFilePicker;")
         page = context.new_page()
         page.set_default_timeout(40000 if os.environ.get("LIVE") else 20000)
         errors = []
         page.on("pageerror", lambda e: errors.append(f"{e} {e.stack}"))
         page.on("console", lambda m: errors.append(m.text) if "SCRIPT ERROR" in m.text or "Failed loading" in m.text or "Security Policy" in m.text else None)
-        page.goto(("https://goncalo-floro.github.io/easy_templates/" if live else f"http://127.0.0.1:{server.server_port}/index.html") + "#ferramentas")
-        page.on("dialog", lambda d: d.accept())
-        page.get_by_label("Instalar do GitHub").fill("goncalo-floro/easytp-platformer")
-        page.get_by_role("button", name="Instalar").click()
-        page.get_by_role("button", name="Abrir", exact=True).click()
-        ui = page.frame_locator("iframe.tool")
-        picker = page.locator("#picker")
+        page.goto(os.environ.get("LIVE") or f"http://127.0.0.1:{server.server_port}/")
+        ui, picker = page, page.locator("dialog.host")
 
         def drop(*paths):
             expect(picker.locator(".drop")).to_be_visible()
@@ -327,7 +312,7 @@ def site(playwright, name):
                 with open(path, "rb") as file:
                     data.append([os.path.basename(path), list(file.read())])
             page.evaluate("""files => { const data = new DataTransfer(); for (const [name, bytes] of files) data.items.add(new File([new Uint8Array(bytes)], name));
-              document.querySelector("#picker .drop").dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true })); }""", data)
+              document.querySelector("dialog.host .drop").dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true })); }""", data)
         ui.get_by_role("button", name="Andar").first.click()
         ui.get_by_role("button", name="Trocar todas", exact=True).first.click()
         drop(picture(os.path.join(home, "corrida.png"), 40, 40, 3))
@@ -348,12 +333,18 @@ def site(playwright, name):
             ui.get_by_role("button", name="Voltar a editar").click()
         page.wait_for_timeout(1800)
         page.reload()
-        page.get_by_role("button", name="Abrir", exact=True).click()
         ui.get_by_role("tab", name="Sons").click()
         expect(ui.get_by_label("Saltar", exact=True)).to_have_value("boing")
         expect(ui.locator("dialog")).to_have_count(0)
         ui.get_by_role("button", name="Criar projeto").click()
-        page.get_by_label("Nome do projeto").fill("Do site")
+        picker.get_by_label("Nome do projeto").fill("Do site")
+        if folders:
+            for text in ("Criado em", "Já existe"):
+                picker.get_by_role("button", name="Escolher pasta e criar").click()
+                expect(picker).to_contain_text(text)
+            print(f"OK site em {name}, com pastas", flush=True)
+            browser.close()
+            return server.shutdown()
         with page.expect_download(timeout=60000) as download:
             page.get_by_role("button", name="Descarregar .zip").click()
         path = os.path.join(home, "site.zip")
@@ -365,8 +356,7 @@ def site(playwright, name):
                     assert file.read(f"Do site/{item}") == original.read(), item
             file.extractall(os.path.join(home, "out"))
         # Abrir esse projeto: o browser não deixa ver os vizinhos, por isso pede-se os ficheiros
-        page.get_by_role("button", name="Voltar às ferramentas").click()
-        page.get_by_role("button", name="Abrir", exact=True).click()
+        picker.get_by_role("button", name="Fechar").click()
         ui.get_by_role("button", name="Abrir ou recomeçar").click()
         ui.get_by_role("button", name="Abrir um platformer.json").click()
         project = os.path.join(home, "out", "Do site")
@@ -394,4 +384,6 @@ if __name__ == "__main__":
             if not os.environ.get("SITE"):
                 main(p, browser_name)
             site(p, browser_name)
+            if browser_name == "chromium" and not os.environ.get("LIVE"):
+                site(p, browser_name, True)
     print(f"{time.time() - started:.0f} s")

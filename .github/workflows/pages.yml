@@ -1,0 +1,32 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["README.md", "demo/**", "tests/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node making/site.mjs pronto
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pronto
+          include-hidden-files: true
+      - id: site
+        uses: actions/deploy-pages@v4

@@ -2,6 +2,8 @@
 
 Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates) que cria um jogo de plataformas em Godot, já a funcionar.
 
+### [▶ Abrir o Platformer](https://goncalo-floro.github.io/easytp-platformer/)
+
 Fazes tudo numa interface e experimentas logo ali, com o jogo a sério. No fim ficas com um projeto teu, com o código em `src/` e as imagens e os sons em `assets/`, pronto para lhe acrescentares o que quiseres.
 
 ![O editor de níveis](demo/interface.png)
@@ -15,7 +17,7 @@ easytp platformer                          # abre a interface
 easytp platformer new "O meu jogo"         # cria logo o jogo de exemplo
 ```
 
-Também dá na app e no [site](https://goncalo-floro.github.io/easy_templates/#ferramentas), em **Ferramentas**. No site, escreve lá `goncalo-floro/easytp-platformer`. `easytp platformer help` mostra todas as opções. O jogo abre no [Godot](https://godotengine.org/download) 4.3 ou mais recente.
+Também dá na app, em **Ferramentas**, ou [no browser](https://goncalo-floro.github.io/easytp-platformer/), sem instalar nada. `easytp platformer help` mostra todas as opções. O jogo abre no [Godot](https://godotengine.org/download) 4.3 ou mais recente.
 
 ## O que dá para fazer
 
@@ -45,12 +47,14 @@ O teu trabalho fica guardado sozinho. Cada projeto criado leva um `platformer.js
 | `extras/` | O que depende das opções: boneco, língua e jogo de exemplo |
 | `ui/` | A interface. `model.js` tem os dados e `godot.js` transforma-os em cenas do Godot |
 | `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** |
+| `site/` | O que o site próprio precisa a mais: escolher ficheiros, guardar e criar o projeto |
 | `making/` | O que gera as imagens, o exemplo, as definições e o motor |
 | `tests/` | Um jogador automático, e o teste da interface |
 
 ```bash
 export GODOT=caminho/do/godot
 node making/build.mjs       # depois de mexer em ui/model.js ou ui/godot.js
+node making/site.mjs pronto # monta o site numa pasta
 python making/engine.py     # depois de mexer em bases/godot
 python tests/run.py
 python tests/ui.py          # precisa do Playwright e do Pillow

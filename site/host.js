@@ -1,0 +1,212 @@
+"use strict";
+// O site próprio do platformer. Faz aqui o que o Easy Templates faz na app: guarda o trabalho, escolhe ficheiros e cria o projeto.
+// Fala com a interface pelas mesmas mensagens (ver ui/easytp.js), por isso ela é a mesma nos dois sítios.
+(() => {
+  const portuguese = /^pt/i.test(navigator.language), say = (pt, en) => portuguese ? pt : en, lang = portuguese ? "pt" : "en";
+  const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.flat().filter(Boolean)); return node; };
+  const press = (text, onclick, className = "") => make("button", { type: "button", onclick, className }, text);
+  const pickFolder = "showDirectoryPicker" in window, pickLinks = "showOpenFilePicker" in window;
+  const load = url => fetch(url).then(r => { if (!r.ok) throw new Error(say("Não consegui carregar a página. Atualiza-a.", "The page didn't load. Refresh it.")); return r; });
+  const tool = load("../tool.json").then(r => r.json());
+
+  // ---------- guardar neste browser ----------
+  function store(mode, use) {
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open("easytp-platformer", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("all");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        let request;
+        try { request = use(open.result.transaction("all", mode).objectStore("all")); } catch (e) { open.result.close(); return reject(e); }
+        request.onsuccess = () => { resolve(request.result); open.result.close(); };
+        request.onerror = () => { reject(request.error); open.result.close(); };
+      };
+    });
+  }
+  const read = key => store("readonly", s => s.get(key)).catch(() => undefined), write = (key, value) => store("readwrite", s => s.put(value, key));
+
+  // ---------- ficheiros da pessoa ----------
+  // Guarda-se só a ligação a cada um (Chrome e Edge no computador). Onde isso não dá, fica uma cópia neste browser.
+  let known = null;
+  const files = async () => known ??= await read("files") ?? {};
+  const copy = async file => ({ name: file.name, type: file.type, time: file.lastModified, bytes: await file.arrayBuffer() }); // o Safari nem sempre deixa guardar um File
+  const same = async (a, b) => a.handle && b.handle ? a.handle.isSameEntry(b.handle) : Boolean(a.file && b.bytes) && a.file.name === b.name && a.file.size === b.bytes.byteLength && a.file.lastModified === b.time;
+  async function add(items) {
+    const all = await files(), out = [];
+    for (const item of items) {
+      let code = null;
+      for (const [k, other] of Object.entries(all)) if (await same(item, other)) code = k;
+      code ??= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join("");
+      const blob = item.file ?? await item.handle.getFile();
+      all[code] = item.handle ? { handle: item.handle } : await copy(blob);
+      out.push({ file: code, name: blob.name, blob });
+    }
+    try { await write("files", all); } catch {
+      for (const item of out) all[item.file] = await copy(item.blob); // o browser não guarda ligações
+      await write("files", all).catch(() => {}); // em modo privado só ficam até se fechar a página
+    }
+    if (Object.values(all).some(f => f.bytes)) navigator.storage?.persist?.().catch(() => {});
+    return out;
+  }
+  async function open(codes) {
+    const all = await files(), out = {};
+    for (const code of codes) {
+      const entry = Object.hasOwn(all, code) && all[code];
+      try {
+        if (entry?.bytes) out[code] = new File([entry.bytes], entry.name, { type: entry.type, lastModified: entry.time });
+        else if (entry?.handle && await entry.handle.queryPermission({ mode: "read" }) === "granted") out[code] = await entry.handle.getFile();
+      } catch { /* mudou de sítio */ }
+    }
+    return out;
+  }
+
+  // ---------- janelas ----------
+  function show(...children) {
+    const dialog = make("dialog", { className: "host" }, ...children);
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog); dialog.showModal();
+    return dialog;
+  }
+  function choose(accept, multiple) {
+    return new Promise(resolve => {
+      let result = [];
+      const fits = name => accept.some(x => name.toLowerCase().endsWith(x)), error = make("p", { className: "error" });
+      const use = items => {
+        result = items.filter(i => fits((i.handle ?? i.file).name)).slice(0, multiple ? 300 : 1);
+        if (result.length) dialog.close(); else error.textContent = say("Não há aqui ficheiros destes: ", "No files of this kind here: ") + accept.join(" ");
+      };
+      const input = make("input", { type: "file", hidden: true, accept: accept.join(","), multiple, onchange: () => { if (input.files.length) use([...input.files].map(file => ({ file }))); } });
+      const button = press(multiple ? say("Escolher ficheiros", "Choose files") : say("Escolher ficheiro", "Choose a file"), async () => {
+        if (!pickLinks) return input.click();
+        try { use((await showOpenFilePicker({ id: "ficheiros", multiple, excludeAcceptAllOption: true, types: [{ accept: { "application/octet-stream": accept } }] })).map(handle => ({ handle }))); }
+        catch (e) { if (e.name !== "AbortError") input.click(); }
+      }, "main");
+      // Uma pasta também serve: apanha o que lá estiver dentro.
+      const fromHandle = async handle => {
+        if (handle.kind === "file") return [{ handle }];
+        const out = [];
+        for await (const child of handle.values()) if (out.length < 3000) out.push(...await fromHandle(child));
+        return out;
+      };
+      const fromEntry = async entry => {
+        if (entry.isFile) return [{ file: await new Promise((ok, no) => entry.file(ok, no)) }];
+        const reader = entry.createReader(), out = [];
+        for (let some; (some = await new Promise((ok, no) => reader.readEntries(ok, no))).length && out.length < 3000;) for (const e of some) out.push(...await fromEntry(e));
+        return out;
+      };
+      const drop = make("div", { className: "drop", ondragover: e => { e.preventDefault(); drop.classList.add("over"); }, ondragleave: () => drop.classList.remove("over"), ondrop: async e => {
+        e.preventDefault(); drop.classList.remove("over");
+        const reads = [...e.dataTransfer.items].filter(i => i.kind === "file").map(i => { // tem de se pedir tudo já, antes de esperar
+          const file = i.getAsFile(), entry = i.webkitGetAsEntry?.(), plain = () => entry?.isDirectory ? fromEntry(entry) : [{ file }];
+          return pickLinks && i.getAsFileSystemHandle ? i.getAsFileSystemHandle().then(fromHandle).catch(plain) : plain();
+        });
+        try { use((await Promise.all(reads)).flat()); } catch (x) { error.textContent = x.message; }
+      } }, make("b", {}, say("Arrasta para aqui", "Drag here")), make("span", { className: "hint" }, say("ficheiros ou uma pasta", "files or a folder")), button, input);
+      const dialog = show(make("h2", {}, multiple ? say("Escolher ficheiros", "Choose files") : say("Escolher ficheiro", "Choose a file")), drop, make("p", { className: "hint" }, say("Os ficheiros não saem do teu computador.", "Your files never leave your computer.")), error,
+        make("div", { className: "bar" }, press(say("Cancelar", "Cancel"), () => dialog.close())));
+      dialog.addEventListener("close", () => resolve(result));
+    });
+  }
+  /** Os ficheiros de que o trabalho guardado precisa. O browser pode querer que a pessoa os volte a autorizar. */
+  async function restore(draft) {
+    const all = await files(), codes = Object.keys(all).filter(code => draft.includes(code)), locked = [];
+    for (const code of codes) if (all[code].handle && await all[code].handle.queryPermission({ mode: "read" }) === "prompt") locked.push(all[code].handle);
+    if (locked.length) await new Promise(resolve => {
+      document.body.classList.add("ready"); // para a janela se ver antes de a interface abrir
+      const dialog = show(make("h2", {}, say("Voltar a usar os teus ficheiros?", "Use your files again?")), make("p", {}, say("Este trabalho usa ficheiros do teu computador. O browser precisa que os autorizes outra vez.", "This work uses files from your computer. The browser needs you to allow them again.")),
+        make("div", { className: "bar" }, press(say("Autorizar", "Allow"), async () => { for (const handle of locked) try { await handle.requestPermission({ mode: "read" }); } catch { break; } dialog.close(); }, "main"), press(say("Agora não", "Not now"), () => dialog.close())));
+      dialog.addEventListener("close", resolve);
+    });
+    return open(codes);
+  }
+
+  // ---------- criar o projeto: as mesmas regras de easy_templates/tools.py ----------
+  const ESCAPED = /\.(json|toml|godot|tscn|tres|gd|cs|js|py)$/i;
+  const slug = s => s.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "projeto";
+  function checkName(name) {
+    if (!name) throw new Error(say("Dá um nome ao projeto.", "Give the project a name."));
+    if (/[<>:"/\\|?*\x00-\x1f]/.test(name) || name.endsWith(".") || name.startsWith(".") || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name)) throw new Error(say('Esse nome não serve para uma pasta. Tira os pontos das pontas e os símbolos < > : " / \\ | ? *', 'That name can\'t be a folder. Remove dots at the ends and the symbols < > : " / \\ | ? *'));
+    return name;
+  }
+  async function plan(name, { base, options = {}, files: mine = {} }) {
+    const info = await tool, list = await load("../files.json").then(r => r.json()), encoder = new TextEncoder(), today = new Date(), two = n => String(n).padStart(2, "0");
+    const chosen = Object.fromEntries(Object.entries(info.options).map(([id, o]) => [id, options[id] ?? o.default ?? { choice: Object.keys(o.choices ?? {})[0], number: o.min ?? 0, text: "" }[o.type] ?? false]));
+    const values = { nome: name, slug: slug(name), descricao: "", ano: String(today.getFullYear()), data: `${today.getFullYear()}-${two(today.getMonth() + 1)}-${two(today.getDate())}`, ...Object.fromEntries(Object.entries(chosen).map(([k, v]) => [k, String(v)])) };
+    const render = (text, path = "") => text.replace(/\{\{\s*([a-z][a-z0-9-]*)\s*\}\}/g, (all, key) => !Object.hasOwn(values, key) ? all : ESCAPED.test(path) ? JSON.stringify(values[key]).slice(1, -1) : values[key]);
+    const roots = [`bases/${base}/`, "common/", ...Object.entries(chosen).flatMap(([id, v]) => info.options[id].type === "choice" ? [`extras/${id}/${v}/`] : v === true ? [`extras/${id}/`] : [])];
+    const parts = roots.flatMap(root => list.filter(f => f.startsWith(root)).map(f => [f.slice(root.length), f])), out = {};
+    let next = 0;
+    const contents = new Array(parts.length);
+    await Promise.all(Array.from({ length: 12 }, async () => { while (next < parts.length) { const i = next++; contents[i] = new Uint8Array(await (await load("../" + parts[i][1].split("/").map(encodeURIComponent).join("/"))).arrayBuffer()); } }));
+    parts.forEach(([path], i) => {
+      let data = contents[i];
+      if (data.length <= 1024 * 1024 && !data.includes(0)) try { data = encoder.encode(render(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data), path)); } catch { /* não é texto */ }
+      out[render(path)] = data;
+    });
+    const own = await open(Object.values(mine).map(v => v?.file).filter(Boolean));
+    for (const [path, value] of Object.entries(mine)) {
+      if (value?.file && !own[value.file]) throw new Error(say("Não encontro o ficheiro ", "I can't find the file ") + path);
+      out[path] = typeof value === "string" ? encoder.encode(value) : value.file ? new Uint8Array(await own[value.file].arrayBuffer()) : Uint8Array.from(atob(value.base64), c => c.charCodeAt(0));
+    }
+    out[".easytp.json"] = encoder.encode(JSON.stringify({ tool: info.id, version: info.version, base, options: chosen }, null, 2) + "\n");
+    return out;
+  }
+  async function writeAll(folder, contents) {
+    const folders = new Map([["", folder]]);
+    const at = async path => { if (!folders.has(path)) { const cut = path.lastIndexOf("/"); folders.set(path, await (await at(path.slice(0, Math.max(0, cut)))).getDirectoryHandle(path.slice(cut + 1), { create: true })); } return folders.get(path); };
+    for (const [path, data] of Object.entries(contents)) {
+      const cut = path.lastIndexOf("/"), stream = await (await (await at(path.slice(0, Math.max(0, cut)))).getFileHandle(path.slice(cut + 1), { create: true })).createWritable();
+      await stream.write(data); await stream.close();
+    }
+  }
+  function askCreate(request) {
+    const name = make("input", { type: "text", maxLength: 120, autocomplete: "off", placeholder: say("O meu jogo", "My game") }), error = make("p", { className: "error" }), done = make("p", { className: "done" });
+    const go = async asZip => {
+      error.textContent = done.textContent = "";
+      const buttons = [...dialog.querySelectorAll("button")];
+      try {
+        const project = checkName(name.value.trim());
+        let parent = null, target = null;
+        if (!asZip) { // primeiro a pasta: o browser só deixa pedi-la logo a seguir ao clique
+          try { parent = await showDirectoryPicker({ id: "projetos", mode: "readwrite" }); } catch (e) { if (e.name === "AbortError") return; throw e; }
+          const taken = await parent.getDirectoryHandle(project).then(() => true, e => e.name !== "NotFoundError");
+          if (taken) throw new Error(say("Já existe uma pasta com esse nome aí. Escolhe outro.", "There is already a folder with that name there. Choose another."));
+        }
+        for (const b of buttons) b.disabled = true;
+        done.textContent = say("A criar...", "Creating...");
+        const contents = await plan(project, request);
+        if (asZip) {
+          const url = URL.createObjectURL(new Blob([await Engine2D.zip(Object.fromEntries(Object.entries(contents).map(([k, v]) => [`${project}/${k}`, v])))], { type: "application/zip" }));
+          make("a", { href: url, download: `${project}.zip` }).click();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+          done.textContent = say("Descarregado: ", "Downloaded: ") + `${project}.zip`;
+        } else {
+          target = await parent.getDirectoryHandle(project, { create: true });
+          try { await writeAll(target, contents); } catch (e) { await parent.removeEntry(project, { recursive: true }).catch(() => {}); throw e; } // foi criada agora: não deixa nada a meio
+          done.textContent = say("Criado em ", "Created in ") + `${parent.name}/${project}. ` + say("Abre essa pasta no Godot.", "Open that folder in Godot.");
+        }
+      } catch (e) { done.textContent = ""; error.textContent = e.message; }
+      for (const b of buttons) b.disabled = false;
+    };
+    const dialog = show(make("form", { onsubmit: e => { e.preventDefault(); go(!pickFolder); } }, make("h2", {}, say("Criar projeto", "Create project")), make("label", { className: "field" }, make("span", {}, say("Nome do projeto", "Project name")), name),
+      make("p", { className: "hint" }, pickFolder ? say("A seguir escolhes a pasta onde fica.", "Next, you choose the folder for it.") : say("Este browser não deixa um site criar pastas, por isso vem num .zip.", "This browser doesn't let a site create folders, so it comes as a .zip.")), error, done,
+      make("div", { className: "bar" }, make("button", { className: "main" }, pickFolder ? say("Escolher pasta e criar", "Choose folder and create") : say("Descarregar .zip", "Download .zip")), pickFolder && press(say("Descarregar .zip", "Download .zip"), () => go(true)), press(say("Fechar", "Close"), () => dialog.close()))));
+    done.setAttribute("role", "status"); error.setAttribute("role", "alert");
+    name.focus();
+  }
+
+  // ---------- as mensagens da interface ----------
+  addEventListener("message", async ({ source, data: m }) => {
+    if (source !== window || m?.easytp !== 1) return;
+    const reply = message => postMessage({ easytp: 1, type: "reply", id: m.id, ...message }, "*");
+    if (m.type === "ready") {
+      const draft = await read("draft") ?? "", info = await tool;
+      postMessage({ easytp: 1, type: "init", tool: info, lang, draft, files: await restore(draft) }, "*");
+    }
+    if (m.type === "save") write("draft", m.draft).catch(() => {});
+    if (m.type === "pick") choose(m.accept, m.multiple).then(add).then(files => reply({ files }), () => reply({ files: [] }));
+    if (m.type === "refresh") reply({ files: await open(m.files) });
+    if (m.type === "near") reply({ files: {} }); // o browser não deixa ver os ficheiros ao lado
+    if (m.type === "create") askCreate(m);
+  });
+})();

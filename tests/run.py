@@ -36,7 +36,7 @@ def play(project, shots=""):
         os.makedirs(shots, exist_ok=True)
         return out + godot(project, "--resolution", "1280x720", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "--fixed-fps", "60", "--quit-after", "40000",
                            before=("xvfb-run", "-a") if sys.platform == "linux" else (), SHOTS=os.path.abspath(shots))
-    return out + godot(project, "--headless", "--fixed-fps", "60", "--quit-after", "40000")
+    return out + godot(project, "--headless", "--fixed-fps", "60", "--quit-after", "40000", SHOTS="")
 
 
 def main():

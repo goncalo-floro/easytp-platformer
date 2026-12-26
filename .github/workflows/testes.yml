@@ -53,4 +53,4 @@ jobs:
           retention-days: 7
       - name: No site verdadeiro
         if: github.event_name == 'workflow_dispatch'
-        run: SITE=1 LIVE=1 xvfb-run -a python tests/ui.py
+        run: SITE=1 LIVE=https://goncalo-floro.github.io/easytp-platformer/ xvfb-run -a python tests/ui.py
