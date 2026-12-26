@@ -11,7 +11,13 @@ Abre o `project.godot` no Godot 4.3 ou mais recente e carrega em **F5**.
 | J, K e L | Ataques, se não as mudaste |
 | Esc ou P | Pausa |
 
-Também dá com comando. Em **Opções**, quem joga muda as teclas e os volumes.
+Também dá com comando, e num telemóvel aparecem botões no ecrã. Em **Opções**, quem joga muda as teclas e os volumes.
+
+## Exportar
+
+Vai a **Projeto > Exportar**. Se escolheste plataformas ao criar o projeto, já lá estão prontas: carrega numa e em **Exportar projeto**. O resultado fica em `build/`. Da primeira vez, o Godot pede para descarregar os modelos de exportação.
+
+Para Android, o Godot precisa também do Android Studio e do Java: [segue este guia](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html). Antes de publicar, troca `com.example` nas opções pelo nome da tua app.
 
 ## Onde está cada coisa
 
@@ -23,7 +29,7 @@ Também dá com comando. Em **Opções**, quem joga muda as teclas e os volumes.
 | `src/projectiles/` | O que se dispara |
 | `src/world/` | Objetos, armadilhas, zonas, moeda e saída |
 | `src/levels/` | Os níveis, por ordem: `level_1.tscn`, `level_2.tscn`... |
-| `src/ui/` | Os ecrãs |
+| `src/ui/` | Os ecrãs, e os botões para jogar com os dedos, em `touch.gd` |
 | `src/core/` | Vidas, sons, volumes, controlos e as peças dos movimentos |
 | `assets/` | Imagens. Os sons ficam em `audio/`, separados em `ui`, `sfx` e `music` |
 

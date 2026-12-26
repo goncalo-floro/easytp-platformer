@@ -1,0 +1,7 @@
+{{nome}}
+
+Para jogar, abre o "{{nome}}.exe". Não é preciso instalar nada.
+
+Para o dares a alguém, manda esta pasta inteira num .zip: o .exe precisa dos outros ficheiros ao lado. Se lhe mudares o nome, muda também o do .pck, para ficarem iguais.
+
+Da primeira vez, o Windows pode avisar que não conhece o programa. Isso acontece a todos os que não têm uma assinatura paga. Carrega em "Mais informações" e depois em "Executar mesmo assim".
