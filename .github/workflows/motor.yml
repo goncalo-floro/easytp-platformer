@@ -35,7 +35,7 @@ jobs:
           cd ../godot
           modules=""
           for m in gdscript freetype text_server_fb webp svg ogg vorbis minimp3 regex astcenc; do modules="$modules module_${m}_enabled=yes"; done
-          scons cache_path="$HOME/scons" platform=windows arch=x86_64 use_mingw=yes target=template_release optimize=size lto=full debug_symbols=no \
+          scons cache_path="$HOME/scons" platform=windows arch=x86_64 use_mingw=yes target=template_release optimize=size lto=none debug_symbols=no ccflags="-ffunction-sections -fdata-sections" linkflags="-Wl,--gc-sections" \
             disable_3d=yes vulkan=no d3d12=no opengl3=yes angle_libs="$(realpath ../angle)" modules_enabled_by_default=no $modules -j"$(nproc)"
           ls -la bin
       - uses: actions/cache/save@v4
