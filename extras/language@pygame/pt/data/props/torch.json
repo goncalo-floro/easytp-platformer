@@ -1,0 +1,12 @@
+{
+  "name": "Tocha",
+  "size": 1,
+  "anim": {"fps": 8, "loop": true, "frames": [["assets/sprites/torch.png", 0, 3], ["assets/sprites/torch.png", 1, 3], ["assets/sprites/torch.png", 2, 3]]},
+  "solid": 0,
+  "body": {"w": 16, "h": 16},
+  "front": false,
+  "moves": false,
+  "speed": 3,
+  "pause": 0.4,
+  "turns": false
+}

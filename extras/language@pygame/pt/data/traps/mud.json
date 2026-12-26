@@ -1,0 +1,16 @@
+{
+  "name": "Lama",
+  "size": 1,
+  "anim": {"fps": 2, "loop": true, "frames": [["assets/sprites/mud.png", 0, 2], ["assets/sprites/mud.png", 1, 2]]},
+  "off": {"fps": 6, "loop": true, "frames": []},
+  "body": {"w": 28, "h": 7},
+  "impact": {"damage": 0, "knockback": [0, 0], "stun": 0, "root": 0, "slow": 0.4, "slow_speed": 0.4},
+  "hits_enemies": false,
+  "moves": false,
+  "speed": 3,
+  "time_on": 0,
+  "time_off": 1,
+  "closes": false,
+  "reopens": 3,
+  "sound": null
+}

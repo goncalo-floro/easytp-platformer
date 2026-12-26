@@ -1,0 +1,12 @@
+{
+  "background": {"kind": "world", "world": "{{theme}}", "color": "#2b2238", "image": null, "dim": 0},
+  "music": null,
+  "sound": null,
+  "elements": [
+    {"type": "text", "text": "{game}", "x": 20, "y": 14, "w": 280, "h": 32, "size": 24, "color": "#ffffff", "outline": "#2b2238", "align": 1},
+    {"type": "image", "image": ["assets/sprites/player.png", 0, 17], "x": 128, "y": 46, "w": 64, "h": 48},
+    {"type": "button", "text": "Play", "action": "play", "x": 110, "y": 98, "w": 100, "h": 20, "size": 10},
+    {"type": "button", "text": "Options", "action": "options", "x": 110, "y": 122, "w": 100, "h": 20, "size": 10},
+    {"type": "button", "text": "Quit", "action": "quit", "x": 110, "y": 146, "w": 100, "h": 20, "size": 10}
+  ]
+}

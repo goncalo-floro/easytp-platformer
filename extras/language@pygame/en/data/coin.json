@@ -1,0 +1,8 @@
+{
+  "size": 1,
+  "anim": {
+    "fps": 7,
+    "loop": true,
+    "frames": [["assets/sprites/coin.png", 0, 4], ["assets/sprites/coin.png", 1, 4], ["assets/sprites/coin.png", 2, 4], ["assets/sprites/coin.png", 3, 4]]
+  }
+}

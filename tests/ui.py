@@ -7,6 +7,7 @@ import io
 import json
 import math
 import os
+import pathlib
 import struct
 import subprocess
 import sys
@@ -51,6 +52,32 @@ def beep(path):
         file.setframerate(22050)
         file.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(i / 8))) for i in range(4000)))
     return path
+
+
+def play_web(browser, folder, name):
+    """Abre a página exportada como quem lhe dá dois cliques, e joga."""
+    if name == "webkit" and not os.environ.get("CI"):
+        return
+    page = browser.new_page(viewport={"width": 960, "height": 540})
+    problems = []
+    page.add_init_script("const real = AudioWorklet.prototype.addModule; window.sound = 0; AudioWorklet.prototype.addModule = function (...a) { return real.apply(this, a).then(() => { window.sound++; }); };")
+    page.on("pageerror", lambda e: problems.append(str(e)))
+    page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
+    page.goto(pathlib.Path(folder, "index.html").as_uri())
+    page.wait_for_function("document.getElementById('message').hidden || !/carregar|Loading/.test(document.getElementById('message').textContent)", timeout=120000)
+    assert page.evaluate("document.getElementById('message').hidden"), page.locator("#message").inner_text()
+    page.wait_for_timeout(2500)
+    look = lambda: Image.open(io.BytesIO(page.screenshot(path=os.path.join(SHOTS, f"{name}-web.png") if SHOTS else None))).convert("RGB")  # noqa: E731
+    menu = look()
+    assert page.title() == os.path.basename(folder) and len(menu.getcolors(1 << 24)) > 12, "a página está em branco"
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(1500)
+    page.keyboard.down("ArrowRight")
+    page.wait_for_timeout(1500)
+    assert page.evaluate("window.sound") >= 1, "o som não arrancou"
+    assert look().tobytes() != menu.tobytes(), "o jogo não saiu do menu"
+    assert not problems, problems
+    page.close()
 
 
 def main(playwright, name):
@@ -243,13 +270,14 @@ def main(playwright, name):
         os.mkdir(os.path.join(home, "sons"))
         for sound in ("boing.wav", "clique.wav"):
             os.rename(os.path.join(home, sound), os.path.join(home, "sons", sound))
-        press("Criar projeto")
+        press("Exportar")
         expect(ui.locator("dialog .row")).to_have_count(2)
         ui.locator("dialog").get_by_role("button", name="Procurar").first.click()
         page.locator("#picker").get_by_role("button", name="sons", exact=True).click()
         choose("boing.wav")
 
         # Criar
+        ui.locator("dialog").get_by_role("button", name="Godot", exact=False).first.click()
         page.get_by_label("Nome do projeto").fill("Feito na interface")
         page.get_by_label("Criar em").fill(home)
         page.get_by_role("button", name="Criar projeto").click()
@@ -270,9 +298,29 @@ def main(playwright, name):
         frame = page.locator("iframe.tool").element_handle().content_frame()
         page.wait_for_timeout(2500)
         assert frame.evaluate("Object.values(M().assets).every(a => a.file)") and ui.locator("dialog").count() == 0
+        # O mesmo jogo em Pygame e na Web
+        for target, title in (("Pygame", "Em Python"), ("Web", "Na web")):
+            press("Exportar")
+            ui.locator("dialog .target", has=ui.get_by_text(target, exact=True)).click()
+            page.get_by_label("Nome do projeto").fill(title)
+            page.get_by_label("Criar em").fill(home)
+            page.get_by_role("button", name="Criar projeto").click()
+            expect(page.locator(".done")).to_contain_text("Projeto criado", timeout=60000)
+            page.goto("about:blank")
+            page.goto(address)
+            expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
+        python, web = os.path.join(home, "Em Python"), os.path.join(home, "Na web")
+        assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "README.md", "assets", "data", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
+        assert not [f for _, _, files in os.walk(python) for f in files if f.endswith((".tscn", ".gd", ".tres"))]
+        for path in ("data/levels/level_3.json", "data/enemies/perseguidor.json", "data/traps/cola.json", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
+            assert os.path.isfile(os.path.join(python, *path.split("/"))), path
+        assert sorted(os.listdir(web)) == [".easytp.json", "GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html"], os.listdir(web)
+        os.environ["SIMPLE"] = "1"
+        out = run.play_pygame(python, os.path.join(SHOTS, "pygame") if SHOTS else "")
+        assert "\nOK" in out, out[-3000:]
+        play_web(browser, web, name)
         assert not errors, errors
         if os.environ.get("GODOT"):
-            os.environ["SIMPLE"] = "1"
             out = run.play(project, os.path.join(SHOTS, "game") if SHOTS else "")
             assert "\nOK" in out and "SCRIPT ERROR" not in out, out[-3000:]
         print(f"OK {name} {browser.version}", flush=True)
@@ -336,7 +384,8 @@ def site(playwright, name, folders=False):
         ui.get_by_role("tab", name="Sons").click()
         expect(ui.get_by_label("Saltar", exact=True)).to_have_value("boing")
         expect(ui.locator("dialog")).to_have_count(0)
-        ui.get_by_role("button", name="Criar projeto").click()
+        ui.get_by_role("button", name="Exportar").click()
+        ui.locator("dialog .target").nth(0).click()
         picker.get_by_label("Nome do projeto").fill("Do site")
         if folders:
             for text in ("Criado em", "Já existe"):

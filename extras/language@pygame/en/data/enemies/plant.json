@@ -1,0 +1,28 @@
+{
+  "name": "Plant",
+  "health": 2,
+  "speed": 1.75,
+  "size": 1,
+  "body": {"w": 10, "h": 13},
+  "faces_left": true,
+  "behaviour": 2,
+  "sight": 8,
+  "wave": 6,
+  "stompable": true,
+  "contact": {"damage": 1, "knockback": [90, -150], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5},
+  "hurt_sound": null,
+  "die_sound": null,
+  "anims": {"idle": {"fps": 2, "loop": true, "frames": [["assets/sprites/plant.png", 0, 2], ["assets/sprites/plant.png", 1, 2]]}},
+  "moves": [
+    {
+      "id": "spit",
+      "name": "Spit",
+      "where": 0,
+      "cooldown": 2.2,
+      "can_move": false,
+      "anim": {"fps": 5, "loop": false, "frames": [["assets/sprites/plant.png", 0, 2], ["assets/sprites/plant.png", 1, 2]]},
+      "effects": [{"frame": 1, "projectile": "seed", "projectile_position": [6, -10]}],
+      "range": 6
+    }
+  ]
+}

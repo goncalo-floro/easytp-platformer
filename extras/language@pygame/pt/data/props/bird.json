@@ -1,0 +1,12 @@
+{
+  "name": "Pássaro",
+  "size": 1,
+  "anim": {"fps": 7, "loop": true, "frames": [["assets/sprites/bird.png", 0, 2], ["assets/sprites/bird.png", 1, 2]]},
+  "solid": 0,
+  "body": {"w": 16, "h": 16},
+  "front": false,
+  "moves": true,
+  "speed": 4,
+  "pause": 0.4,
+  "turns": true
+}

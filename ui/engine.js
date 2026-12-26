@@ -90,5 +90,15 @@ globalThis.Engine2D = (() => {
     box.replaceChildren(frame);
     return () => { stopped = true; removeEventListener("message", listen); frame.remove(); };
   }
-  return { run, pack, zip };
+  // ---------- exportar para a web ----------
+  /** game.data.js: o motor e o jogo, tudo dentro de um ficheiro, para a página abrir mesmo sem um servidor. */
+  async function web(model) {
+    const read = async name => { const r = await fetch(`engine/${name}`); if (!r.ok) throw new Error(r.status); return r; };
+    const squeeze = async data => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+    const bytes = async name => (await read(name)).arrayBuffer();
+    const files = { "godot.wasm": new Uint8Array(await bytes("godot.wasm.gz")), "godot.pck": await squeeze(await bytes("godot.pck")), "game.zip": await squeeze(await pack(model)) };
+    for (const name of ["godot.audio.worklet.js", "godot.audio.position.worklet.js"]) files[name] = await squeeze(await bytes(name));
+    return new Blob([await (await read("godot.js")).text(), "\nconst FILES = {\n", ...Object.entries(files).flatMap(([name, data]) => [JSON.stringify(name), ': "', base64(data), '",\n']), "};\n"], { type: "text/javascript" });
+  }
+  return { run, pack, zip, web };
 })();

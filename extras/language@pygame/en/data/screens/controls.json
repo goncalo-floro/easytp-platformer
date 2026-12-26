@@ -1,0 +1,10 @@
+{
+  "background": {"kind": "color", "world": "{{theme}}", "color": "#2b2238", "image": null, "dim": 0},
+  "music": null,
+  "sound": null,
+  "elements": [
+    {"type": "text", "text": "Controls", "x": 20, "y": 6, "w": 280, "h": 24, "size": 16, "color": "#ffffff", "outline": "#2b2238", "align": 1},
+    {"type": "keys", "text": "Press a key...", "x": 60, "y": 32, "w": 200, "h": 114},
+    {"type": "button", "text": "Back", "action": "back", "x": 110, "y": 152, "w": 100, "h": 20, "size": 10}
+  ]
+}

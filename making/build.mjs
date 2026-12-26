@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import '../ui/tileset.js';
 import '../ui/model.js';
 import '../ui/godot.js';
+import '../ui/pygame.js';
 
 const extras = fileURLToPath(new URL('../extras/', import.meta.url));
 const write = (folder, files) => {
@@ -14,15 +15,17 @@ const write = (folder, files) => {
         writeFileSync(file, text);
     }
 };
-rmSync(path.join(extras, 'example'), { recursive: true, force: true });
-rmSync(path.join(extras, 'language'), { recursive: true, force: true });
-const perLanguage = name => name.startsWith('src/ui/') || name === 'src/core/controls.tres';
+for (const folder of ['example', 'language', 'example@pygame', 'language@pygame']) rmSync(path.join(extras, folder), { recursive: true, force: true });
+// O que tem textos é diferente em cada língua. O resto é igual.
+const perLanguage = name => name.startsWith('src/ui/') || name === 'src/core/controls.tres' || name.startsWith('data/');
 for (const language of ['pt', 'en']) {
     const model = Model.create(language);
     if (Model.problems(model).length) throw new Error(JSON.stringify(Model.problems(model)));
     // As opções do tool.json entram onde a interface poria os números, e o mundo escolhido no lugar da floresta.
     const files = Object.entries(Godot.build(model, { wrap: option => `{{${option}}}` })).map(([name, text]) =>
         [name, /src\/(levels\/level_|ui\/(main|won|lost))/.test(name) ? text.replaceAll('worlds/forest/', 'worlds/{{theme}}/').replaceAll('levels/forest_tiles', 'levels/{{theme}}_tiles') : text]);
+    write(`language@pygame/${language}`, Object.fromEntries(Object.entries(Pygame.build(model, { wrap: option => `{{${option}}}` })).map(([name, text]) => [name, text.replace(/"(\{\{[a-z-]+\}\})"/g, '$1').replace('"world": "forest"', '"world": "{{theme}}"')])));
     write(`language/${language}`, Object.fromEntries(files.filter(([name]) => perLanguage(name))));
     if (language === 'pt') write('example', Object.fromEntries(files.filter(([name]) => !perLanguage(name))));
 }
+write('example@pygame', { '.gitkeep': '' });

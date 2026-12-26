@@ -1,0 +1,17 @@
+{
+  "name": "Escaravelho",
+  "health": 1,
+  "speed": 1.75,
+  "size": 1,
+  "body": {"w": 12, "h": 10},
+  "faces_left": true,
+  "behaviour": 0,
+  "sight": 8,
+  "wave": 6,
+  "stompable": true,
+  "contact": {"damage": 1, "knockback": [90, -150], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5},
+  "hurt_sound": null,
+  "die_sound": null,
+  "anims": {"idle": {"fps": 6, "loop": true, "frames": [["assets/sprites/walker.png", 0, 2], ["assets/sprites/walker.png", 1, 2]]}},
+  "moves": []
+}

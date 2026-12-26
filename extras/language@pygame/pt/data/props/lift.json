@@ -1,0 +1,12 @@
+{
+  "name": "Elevador",
+  "size": 1,
+  "anim": {"fps": 6, "loop": true, "frames": [["assets/sprites/lift.png", 0, 2], ["assets/sprites/lift.png", 1, 2]]},
+  "solid": 2,
+  "body": {"w": 48, "h": 7},
+  "front": false,
+  "moves": true,
+  "speed": 2.5,
+  "pause": 0.4,
+  "turns": false
+}

@@ -1,0 +1,18 @@
+{
+  "background": {"kind": "none", "world": "{{theme}}", "color": "#2b2238", "image": null, "dim": 0},
+  "music": null,
+  "sound": null,
+  "elements": [
+    {
+      "type": "hearts",
+      "full": ["assets/sprites/heart.png", 0, 1],
+      "empty": ["assets/sprites/heart_empty.png", 0, 1],
+      "x": 5,
+      "y": 4,
+      "w": 120,
+      "h": 14
+    },
+    {"type": "image", "image": ["assets/sprites/coin.png", 0, 4], "x": 276, "y": 3, "w": 16, "h": 16},
+    {"type": "text", "text": "{coins}", "x": 292, "y": 3, "w": 26, "h": 18, "size": 10, "color": "#ffffff", "outline": "#2b2238", "align": 0}
+  ]
+}

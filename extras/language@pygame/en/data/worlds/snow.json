@@ -1,0 +1,7 @@
+{
+  "name": "Snow",
+  "tiles": "assets/worlds/snow/tiles.png",
+  "sky": "assets/worlds/snow/sky.png",
+  "far": "assets/worlds/snow/far.png",
+  "near": "assets/worlds/snow/near.png"
+}

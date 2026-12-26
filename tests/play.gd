@@ -127,6 +127,17 @@ func rules() -> void:
 	await open("res://src/levels/level_1.tscn")
 	hero = player()
 	await frames(20)
+	hero.moves[1].effects[0].frame = 0
+	press("move_right")
+	while hero.sprite.animation != &"run" or hero.sprite.frame == 0:
+		await get_tree().process_frame
+	hero.start(hero.moves[1])
+	await frames(2)
+	hero.moves[1].effects[0].frame = 1
+	check(scene().get_children().filter(func(node: Node) -> bool: return node is Projectile).size() == 1, "um disparo no primeiro quadro, a correr, é só um")
+	await open("res://src/levels/level_1.tscn")
+	hero = player()
+	await frames(20)
 	hero.face(1.0)
 	before = hero.global_position.x
 	await tap("action_3")

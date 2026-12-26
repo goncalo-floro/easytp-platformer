@@ -1,0 +1,10 @@
+{
+  "background": {"kind": "world", "world": "{{theme}}", "color": "#2b2238", "image": null, "dim": 0.6},
+  "music": null,
+  "sound": null,
+  "elements": [
+    {"type": "text", "text": "Fim do jogo", "x": 20, "y": 30, "w": 280, "h": 30, "size": 22, "color": "#ffffff", "outline": "#2b2238", "align": 1},
+    {"type": "button", "text": "Tentar outra vez", "action": "retry", "x": 110, "y": 82, "w": 100, "h": 20, "size": 10},
+    {"type": "button", "text": "Menu", "action": "menu", "x": 110, "y": 108, "w": 100, "h": 20, "size": 10}
+  ]
+}

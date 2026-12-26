@@ -5,13 +5,15 @@
     "pt": "Platformer",
     "en": "Platformer"
   },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": {
-    "pt": "Faz o teu jogo de plataformas em Godot: personagens, golpes, inimigos, armadilhas, níveis, ecrãs e sons.",
-    "en": "Make your own platform game in Godot: characters, attacks, enemies, traps, levels, screens and sounds."
+    "pt": "Faz o teu jogo de plataformas e exporta-o para Godot, Pygame ou Web: personagens, golpes, inimigos, armadilhas, níveis, ecrãs e sons.",
+    "en": "Make your own platform game and export it to Godot, Pygame or the web: characters, attacks, enemies, traps, levels, screens and sounds."
   },
   "bases": {
-    "godot": "Godot 4"
+    "godot": "Godot 4",
+    "pygame": "Python (Pygame)",
+    "web": "Web"
   },
   "options": {
     "hero": {

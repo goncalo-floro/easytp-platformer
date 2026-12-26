@@ -133,8 +133,9 @@
     const chosen = Object.fromEntries(Object.entries(info.options).map(([id, o]) => [id, options[id] ?? o.default ?? { choice: Object.keys(o.choices ?? {})[0], number: o.min ?? 0, text: "" }[o.type] ?? false]));
     const values = { nome: name, slug: slug(name), descricao: "", ano: String(today.getFullYear()), data: `${today.getFullYear()}-${two(today.getMonth() + 1)}-${two(today.getDate())}`, ...Object.fromEntries(Object.entries(chosen).map(([k, v]) => [k, String(v)])) };
     const render = (text, path = "") => text.replace(/\{\{\s*([a-z][a-z0-9-]*)\s*\}\}/g, (all, key) => !Object.hasOwn(values, key) ? all : ESCAPED.test(path) ? JSON.stringify(values[key]).slice(1, -1) : values[key]);
-    const roots = [`bases/${base}/`, "common/", ...Object.entries(chosen).flatMap(([id, v]) => info.options[id].type === "choice" ? [`extras/${id}/${v}/`] : v === true ? [`extras/${id}/`] : [])];
-    const parts = roots.flatMap(root => list.filter(f => f.startsWith(root)).map(f => [f.slice(root.length), f])), out = {};
+    const part = folder => list.some(f => f.startsWith(`${folder}@${base}/`)) ? `${folder}@${base}/` : `${folder}/`; // uma base pode ter as suas próprias
+    const roots = [`bases/${base}/`, part("common"), ...Object.entries(chosen).flatMap(([id, v]) => info.options[id].type === "choice" ? [`${part(`extras/${id}`)}${v}/`] : v === true ? [part(`extras/${id}`)] : [])];
+    const parts = roots.flatMap(root => list.filter(f => f.startsWith(root) && !f.endsWith("/.gitkeep")).map(f => [f.slice(root.length), f])), out = {};
     let next = 0;
     const contents = new Array(parts.length);
     await Promise.all(Array.from({ length: 12 }, async () => { while (next < parts.length) { const i = next++; contents[i] = new Uint8Array(await (await load("../" + parts[i][1].split("/").map(encodeURIComponent).join("/"))).arrayBuffer()); } }));
@@ -159,6 +160,7 @@
       await stream.write(data); await stream.close();
     }
   }
+  const NEXT = { godot: say("Abre essa pasta no Godot.", "Open that folder in Godot."), pygame: say("O README.md diz como o correr.", "README.md says how to run it."), web: say("Abre o index.html para jogar.", "Open index.html to play.") };
   function askCreate(request) {
     const name = make("input", { type: "text", maxLength: 120, autocomplete: "off", placeholder: say("O meu jogo", "My game") }), error = make("p", { className: "error" }), done = make("p", { className: "done" });
     const go = async asZip => {
@@ -183,12 +185,12 @@
         } else {
           target = await parent.getDirectoryHandle(project, { create: true });
           try { await writeAll(target, contents); } catch (e) { await parent.removeEntry(project, { recursive: true }).catch(() => {}); throw e; } // foi criada agora: não deixa nada a meio
-          done.textContent = say("Criado em ", "Created in ") + `${parent.name}/${project}. ` + say("Abre essa pasta no Godot.", "Open that folder in Godot.");
+          done.textContent = say("Criado em ", "Created in ") + `${parent.name}/${project}. ` + NEXT[request.base];
         }
       } catch (e) { done.textContent = ""; error.textContent = e.message; }
       for (const b of buttons) b.disabled = false;
     };
-    const dialog = show(make("form", { onsubmit: e => { e.preventDefault(); go(!pickFolder); } }, make("h2", {}, say("Criar projeto", "Create project")), make("label", { className: "field" }, make("span", {}, say("Nome do projeto", "Project name")), name),
+    const dialog = show(make("form", { onsubmit: e => { e.preventDefault(); go(!pickFolder); } }, make("h2", {}, say("Exportar", "Export")), make("label", { className: "field" }, make("span", {}, say("Nome do projeto", "Project name")), name),
       make("p", { className: "hint" }, pickFolder ? say("A seguir escolhes a pasta onde fica.", "Next, you choose the folder for it.") : say("Este browser não deixa um site criar pastas, por isso vem num .zip.", "This browser doesn't let a site create folders, so it comes as a .zip.")), error, done,
       make("div", { className: "bar" }, make("button", { className: "main" }, pickFolder ? say("Escolher pasta e criar", "Choose folder and create") : say("Descarregar .zip", "Download .zip")), pickFolder && press(say("Descarregar .zip", "Download .zip"), () => go(true)), press(say("Fechar", "Close"), () => dialog.close()))));
     done.setAttribute("role", "status"); error.setAttribute("role", "alert");

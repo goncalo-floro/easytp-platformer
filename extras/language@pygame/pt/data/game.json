@@ -1,0 +1,14 @@
+{
+  "style": {"button": "#fff4da", "chosen": "#f6c945", "text": "#2b2238", "border": "#2b2238", "border_width": 1, "radius": 0},
+  "volumes": {"master": 1, "music": 0.6, "sfx": 0.8, "ui": 0.8},
+  "controls": [
+    {"action": "move_left", "label": "Esquerda", "key": "Left"},
+    {"action": "move_right", "label": "Direita", "key": "Right"},
+    {"action": "jump", "label": "Saltar", "key": "Space"},
+    {"action": "action_1", "label": "Golpe", "key": "J"},
+    {"action": "action_2", "label": "Disparo", "key": "K"},
+    {"action": "action_3", "label": "Investida", "key": "L"},
+    {"action": "pause", "label": "Pausa", "key": "Escape"}
+  ],
+  "sounds": {}
+}

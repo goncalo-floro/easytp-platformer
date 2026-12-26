@@ -1,0 +1,14 @@
+{
+  "name": "Seed",
+  "size": 1,
+  "anim": {"fps": 10, "loop": true, "frames": [["assets/sprites/seed.png", 0, 2], ["assets/sprites/seed.png", 1, 2]]},
+  "body": {"w": 8, "h": 8},
+  "speed": 7,
+  "angle": 30,
+  "gravity": 0.5,
+  "lifetime": 2,
+  "pierces": false,
+  "bounces": 0,
+  "spin": 0,
+  "impact": {"damage": 1, "knockback": [90, -60], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5}
+}

@@ -1,0 +1,69 @@
+{
+  "name": "Player",
+  "health": {{lives}},
+  "speed": {{speed}},
+  "size": 1,
+  "body": {"w": 9, "h": 13},
+  "faces_left": false,
+  "jump": {{jump}},
+  "jump_time": 0.36,
+  "extra_jumps": {{double-jump}},
+  "wall_jump": {{wall-jump}},
+  "wall_slide": 2.5,
+  "safe_time": 1.3,
+  "anims": {
+    "idle": {"fps": 2.5, "loop": true, "frames": [["assets/sprites/player.png", 0, 17], ["assets/sprites/player.png", 1, 17]]},
+    "run": {
+      "fps": 10,
+      "loop": true,
+      "frames": [
+        ["assets/sprites/player.png", 2, 17],
+        ["assets/sprites/player.png", 3, 17],
+        ["assets/sprites/player.png", 4, 17],
+        ["assets/sprites/player.png", 5, 17]
+      ]
+    },
+    "jump": {"fps": 6, "loop": true, "frames": [["assets/sprites/player.png", 6, 17]]},
+    "fall": {"fps": 6, "loop": true, "frames": [["assets/sprites/player.png", 7, 17]]},
+    "hurt": {"fps": 6, "loop": true, "frames": [["assets/sprites/player.png", 8, 17]]},
+    "win": {"fps": 6, "loop": true, "frames": [["assets/sprites/player.png", 9, 17]]},
+    "wall": {"fps": 6, "loop": true, "frames": [["assets/sprites/player.png", 10, 17]]}
+  },
+  "moves": [
+    {
+      "id": "attack",
+      "name": "Golpe",
+      "where": 0,
+      "cooldown": 0.35,
+      "can_move": true,
+      "anim": {
+        "fps": 14,
+        "loop": false,
+        "frames": [["assets/sprites/player.png", 12, 17], ["assets/sprites/player.png", 13, 17], ["assets/sprites/player.png", 14, 17]]
+      },
+      "effects": [{"frame": 1, "hitbox": [4, -22, 20, 22], "damage": 1, "knockback": [120, -110], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5}]
+    },
+    {
+      "id": "shoot",
+      "name": "Disparo",
+      "where": 0,
+      "cooldown": 0.5,
+      "can_move": true,
+      "anim": {"fps": 10, "loop": false, "frames": [["assets/sprites/player.png", 15, 17], ["assets/sprites/player.png", 16, 17]]},
+      "effects": [{"frame": 1, "projectile": "spark", "projectile_position": [14, -7]}]
+    },
+    {
+      "id": "dash",
+      "name": "Investida",
+      "where": 0,
+      "cooldown": 0.8,
+      "can_move": false,
+      "anim": {
+        "fps": 16,
+        "loop": false,
+        "frames": [["assets/sprites/player.png", 11, 17], ["assets/sprites/player.png", 11, 17], ["assets/sprites/player.png", 11, 17]]
+      },
+      "effects": [{"frame": 0, "velocity": [300, 0]}, {"frame": 1, "velocity": [300, 0]}, {"frame": 2, "velocity": [180, 0]}]
+    }
+  ]
+}

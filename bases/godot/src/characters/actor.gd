@@ -65,10 +65,10 @@ func can_start(move: Move) -> bool:
 
 
 func start(move: Move) -> void:
-	current = move
 	_cooldowns[move] = move.cooldown
 	sprite.stop()
 	sprite.play(move.animation)
+	current = move # só agora, porque voltar ao primeiro quadro também avisa que o quadro mudou
 	_enter_frame()
 
 

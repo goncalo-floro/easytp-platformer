@@ -1,4 +1,4 @@
-"""Cria projetos com a ferramenta e joga-os no Godot. Uso: GODOT=caminho python tests/run.py [pasta para capturas]"""
+"""Cria projetos com a ferramenta e joga-os no Godot e em Pygame. Uso: GODOT=caminho python tests/run.py [pasta para capturas]"""
 import json
 import os
 import re
@@ -39,17 +39,23 @@ def play(project, shots=""):
     return out + godot(project, "--headless", "--fixed-fps", "60", "--quit-after", "40000", SHOTS="")
 
 
+def play_pygame(project, shots=""):
+    result = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "play_pygame.py"), project, *([os.path.abspath(shots)] if shots else [])], capture_output=True, text=True, encoding="utf-8", timeout=600)
+    return result.stdout + result.stderr
+
+
 def main():
     tool = tools.read(ROOT)
     failed = False
+    only = os.environ.get("BASE")  # godot ou pygame, para testar só um
     with tempfile.TemporaryDirectory() as temp:
-        for i, (name, options) in enumerate(CASES):
-            project = tools.create(ROOT, tool, temp, name.replace('"', ""), "Um jogo de teste", options=options)["path"]
-            out = play(project, os.path.join(sys.argv[1], str(i)) if len(sys.argv) > 1 else "")
-            problems = [line for line in out.splitlines() if re.search(r"SCRIPT ERROR|Parse Error|^ERROR|FALHOU", line) and "resources still in use" not in line]
+        for i, (name, options, base) in enumerate((n, o, b) for b in ("godot", "pygame") if only in (None, b) for n, o in CASES):
+            project = tools.create(ROOT, tool, temp, f"{name} {base}".replace('"', ""), "Um jogo de teste", base=base, options=options)["path"]
+            out = (play if base == "godot" else play_pygame)(project, os.path.join(sys.argv[1], str(i)) if len(sys.argv) > 1 else "")
+            problems = [line for line in out.splitlines() if re.search(r"SCRIPT ERROR|Parse Error|^ERROR|^Traceback|FALHOU", line) and "resources still in use" not in line]
             good = not problems and "\nOK" in out
             failed = failed or not good
-            print(f"== {name} {json.dumps(options)}: {'OK' if good else 'FALHOU'}")
+            print(f"== {base}: {name} {json.dumps(options)}: {'OK' if good else 'FALHOU'}")
             print("\n".join(line for line in out.splitlines() if line.startswith("ok ")) if good else out[-5000:])
     sys.exit(failed)
 

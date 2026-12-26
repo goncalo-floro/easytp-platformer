@@ -1,0 +1,16 @@
+{
+  "name": "Saw",
+  "size": 1,
+  "anim": {"fps": 14, "loop": true, "frames": [["assets/sprites/saw.png", 0, 2], ["assets/sprites/saw.png", 1, 2]]},
+  "off": {"fps": 6, "loop": true, "frames": []},
+  "body": {"w": 18, "h": 18},
+  "impact": {"damage": 1, "knockback": [90, -150], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5},
+  "hits_enemies": false,
+  "moves": true,
+  "speed": 4,
+  "time_on": 0,
+  "time_off": 1,
+  "closes": false,
+  "reopens": 3,
+  "sound": null
+}

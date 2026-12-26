@@ -1,0 +1,16 @@
+{
+  "name": "Spikes",
+  "size": 1,
+  "anim": {"fps": 6, "loop": true, "frames": [["assets/sprites/spikes.png", 0, 1]]},
+  "off": {"fps": 6, "loop": true, "frames": []},
+  "body": {"w": 12, "h": 6},
+  "impact": {"damage": 1, "knockback": [90, -150], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5},
+  "hits_enemies": false,
+  "moves": false,
+  "speed": 3,
+  "time_on": 0,
+  "time_off": 1,
+  "closes": false,
+  "reopens": 3,
+  "sound": null
+}

@@ -1,0 +1,20 @@
+{
+  "background": {"kind": "color", "world": "{{theme}}", "color": "#2b2238", "image": null, "dim": 0},
+  "music": null,
+  "sound": null,
+  "elements": [
+    {"type": "text", "text": "Options", "x": 20, "y": 8, "w": 280, "h": 24, "size": 16, "color": "#ffffff", "outline": "#2b2238", "align": 1},
+    {"type": "text", "text": "Master volume", "x": 60, "y": 33, "w": 80, "h": 17, "size": 9, "color": "#ffffff", "outline": "#2b2238", "align": 0},
+    {"type": "volume", "bus": "Master", "x": 150, "y": 34, "w": 110, "h": 14},
+    {"type": "text", "text": "Music", "x": 60, "y": 50, "w": 80, "h": 17, "size": 9, "color": "#ffffff", "outline": "#2b2238", "align": 0},
+    {"type": "volume", "bus": "Music", "x": 150, "y": 51, "w": 110, "h": 14},
+    {"type": "text", "text": "Effects", "x": 60, "y": 67, "w": 80, "h": 17, "size": 9, "color": "#ffffff", "outline": "#2b2238", "align": 0},
+    {"type": "volume", "bus": "SFX", "x": 150, "y": 68, "w": 110, "h": 14},
+    {"type": "text", "text": "Buttons", "x": 60, "y": 84, "w": 80, "h": 17, "size": 9, "color": "#ffffff", "outline": "#2b2238", "align": 0},
+    {"type": "volume", "bus": "UI", "x": 150, "y": 85, "w": 110, "h": 14},
+    {"type": "text", "text": "Full screen", "x": 60, "y": 103, "w": 80, "h": 17, "size": 9, "color": "#ffffff", "outline": "#2b2238", "align": 0},
+    {"type": "fullscreen", "x": 145, "y": 101, "w": 40, "h": 20},
+    {"type": "button", "text": "Controls", "action": "controls", "x": 110, "y": 128, "w": 100, "h": 20, "size": 10},
+    {"type": "button", "text": "Back", "action": "back", "x": 110, "y": 151, "w": 100, "h": 20, "size": 10}
+  ]
+}

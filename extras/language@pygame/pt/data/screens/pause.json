@@ -1,0 +1,12 @@
+{
+  "background": {"kind": "none", "world": "{{theme}}", "color": "#2b2238", "image": null, "dim": 0.6},
+  "music": null,
+  "sound": null,
+  "elements": [
+    {"type": "text", "text": "Pausa", "x": 20, "y": 24, "w": 280, "h": 28, "size": 20, "color": "#ffffff", "outline": "#2b2238", "align": 1},
+    {"type": "button", "text": "Continuar", "action": "resume", "x": 110, "y": 60, "w": 100, "h": 20, "size": 10},
+    {"type": "button", "text": "Opções", "action": "options", "x": 110, "y": 84, "w": 100, "h": 20, "size": 10},
+    {"type": "button", "text": "Repetir nível", "action": "retry", "x": 110, "y": 108, "w": 100, "h": 20, "size": 10},
+    {"type": "button", "text": "Menu", "action": "menu", "x": 110, "y": 132, "w": 100, "h": 20, "size": 10}
+  ]
+}

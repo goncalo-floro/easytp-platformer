@@ -1,0 +1,12 @@
+{
+  "name": "Caixote",
+  "size": 1,
+  "anim": {"fps": 6, "loop": true, "frames": [["assets/sprites/crate.png", 0, 1]]},
+  "solid": 1,
+  "body": {"w": 16, "h": 16},
+  "front": false,
+  "moves": false,
+  "speed": 3,
+  "pause": 0.4,
+  "turns": false
+}

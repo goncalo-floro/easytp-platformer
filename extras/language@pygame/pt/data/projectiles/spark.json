@@ -1,0 +1,14 @@
+{
+  "name": "Faísca",
+  "size": 1,
+  "anim": {"fps": 10, "loop": true, "frames": [["assets/sprites/spark.png", 0, 2], ["assets/sprites/spark.png", 1, 2]]},
+  "body": {"w": 8, "h": 8},
+  "speed": 12,
+  "angle": 0,
+  "gravity": 0,
+  "lifetime": 1.2,
+  "pierces": false,
+  "bounces": 0,
+  "spin": 0,
+  "impact": {"damage": 1, "knockback": [90, -60], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5}
+}

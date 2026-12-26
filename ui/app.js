@@ -38,7 +38,7 @@ async function play(args = []) {
   const problems = [];
   Try.stop = Engine2D.run($("game-box"), M(), args, (type, text) => {
     if (type === "started") $("game-log").textContent = L("Setas e espaço para jogar. Os ataques estão nas teclas que escolheste.", "Arrows and space to play. Attacks are on the keys you chose.");
-    if (type === "failed") $("game-log").textContent = L("O jogo não arrancou: ", "The game didn't start: ") + (text === "webgl" ? L("este browser não tem o WebGL 2 ligado. Liga a aceleração por hardware nas definições dele, ou usa outro. Podes criar o projeto na mesma.", "this browser has WebGL 2 turned off. Turn on hardware acceleration in its settings, or use another one. You can still create the project.") : text);
+    if (type === "failed") $("game-log").textContent = L("O jogo não arrancou: ", "The game didn't start: ") + (text === "webgl" ? L("este browser não tem o WebGL 2 ligado. Liga a aceleração por hardware nas definições dele, ou usa outro. Podes exportar o jogo na mesma.", "this browser has WebGL 2 turned off. Turn on hardware acceleration in its settings, or use another one. You can still export the game.") : text);
     if (type === "error" && /SCRIPT ERROR|Failed loading|Parse Error/i.test(text)) { problems.push(text); console.warn(text); }
     if (type === "exit") stopPlaying();
   });
@@ -76,15 +76,38 @@ async function iconOf() {
   if (frame.image === "player") g.drawImage(Assets.image("player"), 8, 8, 16, 16, 16, 18, 96, 96); else Assets.draw(g, frame, 64, 64, { center: true, scale: 100 / Math.max(w, h) });
   return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
 }
+/** Para onde vai o jogo: godot, pygame ou web. Vazio se a pessoa desistir. */
+function askTarget() {
+  const target = (id, title, text) => el("button", { value: id, className: "target" }, el("b", {}, title), el("span", {}, text));
+  return new Promise(resolve => {
+    const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Exportar para onde?", "Export to what?")),
+      target("godot", "Godot", L("Um projeto com cenas e código, para continuares a fazer o jogo no editor do Godot.", "A project with scenes and code, to keep making the game in the Godot editor.")),
+      target("pygame", "Pygame", L("O jogo todo em Python, com os níveis e as personagens em ficheiros simples de mudar.", "The whole game in Python, with levels and characters in files that are easy to change.")),
+      target("web", "Web", L("Uma página já pronta a jogar. Abre com dois cliques, e podes pô-la no itch.io ou no GitHub Pages.", "A page that is ready to play. It opens with a double click, and you can put it on itch.io or GitHub Pages.")),
+      el("p", { className: "hint" }, L("Para mais tarde abrires o jogo aqui outra vez, exporta para Godot ou Pygame: levam um platformer.json.", "To open the game here again later, export to Godot or Pygame: they include a platformer.json.")),
+      el("div", { className: "bar" }, el("button", { value: "" }, L("Cancelar", "Cancel")))));
+    dialog.addEventListener("close", () => { dialog.remove(); resolve(dialog.returnValue); });
+    document.body.append(dialog); dialog.showModal();
+  });
+}
 async function create() {
   settle();
   if (!await findFiles()) return;
-  const model = { ...M(), assets: Assets.used(M()) }, files = Godot.build(model);
+  const base = await askTarget();
+  if (!base) return;
+  const model = { ...M(), assets: Assets.used(M()) }, options = { hero: model.hero, language: portuguese ? "pt" : "en", example: false };
+  if (base === "web") {
+    notice(L("A juntar o jogo...", "Putting the game together..."));
+    try { const files = { "game.data.js": await Engine2D.web(model), "icon.png": await iconOf() }; clearTimeout(notice.timer); $("notice").textContent = ""; await easytp.create({ base, options, files }); }
+    catch (e) { notice(L("Não consegui exportar: ", "The export failed: ") + e.message); }
+    return;
+  }
+  const files = base === "pygame" ? Pygame.build(model) : Godot.build(model);
   for (const a of Object.values(model.assets)) files[a.path] = { file: a.file };
   files["assets/icon.png"] = await iconOf();
   files["platformer.json"] = JSON.stringify(model, (key, value) => key === "file" ? undefined : value);
   clearTimeout(saving); easytp.save(JSON.stringify(model)); // a interface fecha-se a seguir
-  await easytp.create({ base: "godot", options: { hero: model.hero, language: portuguese ? "pt" : "en", example: false }, files });
+  await easytp.create({ base, options, files });
 }
 
 function open(model) {
@@ -104,7 +127,7 @@ easytp.ready.then(({ lang, draft }) => {
   const ids = Object.keys(TABS());
   $("tabs").replaceChildren(...ids.map(id => button(TABS()[id][0], () => go(id), "", { role: "tab", id: `tab-${id}`, "aria-controls": id, onkeydown: event => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length]; go(next); $(`tab-${next}`).focus(); } } })));
   $("view-tabs").replaceChildren(...ids.map(id => el("main", { id, role: "tabpanel", "aria-labelledby": `tab-${id}`, className: id === "levels" ? "wide" : id === "sounds" ? "plain" : "studio" })));
-  const names = { undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), try: L("Experimentar", "Try it"), create: L("Criar projeto", "Create project"), "game-stop": L("Voltar a editar", "Back to editing"), "game-again": L("Recomeçar", "Restart") };
+  const names = { undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), try: L("Experimentar", "Try it"), create: L("Exportar", "Export"), "game-stop": L("Voltar a editar", "Back to editing"), "game-again": L("Recomeçar", "Restart") };
   for (const [id, text] of Object.entries(names)) $(id).textContent = text;
   let saved = null;
   try { saved = draft && Model.upgrade(JSON.parse(draft), lang); } catch { /* um rascunho estragado não impede de começar */ }
@@ -115,7 +138,7 @@ easytp.ready.then(({ lang, draft }) => {
   $("try").onclick = () => play(App.tab === "levels" ? [`--level=${App.tabs.levels.state.index + 1}`] : App.tab === "screens" ? [] : ["--level=1"]);
   $("game-stop").onclick = stopPlaying; $("game-again").onclick = $("try").onclick;
   $("file").onclick = () => {
-    const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Abrir ou recomeçar", "Open or start over")), el("p", {}, L("O que tens agora é substituído. Se ainda o quiseres, cria primeiro o projeto: fica lá um platformer.json que podes abrir aqui.", "What you have now is replaced. If you still want it, create the project first: it contains a platformer.json you can open here.")),
+    const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Abrir ou recomeçar", "Open or start over")), el("p", {}, L("O que tens agora é substituído. Se ainda o quiseres, exporta-o primeiro para Godot ou Pygame: fica lá um platformer.json que podes abrir aqui.", "What you have now is replaced. If you still want it, export it to Godot or Pygame first: they include a platformer.json you can open here.")),
       el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um platformer.json", "Open a platformer.json")), el("button", { value: "new" }, L("Começar do exemplo", "Start from the example")), el("button", { value: "" }, L("Cancelar", "Cancel")))));
     dialog.addEventListener("close", async () => {
       dialog.remove();

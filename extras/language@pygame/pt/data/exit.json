@@ -1,0 +1,4 @@
+{
+  "size": 1,
+  "anim": {"fps": 4, "loop": true, "frames": [["assets/sprites/exit.png", 0, 2], ["assets/sprites/exit.png", 1, 2]]}
+}
