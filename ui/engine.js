@@ -54,8 +54,8 @@ globalThis.Engine2D = (() => {
   const engine = () => wasm ??= fetch("engine/godot.wasm.gz").then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }).catch(e => { wasm = null; throw e; });
   const PAGE = `<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#2b2238}canvas{display:block;outline:0;width:100%;height:100%}</style><canvas id="canvas" tabindex="0"></canvas><script src="engine/godot.js"><\/script><script>
     delete Navigator.prototype.serviceWorker; // aqui não se pode usar, e o Godot tenta
-    const addModule = AudioWorklet.prototype.addModule; // no site o som vem de outro endereço
-    AudioWorklet.prototype.addModule = async function (url, ...rest) { return addModule.call(this, URL.createObjectURL(await (await fetch(url)).blob()), ...rest); };
+    const addModule = AudioWorklet.prototype.addModule; // no site o som vem de outro endereço, e nem todos os browsers o aceitam da mesma maneira
+    AudioWorklet.prototype.addModule = async function (url, ...rest) { try { return await addModule.call(this, url, ...rest); } catch { /* outra forma */ } return addModule.call(this, URL.createObjectURL(await (await fetch(url)).blob()), ...rest); };
     const tell = (type, text) => parent.postMessage({ game: 1, type, text: String(text ?? "") }, "*");
     addEventListener("message", async ({ data, source }) => {
       if (source !== parent || !data.wasm) return;

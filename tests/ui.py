@@ -369,6 +369,8 @@ def site(playwright, name):
         ui.locator("dialog").get_by_role("button", name="Procurar").first.click()
         drop(os.path.join(project, "assets", "sprites", "corrida.png"), os.path.join(project, "assets", "audio", "sfx", "boing.wav"))
         expect(ui.locator("dialog")).to_have_count(0)
+        if name == "webkit":  # o Playwright não consegue responder por nós aos pedidos de worklets
+            errors = [e for e in errors if "Cross-origin script load denied" not in e]
         assert not errors, errors
         if os.environ.get("GODOT"):
             os.environ["SIMPLE"] = "1"
