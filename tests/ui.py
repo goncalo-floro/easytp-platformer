@@ -27,6 +27,12 @@ import run  # noqa: E402
 SHOTS = os.environ.get("SHOTS")
 
 
+def launch(playwright, name):  # com WebGL, mesmo sem placa gráfica
+    options = {"chromium": {"args": ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]},
+               "firefox": {"headless": not os.environ.get("CI"), "firefox_user_prefs": {"webgl.force-enabled": True, "webgl.disabled": False, "webgl.disable-fail-if-major-performance-caveat": True}}}
+    return getattr(playwright, name).launch(**options.get(name, {}))
+
+
 def picture(path, width, height, frames=1):
     image = Image.new("RGBA", (width * frames, height))
     for i in range(frames):
@@ -50,8 +56,7 @@ def main(playwright, name):
         server = make_server(0, os.path.join(home, "mine"), os.path.join(home, "tools"))
         server.tools.install({"kind": "folder", "path": run.ROOT})
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if name == "chromium" else []
-        browser = getattr(playwright, name).launch(args=args)
+        browser = launch(playwright, name)
         page = browser.new_page(viewport={"width": 1366, "height": 820}, locale="pt-PT")
         page.set_default_timeout(15000)
         errors = []
@@ -283,8 +288,7 @@ def site(playwright, name):
                 pass
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Files)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if name == "chromium" else []
-        browser = getattr(playwright, name).launch(args=args)
+        browser = launch(playwright, name)
         context = browser.new_context(viewport={"width": 1366, "height": 820}, locale="pt-PT")
         context.add_init_script("delete window.showDirectoryPicker; delete window.showOpenFilePicker;")
         allow, commit = {"Access-Control-Allow-Origin": "*"}, "a" * 40
