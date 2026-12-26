@@ -61,6 +61,7 @@ globalThis.Engine2D = (() => {
       if (source !== parent || !data.wasm) return;
       const real = fetch;
       window.fetch = (url, ...rest) => String(url?.url ?? url).endsWith(".wasm") ? Promise.resolve(new Response(data.wasm, { headers: { "Content-Type": "application/wasm" } })) : real(url, ...rest);
+      if (!Engine.isWebGLAvailable(2)) return tell("failed", "webgl");
       try {
         const engine = new Engine({ canvas: document.getElementById("canvas"), executable: "engine/godot", mainPack: "engine/godot.pck", args: ["--", ...data.args], canvasResizePolicy: 2, persistentPaths: [], focusCanvas: true, fileSizes: {}, gdextensionLibs: [],
           onPrintError: (...a) => tell("error", a.join(" ")), onPrint: (...a) => tell("print", a.join(" ")), onExit: () => tell("exit") });

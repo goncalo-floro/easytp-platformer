@@ -38,7 +38,7 @@ async function play(args = []) {
   const problems = [];
   Try.stop = Engine2D.run($("game-box"), M(), args, (type, text) => {
     if (type === "started") $("game-log").textContent = L("Setas e espaço para jogar. Os ataques estão nas teclas que escolheste.", "Arrows and space to play. Attacks are on the keys you chose.");
-    if (type === "failed") $("game-log").textContent = L("O jogo não arrancou: ", "The game didn't start: ") + text;
+    if (type === "failed") $("game-log").textContent = L("O jogo não arrancou: ", "The game didn't start: ") + (text === "webgl" ? L("este browser não tem o WebGL 2 ligado. Liga a aceleração por hardware nas definições dele, ou usa outro. Podes criar o projeto na mesma.", "this browser has WebGL 2 turned off. Turn on hardware acceleration in its settings, or use another one. You can still create the project.") : text);
     if (type === "error" && /SCRIPT ERROR|Failed loading|Parse Error/i.test(text)) { problems.push(text); console.warn(text); }
     if (type === "exit") stopPlaying();
   });

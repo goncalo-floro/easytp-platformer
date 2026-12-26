@@ -291,8 +291,10 @@ def site(playwright, name):
         files = dict(tools._walk(run.ROOT))
         tree = [{"path": p, "type": "blob", "mode": "100644", "size": os.path.getsize(f)} for p, f in files.items()]
         types = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".gz": "application/gzip"}
-        context.route("https://raw.githubusercontent.com/**", lambda r: r.fulfill(json={}, headers=allow))
-        context.route("https://api.github.com/**", lambda r: r.fulfill(json={"sha": commit} if "commits" in r.request.url else {"tree": tree, "truncated": False}, headers=allow))
+        live = os.environ.get("LIVE")  # LIVE=1: o site e o repositório verdadeiros, já publicados
+        route = (lambda *_: None) if live else context.route
+        route("https://raw.githubusercontent.com/**", lambda r: r.fulfill(json={}, headers=allow))
+        route("https://api.github.com/**", lambda r: r.fulfill(json={"sha": commit} if "commits" in r.request.url else {"tree": tree, "truncated": False}, headers=allow))
 
         def cdn(route):
             path = route.request.url.split("?")[0].split(commit + "/")[1]
@@ -300,13 +302,13 @@ def site(playwright, name):
                 return route.fulfill(status=404, headers=allow)
             with open(files[path], "rb") as file:
                 route.fulfill(body=file.read(), headers={**allow, "Content-Type": types.get(os.path.splitext(path)[1], "text/plain")})
-        context.route("https://cdn.jsdelivr.net/**", cdn)
+        route("https://cdn.jsdelivr.net/**", cdn)
         page = context.new_page()
-        page.set_default_timeout(20000)
+        page.set_default_timeout(40000 if os.environ.get("LIVE") else 20000)
         errors = []
         page.on("pageerror", lambda e: errors.append(f"{e} {e.stack}"))
         page.on("console", lambda m: errors.append(m.text) if "SCRIPT ERROR" in m.text or "Failed loading" in m.text or "Security Policy" in m.text else None)
-        page.goto(f"http://127.0.0.1:{server.server_port}/index.html#ferramentas")
+        page.goto(("https://goncalo-floro.github.io/easy_templates/" if live else f"http://127.0.0.1:{server.server_port}/index.html") + "#ferramentas")
         page.on("dialog", lambda d: d.accept())
         page.get_by_label("Instalar do GitHub").fill("goncalo-floro/easytp-platformer")
         page.get_by_role("button", name="Instalar").click()
