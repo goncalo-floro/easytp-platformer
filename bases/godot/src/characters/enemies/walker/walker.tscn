@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/characters/enemies/walker/walker.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/walker.png" id="image"]
+
+[sub_resource type="RectangleShape2D" id="shape"]
+size = Vector2(12, 10)
+
+[sub_resource type="RectangleShape2D" id="hitbox"]
+size = Vector2(12, 9)
+
+[node name="Walker" type="CharacterBody2D"]
+z_index = 1
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -8)
+texture = ExtResource("image")
+hframes = 2
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -5)
+shape = SubResource("shape")
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Hitbox"]
+position = Vector2(0, -5.5)
+shape = SubResource("hitbox")
+
+[node name="Edge" type="RayCast2D" parent="."]
+position = Vector2(-7, -2)
+target_position = Vector2(0, 8)

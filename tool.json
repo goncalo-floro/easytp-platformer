@@ -1,0 +1,33 @@
+{
+  "easytp": 1,
+  "id": "platformer",
+  "name": { "pt": "Platformer", "en": "Platformer" },
+  "version": "0.1.0",
+  "description": {
+    "pt": "Um jogo de plataformas em 2D já a funcionar. Escolhes o boneco e o mundo, e desenhas os níveis.",
+    "en": "A working 2D platform game. Choose the character and the world, and draw the levels."
+  },
+  "bases": { "godot": "Godot 4" },
+  "options": {
+    "hero": {
+      "type": "choice",
+      "name": { "pt": "Boneco", "en": "Character" },
+      "choices": { "sprout": { "pt": "Rebento", "en": "Sprout" }, "cat": { "pt": "Gato", "en": "Cat" }, "robot": { "pt": "Robô", "en": "Robot" } }
+    },
+    "theme": {
+      "type": "choice",
+      "name": { "pt": "Mundo", "en": "World" },
+      "choices": { "forest": { "pt": "Floresta", "en": "Forest" }, "desert": { "pt": "Deserto", "en": "Desert" }, "snow": { "pt": "Neve", "en": "Snow" } }
+    },
+    "lives": { "type": "number", "name": { "pt": "Vidas", "en": "Lives" }, "min": 1, "max": 9, "default": 3 },
+    "speed": { "type": "number", "name": { "pt": "Velocidade, em quadrados por segundo", "en": "Speed, in tiles per second" }, "min": 3, "max": 14, "default": 7 },
+    "jump": { "type": "number", "name": { "pt": "Altura do salto, em quadrados", "en": "Jump height, in tiles" }, "min": 2, "max": 6, "default": 3 },
+    "double-jump": { "name": { "pt": "Salto duplo", "en": "Double jump" } },
+    "language": {
+      "type": "choice",
+      "name": { "pt": "Língua do jogo", "en": "Game language" },
+      "choices": { "pt": "Português", "en": "English" }
+    },
+    "example-levels": { "name": { "pt": "Juntar os níveis de exemplo", "en": "Add the example levels" }, "default": true }
+  }
+}

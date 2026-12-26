@@ -1,0 +1,39 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud.gd" id="script"]
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://assets/sprites/coin.png" id="coin"]
+
+[sub_resource type="AtlasTexture" id="icon"]
+atlas = ExtResource("coin")
+region = Rect2(0, 0, 16, 16)
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("script")
+
+[node name="Hearts" type="HBoxContainer" parent="."]
+offset_left = 4.0
+offset_top = 2.0
+offset_right = 160.0
+offset_bottom = 18.0
+theme_override_constants/separation = -3
+
+[node name="Coin" type="TextureRect" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_top = 3.0
+offset_right = -28.0
+offset_bottom = 19.0
+texture = SubResource("icon")
+
+[node name="Coins" type="Label" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -27.0
+offset_top = 4.0
+offset_right = -2.0
+offset_bottom = 19.0
+theme = ExtResource("theme")
