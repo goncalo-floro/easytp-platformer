@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/world/exit.gd" id="1_exit_gd"]
+[ext_resource type="SpriteFrames" path="res://src/world/exit_frames.tres" id="2_exit_frames_tres"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
+size = Vector2(8, 30)
+
+[node name="Exit" type="Area2D"]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_exit_gd")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("2_exit_frames_tres")
+animation = &"idle"
+position = Vector2(0, -16)
+scale = Vector2(1, 1)
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -15)
+shape = SubResource("RectangleShape2D_1")

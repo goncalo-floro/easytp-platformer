@@ -8,53 +8,29 @@
 </head>
 <body>
   <header>
-    <div role="tablist">
-      <button role="tab" id="tab-look" aria-controls="look" aria-selected="true" data-t="look"></button>
-      <button role="tab" id="tab-levels" aria-controls="levels" aria-selected="false" tabindex="-1" data-t="levels"></button>
+    <div id="tabs" role="tablist"></div>
+    <div class="actions">
+      <button type="button" id="undo" class="plain"></button><button type="button" id="redo" class="plain"></button><button type="button" id="file" class="plain"></button>
+      <button type="button" id="try"></button><button type="button" id="create" class="main"></button>
     </div>
-    <p id="problem" role="status"></p>
-    <button id="create" class="main" data-t="create"></button>
   </header>
-
-  <main id="look" role="tabpanel" aria-labelledby="tab-look">
-    <canvas id="preview" width="640" height="140" role="img"></canvas>
-    <div class="columns">
-      <section>
-        <h2 data-t="hero"></h2>
-        <div id="heroes" class="cards" role="radiogroup"></div>
-        <label class="file"><span data-t="own_image"></span> <input type="file" id="image" accept="image/png,image/webp,image/gif"></label>
-        <p class="hint" data-t="own_image_hint"></p>
-        <h2 data-t="theme"></h2>
-        <div id="themes" class="cards" role="radiogroup"></div>
-      </section>
-      <section id="rules">
-        <h2 data-t="rules"></h2>
-      </section>
-    </div>
-  </main>
-
-  <main id="levels" role="tabpanel" aria-labelledby="tab-levels" hidden>
-    <div class="bar">
-      <div id="list" class="chips"></div>
-      <span class="space"></span>
-      <button id="undo" data-t="undo"></button>
-      <button id="narrower" data-t="narrower"></button>
-      <button id="wider" data-t="wider"></button>
-      <button id="remove" data-t="remove"></button>
-    </div>
-    <div id="view"><canvas id="map" height="192" tabindex="0"></canvas></div>
-    <div class="bar">
-      <div id="tools" class="tools" role="radiogroup"></div>
-      <span class="space"></span>
-      <button id="play" class="main" data-t="try"></button>
-    </div>
-    <p class="hint" id="help"></p>
-  </main>
-
+  <p id="problem" role="status"></p><p id="notice" role="alert"></p>
+  <div id="view-tabs"></div>
+  <div id="game" hidden>
+    <div class="bar"><p id="game-log" role="status"></p><span class="space"></span><button type="button" id="game-again"></button><button type="button" id="game-stop" class="main"></button></div>
+    <div id="game-box"></div>
+  </div>
   <script src="easytp.js"></script>
-  <script src="texts.js"></script>
+  <script src="tileset.js"></script>
+  <script src="model.js"></script>
+  <script src="godot.js"></script>
+  <script src="assets.js"></script>
+  <script src="engine.js"></script>
+  <script src="base.js"></script>
+  <script src="studio.js"></script>
   <script src="levels.js"></script>
-  <script src="game.js"></script>
+  <script src="screens.js"></script>
+  <script src="sounds.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

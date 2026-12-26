@@ -1,0 +1,167 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://src/characters/player/player.gd" id="1_player_gd"]
+[ext_resource type="Script" path="res://src/core/frame_effect.gd" id="2_frame_effect_gd"]
+[ext_resource type="AudioStream" path="res://assets/sounds/swing.wav" id="3_swing_wav"]
+[ext_resource type="Script" path="res://src/core/move.gd" id="4_move_gd"]
+[ext_resource type="PackedScene" path="res://src/projectiles/spark.tscn" id="5_spark_tscn"]
+[ext_resource type="AudioStream" path="res://assets/sounds/shoot.wav" id="6_shoot_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/dash.wav" id="7_dash_wav"]
+[ext_resource type="SpriteFrames" path="res://src/characters/player/player_frames.tres" id="8_player_frames_tres"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2_frame_effect_gd")
+frame = 1
+hits = true
+hitbox = Rect2(4, -22, 20, 22)
+projectile_position = Vector2(12, -8)
+moves = false
+velocity = Vector2(0, 0)
+sound = ExtResource("3_swing_wav")
+volume = 1
+damage = 1
+knockback = Vector2(120, -110)
+stun = 0
+root = 0
+slow = 0
+slow_speed = 0.5
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("4_move_gd")
+resource_name = "Golpe"
+animation = &"attack"
+action = &"action_1"
+where = 0
+cooldown = 0.35
+can_move = true
+attack_range = 3
+effects = Array[ExtResource("2_frame_effect_gd")]([SubResource("Resource_1")])
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("2_frame_effect_gd")
+frame = 1
+hits = false
+hitbox = Rect2(6, -18, 18, 18)
+projectile = ExtResource("5_spark_tscn")
+projectile_position = Vector2(14, -7)
+moves = false
+velocity = Vector2(0, 0)
+sound = ExtResource("6_shoot_wav")
+volume = 1
+damage = 1
+knockback = Vector2(90, -150)
+stun = 0
+root = 0
+slow = 0
+slow_speed = 0.5
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("4_move_gd")
+resource_name = "Disparo"
+animation = &"shoot"
+action = &"action_2"
+where = 0
+cooldown = 0.5
+can_move = true
+attack_range = 3
+effects = Array[ExtResource("2_frame_effect_gd")]([SubResource("Resource_3")])
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("2_frame_effect_gd")
+frame = 0
+hits = false
+hitbox = Rect2(6, -18, 18, 18)
+projectile_position = Vector2(12, -8)
+moves = true
+velocity = Vector2(300, 0)
+sound = ExtResource("7_dash_wav")
+volume = 1
+damage = 1
+knockback = Vector2(90, -150)
+stun = 0
+root = 0
+slow = 0
+slow_speed = 0.5
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("2_frame_effect_gd")
+frame = 1
+hits = false
+hitbox = Rect2(6, -18, 18, 18)
+projectile_position = Vector2(12, -8)
+moves = true
+velocity = Vector2(300, 0)
+volume = 1
+damage = 1
+knockback = Vector2(90, -150)
+stun = 0
+root = 0
+slow = 0
+slow_speed = 0.5
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("2_frame_effect_gd")
+frame = 2
+hits = false
+hitbox = Rect2(6, -18, 18, 18)
+projectile_position = Vector2(12, -8)
+moves = true
+velocity = Vector2(180, 0)
+volume = 1
+damage = 1
+knockback = Vector2(90, -150)
+stun = 0
+root = 0
+slow = 0
+slow_speed = 0.5
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("4_move_gd")
+resource_name = "Investida"
+animation = &"dash"
+action = &"action_3"
+where = 0
+cooldown = 0.8
+can_move = false
+attack_range = 3
+effects = Array[ExtResource("2_frame_effect_gd")]([SubResource("Resource_5"), SubResource("Resource_6"), SubResource("Resource_7")])
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_9"]
+size = Vector2(9, 13)
+
+[node name="Player" type="CharacterBody2D" groups=["player"]]
+z_index = 2
+collision_layer = 2
+script = ExtResource("1_player_gd")
+jump_height = {{jump}}
+jump_time = 0.36
+extra_jumps = {{double-jump}}
+wall_jump = {{wall-jump}}
+wall_slide_speed = 2.5
+safe_time = 1.3
+max_health = {{lives}}
+speed = {{speed}}
+size = 1
+faces_left = false
+moves = Array[ExtResource("4_move_gd")]([SubResource("Resource_2"), SubResource("Resource_4"), SubResource("Resource_8")])
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("8_player_frames_tres")
+animation = &"idle"
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -6.5)
+shape = SubResource("RectangleShape2D_9")
+
+[node name="GroundLeft" type="RayCast2D" parent="."]
+position = Vector2(-7, -2)
+target_position = Vector2(0, 6)
+
+[node name="GroundRight" type="RayCast2D" parent="."]
+position = Vector2(7, -2)
+target_position = Vector2(0, 6)
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(0, -24)
+position_smoothing_enabled = true
+position_smoothing_speed = 6

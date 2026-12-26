@@ -1,19 +1,36 @@
 extends Button
-## Um botão de menu. O texto vem de texts.gd, e muda de cor quando está escolhido com as teclas.
+## Um botão de menu. O que faz está em action: play, retry, menu, options, controls, resume, back ou quit.
 
-@export var text_key := ""
+@export var action := ""
+
+var _quiet := false
 
 
 func _ready() -> void:
-	if text_key:
-		text = Texts.say(text_key)
 	mouse_entered.connect(grab_focus)
-	focus_entered.connect(_paint.bind("hover"))
-	focus_exited.connect(_paint.bind(""))
+	focus_entered.connect(_on_focus)
+	focus_exited.connect(remove_theme_stylebox_override.bind("normal"))
+	pressed.connect(_on_pressed)
+	if action == "quit" and OS.has_feature("web"):
+		hide()
 
 
-func _paint(style: String) -> void:
-	if style:
-		add_theme_stylebox_override("normal", get_theme_stylebox(style))
+## Fica escolhido sem fazer barulho.
+func focus_quietly() -> void:
+	_quiet = true
+	grab_focus()
+	_quiet = false
+
+
+func _on_focus() -> void:
+	add_theme_stylebox_override("normal", get_theme_stylebox("hover"))
+	if not _quiet:
+		Sound.play("button_focus")
+
+
+func _on_pressed() -> void:
+	Sound.play("button_press")
+	if action == "back":
+		owner.close()
 	else:
-		remove_theme_stylebox_override("normal")
+		Game.do(action)

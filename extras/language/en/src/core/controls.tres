@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Controls" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/controls.gd" id="1_controls_gd"]
+
+[resource]
+script = ExtResource("1_controls_gd")
+actions = [{
+"action": "move_left",
+"label": "Left",
+"key": "Left"
+}, {
+"action": "move_right",
+"label": "Right",
+"key": "Right"
+}, {
+"action": "jump",
+"label": "Jump",
+"key": "Space"
+}, {
+"action": "action_1",
+"label": "Attack",
+"key": "J"
+}, {
+"action": "action_2",
+"label": "Shoot",
+"key": "K"
+}, {
+"action": "action_3",
+"label": "Dash",
+"key": "L"
+}, {
+"action": "pause",
+"label": "Pause",
+"key": "Escape"
+}]

@@ -1,0 +1,58 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="1_theme_tres"]
+[ext_resource type="Script" path="res://src/ui/screen.gd" id="2_screen_gd"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/sky.png" id="3_sky_png"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/far.png" id="4_far_png"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/near.png" id="5_near_png"]
+[ext_resource type="PackedScene" path="res://src/world/background.tscn" id="6_background_tscn"]
+[ext_resource type="Script" path="res://src/ui/choice.gd" id="7_choice_gd"]
+
+[node name="Lost" type="CanvasLayer"]
+script = ExtResource("2_screen_gd")
+
+[node name="Background" parent="." instance=ExtResource("6_background_tscn")]
+sky = ExtResource("3_sky_png")
+far = ExtResource("4_far_png")
+near = ExtResource("5_near_png")
+
+[node name="Shade" type="ColorRect" parent="."]
+offset_right = 320
+offset_bottom = 180
+color = Color(0.098, 0.0745, 0.1373, 0.6)
+
+[node name="Text" type="Label" parent="."]
+offset_left = 20
+offset_top = 30
+offset_right = 300
+offset_bottom = 60
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 22
+text = "Fim do jogo"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Retry" type="Button" parent="."]
+offset_left = 110
+offset_top = 82
+offset_right = 210
+offset_bottom = 102
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Tentar outra vez"
+script = ExtResource("7_choice_gd")
+action = "retry"
+
+[node name="Menu" type="Button" parent="."]
+offset_left = 110
+offset_top = 108
+offset_right = 210
+offset_bottom = 128
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Menu"
+script = ExtResource("7_choice_gd")
+action = "menu"

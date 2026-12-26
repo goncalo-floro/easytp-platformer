@@ -8,28 +8,35 @@ Abre o `project.godot` no Godot 4.3 ou mais recente e carrega em **F5**.
 |---|---|
 | Setas, ou A e D | Andar |
 | Espaço, W ou seta para cima | Saltar |
+| J, K e L | Ataques, se não as mudaste |
 | Esc ou P | Pausa |
 
-Também dá com comando.
+Também dá com comando. Em **Opções**, quem joga muda as teclas e os volumes.
 
 ## Onde está cada coisa
 
 | Pasta | |
 |---|---|
 | `src/characters/player/` | O boneco |
-| `src/characters/enemies/` | Os inimigos. O que têm em comum está em `enemy.gd` |
-| `src/objects/` | Moedas, espinhos e meta |
+| `src/characters/enemies/` | Os inimigos, um por pasta |
+| `src/characters/actor.gd` | O que o boneco e os inimigos têm em comum: golpes, dano e estados |
+| `src/projectiles/` | O que se dispara |
+| `src/world/` | Objetos, armadilhas, zonas, moeda e saída |
 | `src/levels/` | Os níveis, por ordem: `level_1.tscn`, `level_2.tscn`... |
-| `src/ui/` | Menu, corações, pausa e fim |
-| `src/core/` | Vidas, moedas, passagem de nível, sons e textos |
+| `src/ui/` | Os ecrãs |
+| `src/core/` | Vidas, sons, volumes, controlos e as peças dos movimentos |
 | `assets/` | Imagens, sons e música |
 
 ## Acrescentar coisas
 
-**Um nível.** Duplica o último em `src/levels/` e dá-lhe o número seguinte, por exemplo `level_3.tscn`. O jogo encontra-o sozinho. Para mexer no chão, escolhe o nó `Ground` e pinta com os azulejos. Em **Terrains**, as pontas acertam-se sozinhas.
+Quase tudo se muda sem código, no painel da direita do Godot.
 
-**Mais moedas ou inimigos num nível.** Arrasta a cena, por exemplo `walker.tscn`, para dentro do nível. Nos inimigos, os números que podes mudar aparecem no painel da direita.
+**Um nível.** Duplica o último em `src/levels/` e dá-lhe o número seguinte. O jogo encontra-o sozinho. Para mexer no chão, escolhe o nó `Ground` e pinta com os azulejos. Em **Terrains**, as pontas acertam-se sozinhas.
 
-**Um inimigo novo.** Copia a pasta `walker/`, muda os nomes e escreve em `move()` como ele se mexe. Matar, magoar o boneco e desaparecer já vem do `enemy.gd`.
+**Mais inimigos, armadilhas ou objetos num nível.** Arrasta a cena para dentro do nível. Em `Travel` dizes até onde vai.
 
-**Trocar imagens.** Substitui o ficheiro em `assets/sprites/` por outro com o mesmo nome. O `player.png` tem 10 quadros de 16x16 em fila: parado (2), a correr (4), a saltar, a cair, magoado e a vencer.
+**Um inimigo novo.** Copia uma pasta de `enemies/` e muda o que quiseres no painel. Para um comportamento teu, cria um script que comece por `extends Enemy`.
+
+**Um movimento.** Abre o `player.tscn`, junta um a `Moves`, escolhe a animação e diz em `Effects` o que faz cada quadro. As animações estão em `player_frames.tres`.
+
+**Um som.** Todos estão em `src/core/sounds.tres`.

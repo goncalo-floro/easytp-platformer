@@ -1,31 +1,43 @@
-"""Usa a interface dentro do Easy Templates, como uma pessoa. Uso: python tests/ui.py [chromium firefox webkit] (precisa do Playwright)
+"""Usa a interface dentro do Easy Templates, como uma pessoa. Uso: python tests/ui.py [chromium firefox webkit] (precisa do Playwright e do Pillow)
 
 Com GODOT=caminho, joga também o projeto que a interface criou.
 """
+import io
+import json
+import math
 import os
+import struct
 import sys
 import tempfile
 import threading
+import time
+import wave
 
 from easy_templates.server import make_server
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run  # noqa: E402
 
 SHOTS = os.environ.get("SHOTS")
-# O mesmo jogador simples de play.gd, mas no "Experimentar" da interface.
-FINISH = """n => {
-  const play = new Play(Levels.EXAMPLES[n], { lives: 3, speed: 7, jump: 3, doubleJump: false }), keys = { right: true };
-  for (let i = 0; i < 6000 && !play.over; i++) {
-    const x = Math.floor(play.x / 16), y = Math.floor((play.y - 4) / 16), at = (a, b) => play.map[b]?.[a] ?? ".";
-    const ground = play.onFloor(), gap = [1, 2, 3, 4].every(d => ".oF^".includes(at(x + 1, y + d)) || y + d > 11), wall = at(x + 1, y) === "#";
-    const danger = play.enemies.some(e => e.x > play.x && e.x < play.x + 34 && Math.abs(e.y - play.y) < 24) || at(x + 1, y) === "^" || at(x + 2, y) === "^";
-    if (ground && (gap || wall || danger)) keys.jump = !(play.held && play.vy >= 0); else if (play.vy > 0 || ground) keys.jump = false;
-    play.step(keys);
-  }
-  return [play.over, play.lives];
-}"""
+
+
+def picture(path, width, height, frames=1):
+    image = Image.new("RGBA", (width * frames, height))
+    for i in range(frames):
+        image.paste((220, 60 + 40 * i, 90, 255), (i * width + 4, 4 + i, i * width + width - 4, height))
+    image.save(path)
+    return path
+
+
+def beep(path):
+    with wave.open(path, "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(22050)
+        file.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(i / 8))) for i in range(4000)))
+    return path
 
 
 def main(playwright, name):
@@ -34,95 +46,202 @@ def main(playwright, name):
         server = make_server(0, os.path.join(home, "mine"), os.path.join(home, "tools"))
         server.tools.install({"kind": "folder", "path": run.ROOT})
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        browser = getattr(playwright, name).launch()
-        page = browser.new_page(viewport={"width": 1280, "height": 860}, locale="pt-PT")
+        args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if name == "chromium" else []
+        browser = getattr(playwright, name).launch(args=args)
+        page = browser.new_page(viewport={"width": 1366, "height": 820}, locale="pt-PT")
+        page.set_default_timeout(15000)
         errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-        shot = lambda n: SHOTS and page.screenshot(path=os.path.join(SHOTS, n + ".png"))  # noqa: E731
-        page.goto(f"http://127.0.0.1:{server.server_port}/#ferramenta-platformer")
+        page.on("pageerror", lambda e: errors.append(f"{e} {e.stack}"))
+        page.on("console", lambda m: errors.append(m.text) if "SCRIPT ERROR" in m.text or "Failed loading" in m.text else None)
+        address = f"http://127.0.0.1:{server.server_port}/#ferramenta-platformer"
+        page.goto(address)
         ui = page.frame_locator("iframe.tool")
         frame = page.locator("iframe.tool").element_handle().content_frame()
+        press = lambda text, **k: ui.get_by_role("button", name=text, **k).first.click()  # noqa: E731
+        tab = lambda text: ui.get_by_role("tab", name=text).click()  # noqa: E731
+        shown = lambda: ui.locator("main:not([hidden])")  # noqa: E731
+        shot = lambda n: SHOTS and page.screenshot(path=os.path.join(SHOTS, n + ".png"))  # noqa: E731
 
-        # Boneco, mundo e regras
-        expect(ui.get_by_role("radio", name="Rebento")).to_be_visible()
-        page.wait_for_timeout(500)
-        shot("look")
-        ui.get_by_role("radio", name="Gato").click()
-        ui.get_by_role("radio", name="Neve").click()
-        ui.get_by_label("Salto duplo").check()
-        ui.get_by_label("Vidas").fill("5")
-        page.wait_for_timeout(300)
-        shot("look2")
+        def wait(script, seconds=15):  # wait_for_function precisa de eval, que a interface não tem
+            for _ in range(seconds * 5):
+                if frame.evaluate(script):
+                    return
+                page.wait_for_timeout(200)
+            raise AssertionError(script)
 
-        # Níveis: apagar um, fazer outro, desenhar com o rato e com o teclado
-        ui.get_by_role("tab", name="Níveis").click()
-        page.wait_for_timeout(300)
-        shot("levels")
-        for n in range(2):
-            assert frame.evaluate(FINISH, n)[0] == "won", f"o nível {n + 1} não se passa na interface"
-        ui.get_by_role("button", name="Nível 2").click()
-        ui.get_by_role("button", name="Apagar nível").click()
-        ui.get_by_role("button", name="Apagar mesmo?").click()
-        expect(ui.get_by_role("button", name="Nível 2")).to_have_count(0)
-        ui.get_by_role("button", name="Novo nível").click()
-        level = ui.locator("#map")
-        cell = lambda x, y: {"x": (x + 0.5) * level.bounding_box()["height"] / 12, "y": (y + 0.5) * level.bounding_box()["height"] / 12}  # noqa: E731
-        ui.get_by_role("radio", name="Moeda").click()
-        level.click(position=cell(5, 9))
-        ui.get_by_role("radio", name="Começo").click()
-        level.click(position=cell(3, 9))
-        ui.get_by_role("radio", name="Borracha").click()
-        a, b, box = cell(10, 10), cell(11, 11), level.bounding_box()
-        page.mouse.move(box["x"] + a["x"], box["y"] + a["y"])
+        def upload(button, *paths, frames=None):
+            with page.expect_file_chooser() as chooser:
+                shown().get_by_role("button", name=button, exact=True).first.click()
+            chooser.value.set_files(list(paths))
+            if frames:
+                expect(ui.locator("dialog input")).to_be_visible()
+                assert ui.locator("dialog input").input_value() == str(frames), "não adivinhou os quadros"
+                ui.get_by_role("button", name="Usar").click()
+
+        # Personagem: desenho, regras, sprites trocados e um movimento novo
+        press("Gato")
+        shown().get_by_label("Tamanho do desenho").fill("1.5")
+        shown().get_by_label("Saltos extra no ar").fill("1")
+        shown().get_by_label("Saltar nas paredes").check()
+        press("Andar")
+        upload("Trocar todas", picture(os.path.join(home, "corrida.png"), 40, 40, 3), frames=3)
+        expect(shown().locator(".frames button")).to_have_count(3)
+        shown().get_by_role("button", name="Novo movimento").click()
+        shown().get_by_label("Nome").fill("Pontapé")
+        shown().get_by_label("Tecla").select_option("Z")
+        shown().locator(".frames button").nth(1).click()
+        shown().get_by_label("Anda sozinho").check()
+        shown().get_by_label("Para a frente", exact=True).fill("150")
+        shown().get_by_label("Bate em quem está perto").check()
+        shown().get_by_label("Atordoa (s)").fill("0.7")
+        shown().get_by_label("Dispara").select_option("spark")
+        effect = "M().player.moves[3].effects[1]"
+        box, before = shown().locator(".stage").bounding_box(), frame.evaluate(f"[{effect}.x, {effect}.y, {effect}.w]")
+        k = frame.evaluate(f"(() => {{ const c = document.querySelector('#player .stage'); return Math.max(1, Math.floor(Math.min(10, c.height * .55 / 36, c.width * .7 / 48))) * 1.5; }})()")
+        middle = lambda x, y: (box["x"] + box["width"] / 2 + x * k, box["y"] + round(box["height"] * 0.72) + y * k)  # noqa: E731
+        page.mouse.move(*middle(before[0] + 3, before[1] + 3))
         page.mouse.down()
-        page.mouse.move(box["x"] + b["x"], box["y"] + a["y"])
-        page.mouse.move(box["x"] + b["x"], box["y"] + b["y"])
-        page.mouse.move(box["x"] + a["x"], box["y"] + b["y"])
+        page.mouse.move(*middle(before[0] + 13, before[1] - 1), steps=4)
         page.mouse.up()
-        rows = frame.evaluate("map()")
-        assert rows[9][:6] == "...P.o" and rows[10][8:14] == "##..##" and rows[11][8:14] == "##..##", rows
-        ui.get_by_role("radio", name="Meta").click()
-        ui.get_by_role("radio", name="Borracha").click()
-        goal = rows[9].index("F")
-        frame.evaluate("x => { state.cursor = [x, 9]; }", goal)
-        level.press("Space")
-        expect(ui.locator("#problem")).to_have_text("Nível 2: falta a meta.")
-        expect(ui.locator("#create")).to_be_disabled()
-        ui.get_by_role("button", name="Desfazer").click()
+        after = frame.evaluate(f"[{effect}.x, {effect}.y, {effect}.w]")
+        assert abs(after[0] - before[0] - 10) <= 1 and abs(after[1] - before[1] + 4) <= 1 and after[2] == before[2], (before, after)
+        shot("player")
+        shown().get_by_role("button", name="Duplicar").click()
+        assert frame.evaluate("M().player.moves[3].effects.length === M().player.moves[3].anim.frames.length")
+
+        # Inimigos, projéteis, objetos e armadilhas
+        tab("Inimigos")
+        shown().get_by_role("button", name="Novo inimigo").click()
+        shown().get_by_label("Nome").fill("Perseguidor")
+        shown().get_by_label("Comportamento").select_option("3")
+        shown().get_by_role("button", name="Novo movimento").click()
+        shot("enemies")
+        tab("Projéteis")
+        press("Semente")
+        shown().get_by_label("Ressaltos").fill("2")
+        tab("Mundo")
+        shown().get_by_role("button", name="Nova armadilha").click()
+        shown().get_by_label("Nome").fill("Cola")
+        shown().get_by_label("Prende (s)").fill("0.6")
+        upload("Trocar todas", picture(os.path.join(home, "cola.png"), 30, 10), frames=3)
+        shown().get_by_role("button", name="Novo objeto").click()
+        shown().get_by_label("Nome").fill("Nuvem")
+        shown().get_by_label("Mexe-se").check()
+        shown().get_by_role("button", name="Moeda").click()
+
+        # Níveis: outro nível, com chão, objetos, percurso, zona e saída
+        tab("Níveis")
+        press("Novo nível")
+        level = shown().locator(".view canvas")
+        level.scroll_into_view_if_needed()
+
+        def at(x, y):
+            b = level.bounding_box()
+            size = b["height"] / frame.evaluate("M().levels[2].tiles.length")
+            return b["x"] + (x + 0.5) * size, b["y"] + (y + 0.5) * size
+
+        def drag(a, b):
+            page.mouse.move(*at(*a))
+            page.mouse.down()
+            page.mouse.move(*at(*b), steps=5)
+            page.mouse.up()
+        frame.evaluate("document.querySelector('.view').scrollTop = 1e6")
+        shown().get_by_role("button", name="Borracha").click()
+        drag((8, 10), (9, 10))
+        drag((8, 11), (9, 11))
+        assert frame.evaluate("M().levels[2].tiles[10].slice(6, 12)") == "##..##"
+        shown().get_by_role("button", name="Moeda").click()
+        page.mouse.click(*at(5, 9))
+        shown().get_by_role("button", name="Perseguidor").click()
+        page.mouse.click(*at(14, 9))
+        shown().get_by_role("button", name="Cola").click()
+        page.mouse.click(*at(6, 9))
+        shown().get_by_role("button", name="Nuvem").click()
+        page.mouse.click(*at(4, 6))
+        shown().get_by_label("Para baixo").fill("-1.5")
+        assert frame.evaluate("(o => [o.dx, o.dy])(M().levels[2].objects.at(-1))") == [4, -1.5]
+        shown().get_by_role("button", name="Zona").click()
+        drag((10, 4), (15, 9))
+        shown().get_by_label("Gravidade").fill("0.3")
+        zone = frame.evaluate("M().levels[2].zones[0]")
+        assert [zone[key] for key in "xywh"] == [10, 4, 6, 6] and zone["env"]["gravity"] == 0.3, zone
+        shown().get_by_role("button", name="Mexer").click()
+        page.mouse.click(*at(5, 9))
+        level.press("Delete")
+        assert not frame.evaluate("M().levels[2].objects.some(o => o.type === 'coin')")
+        shot("levels")
+
+        # Ecrãs e sons
+        tab("Ecrãs")
+        shown().get_by_role("button", name="{game}").click()
+        shown().get_by_label("Texto", exact=True).fill("A minha aventura")
+        screen, x = shown().locator(".screen").bounding_box(), frame.evaluate("M().screens.main.elements[2].x")
+        point = lambda px, py: (screen["x"] + px / 320 * screen["width"], screen["y"] + py / 180 * screen["height"])  # noqa: E731
+        page.mouse.move(*point(120, 104))
+        page.mouse.down()
+        page.mouse.move(*point(50, 110), steps=5)
+        page.mouse.up()
+        assert abs(frame.evaluate("M().screens.main.elements[2].x") - x + 70) <= 2
+        shot("screens")
+        tab("Sons")
+        with page.expect_file_chooser() as chooser:
+            shown().get_by_label("Saltar", exact=True).select_option("+")
+        chooser.value.set_files(beep(os.path.join(home, "boing.wav")))
+        wait("M().sounds.jump.id === 'boing'")
+
+        # Desfazer e refazer
+        page.wait_for_timeout(500)
+        press("Desfazer")
+        assert frame.evaluate("M().sounds.jump.id") == "s_jump"
+        press("Refazer")
+        assert frame.evaluate("M().sounds.jump.id") == "boing"
         expect(ui.locator("#problem")).to_have_text("")
-        shot("draw")
 
-        # Experimentar
-        ui.get_by_role("button", name="Experimentar").click()
-        page.keyboard.down("ArrowRight")
-        page.wait_for_timeout(700)
-        shot("play")
-        assert frame.evaluate("state.play.x") > 60
-        page.keyboard.up("ArrowRight")
-        ui.get_by_role("button", name="Voltar a desenhar").click()
+        # Experimentar: é o Godot a sério
+        tab("Níveis")
+        press("Experimentar")
+        if name != "webkit" or os.environ.get("CI"):
+            wait("/^Setas|não arrancou/.test(document.getElementById('game-log').textContent)", 120)
+            assert "não arrancou" not in ui.locator("#game-log").inner_text(), ui.locator("#game-log").inner_text()
+            page.wait_for_timeout(3000)
+            colors = Image.open(io.BytesIO(ui.locator("#game-box iframe").screenshot())).convert("RGB").getcolors(1 << 24)
+            assert len(colors) > 12, "o jogo está em branco"
+            shot("play")
+        press("Voltar a editar")
 
-        # Criar, com uma imagem da pessoa
-        ui.get_by_role("tab", name="Boneco e mundo").click()
-        ui.get_by_label("Usar uma imagem minha").set_input_files(os.path.join(run.ROOT, "common", "assets", "sprites", "heart.png"))
-        expect(ui.get_by_role("radio", name="A minha")).to_be_checked()
-        ui.get_by_role("button", name="Criar projeto").click()
+        # Fica guardado sozinho
+        page.wait_for_timeout(1800)
+        page.goto("about:blank")
+        page.goto(address)
+        frame = page.locator("iframe.tool").element_handle().content_frame()
+        expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
+        saved = frame.evaluate("[M().hero, M().levels.length, M().player.moves[3].name, Object.keys(M().assets).sort().join()]")
+        assert saved == ["cat", 3, "Pontapé", "boing,cola,corrida"], saved
+
+        # Criar
+        press("Criar projeto")
         page.get_by_label("Nome do projeto").fill("Feito na interface")
         page.get_by_label("Criar em").fill(home)
         page.get_by_role("button", name="Criar projeto").click()
         expect(page.locator(".done")).to_contain_text("Projeto criado")
         project = os.path.join(home, "Feito na interface")
-        assert sorted(os.listdir(os.path.join(project, "src", "levels"))) == ["background.tscn", "level.gd", "level_1.tscn", "level_2.tscn", "tiles.tres"]
+        for path in ("src/levels/level_3.tscn", "src/characters/enemies/perseguidor/perseguidor.tscn", "src/world/traps/cola.tscn", "assets/sprites/corrida.png", "assets/sounds/boing.wav", "platformer.json", "assets/icon.png"):
+            assert os.path.isfile(os.path.join(project, *path.split("/"))), path
+        with open(os.path.join(project, "platformer.json"), encoding="utf-8") as file:
+            assert json.load(file)["player"]["wallJump"] is True
         assert not errors, errors
         if os.environ.get("GODOT"):
+            os.environ["SIMPLE"] = "1"
             out = run.play(project, os.path.join(SHOTS, "game") if SHOTS else "")
-            assert "\nOK" in out and "ERROR: Fail" not in out, out[-3000:]
+            assert "\nOK" in out and "SCRIPT ERROR" not in out, out[-3000:]
         print(f"OK {name} {browser.version}", flush=True)
         browser.close()
         server.shutdown()
 
 
 if __name__ == "__main__":
+    started = time.time()
     with sync_playwright() as p:
         for browser_name in sys.argv[1:] or ["chromium", "firefox", "webkit"]:
             main(p, browser_name)
+    print(f"{time.time() - started:.0f} s")

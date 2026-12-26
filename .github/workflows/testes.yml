@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  EASY: rascunhos # o ramo do Easy Templates com que se testa
+
 jobs:
   jogo:
     name: Godot ${{ matrix.godot }}
@@ -22,23 +25,23 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: python -m pip install -q https://github.com/goncalo-floro/easy_templates/archive/refs/heads/main.zip
+      - run: python -m pip install -q https://github.com/goncalo-floro/easy_templates/archive/refs/heads/${{ env.EASY }}.zip
       - run: |
           curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/Godot_v${{ matrix.godot }}-stable_linux.x86_64.zip"
           unzip -q godot.zip -d "$RUNNER_TEMP"
           echo "GODOT=$RUNNER_TEMP/Godot_v${{ matrix.godot }}-stable_linux.x86_64" >> "$GITHUB_ENV"
       - run: python tests/run.py
-      - name: Os níveis de exemplo são os da interface
-        run: node making/levels.mjs && git diff --exit-code extras
+      - name: O jogo de exemplo é o da interface
+        run: node making/build.mjs && git diff --exit-code extras
 
   interface:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: python -m pip install -q playwright https://github.com/goncalo-floro/easy_templates/archive/refs/heads/main.zip
+      - run: python -m pip install -q playwright pillow https://github.com/goncalo-floro/easy_templates/archive/refs/heads/${{ env.EASY }}.zip
       - run: python -m playwright install --with-deps chromium firefox webkit
       - run: python tests/ui.py

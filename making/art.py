@@ -68,16 +68,53 @@ PALETTES = {
 }
 
 
-def hero(name):
-    palette = PALETTES[name]
+# O nome e o número de quadros de cada animação, pela ordem em que estão em player.png.
+HERO_FRAMES = [("idle", 2), ("run", 4), ("jump", 1), ("fall", 1), ("hurt", 1), ("win", 1), ("wall", 1), ("dash", 1), ("attack", 3), ("shoot", 2)]
 
-    def frame(legs, drop=0, face=None):
+
+def hero(name):
+    """17 quadros de 32x24, com os pés a meio em baixo. Sobra espaço à volta para os golpes."""
+    palette = PALETTES[name]
+    ink, light, glow = rgb(palette["o"]), rgb("#ffffff"), rgb("#ffe08a")
+
+    def frame(legs, drop=0, face=None, lean=0):
         rows = HEADS[name] + (face or FACE[name]) + BODY[:3 - drop] + LEGS[legs]
-        rows = ["." * T] * drop + rows
-        rows = ["." * T] * (T + 1 - len(rows)) + rows if len(rows) < T else rows[-T:]
-        return paint(rows[-T:], palette)
+        rows = (["." * T] * T + rows)[-T:]
+        image = Image.new("RGBA", (32, 24))
+        body = paint(rows, palette)
+        if lean:  # inclina para a frente: as linhas de cima andam mais
+            for y in range(T):
+                image.paste(body.crop((0, y, T, y + 1)), (8 + lean * (T - y) // T, 8 + y))
+        else:
+            image.paste(body, (8, 8))
+        return image, ImageDraw.Draw(image)
+
+    def arm(draw, x, y):
+        draw.rectangle((19, y, x, y + 2), fill=rgb(palette["b"]), outline=ink)
     closed = [row.replace("e", "o") if i == 2 else row.replace("e", "k" if name == "robot" else "b") for i, row in enumerate(FACE[name])]
-    return sheet([frame("stand"), frame("stand", 1), frame("run1"), frame("run2", 1), frame("run3"), frame("run2", 1), frame("air"), frame("fall"), frame("fall", 1, closed), frame("air", 0, closed)])
+    frames = [frame(*a)[0] for a in (("stand",), ("stand", 1), ("run1",), ("run2", 1), ("run3",), ("run2", 1), ("air",), ("fall",), ("fall", 1, closed), ("air", 0, closed))]
+
+    wall, draw = frame("fall")
+    draw.rectangle((20, 11, 23, 13), fill=rgb(palette["b"]), outline=ink)
+    dash, draw = frame("run3", 1, None, 5)
+    for y, x in ((12, 0), (16, 2), (20, 0)):
+        draw.line((x, y, x + 6, y), fill=light)
+    ready, draw = frame("stand", 1, None, -3)
+    draw.line((6, 6, 9, 10), fill=light)
+    swing, draw = frame("run1", 0, None, 3)
+    arm(draw, 23, 16)
+    for r, color in ((11, light), (10, glow), (9, glow)):
+        draw.arc((18 - r, 13 - r, 18 + r, 13 + r), -70, 70, fill=color)
+    after, draw = frame("run1", 0, None, 2)
+    arm(draw, 22, 18)
+    draw.arc((7, 2, 29, 24), 10, 65, fill=glow)
+    aim, draw = frame("stand")
+    arm(draw, 24, 16)
+    fire, draw = frame("stand", 0, None, -2)
+    arm(draw, 23, 16)
+    draw.line((26, 17, 30, 17), fill=glow)
+    draw.line((28, 15, 28, 19), fill=light)
+    return sheet(frames + [wall, dash, ready, swing, after, aim, fire])
 
 
 # ---------- inimigos e objetos ----------
@@ -173,6 +210,99 @@ SPIKES = [
 ]
 SPIKE_COLORS = {"o": "#2b2238", "w": "#e6edf2", "d": "#9aa9b8"}
 FLAG = {"o": "#2b2238", "p": "#d9c7a3", "r": "#f2b134", "s": "#d98324"}
+
+
+PLANT = [[
+    "................", "......oooo......", ".....oppppo.....", "....opppdppo....", "...opppppppoo...", "...opeppppoppo..", "...opppppoppppo.", "...odpppooppppo.",
+    "....oddpooddpo..", ".....oooo.ooo...", "......oso.......", "...ooosso.......", "..osssosooooo...", "...oooossossso..", "......ossooo....", ".....oooooo....."], [
+    "................", "................", "......oooo......", ".....oppppo.....", "....opppdppoo...", "...opppppppopo..", "...opeppppopppo.", "...oppppppopppo.",
+    "...oddppppoodpo.", "....ooddpo.oo...", "......oso.......", "...ooosso.......", "..osssosooooo...", "...oooossossso..", "......ossooo....", ".....oooooo....."]]
+PLANT_COLORS = {"o": "#2b2238", "p": "#d95f8a", "d": "#a13d6b", "e": "#fff4e2", "s": "#4f9b57"}
+BEAR = [[*["................"] * 9, ".o..o..o..o..o..", "owoowoowoowoowo.", "owwowwowwowwowo.", ".oooooooooooooo.", "oggggggddggggggo", "oddddddooddddddo", ".oooooooooooooo."],
+        [*["................"] * 4, "......oooo......", ".....owwwwo.....", "....owwoowwo....", "...oggwoowggo...", "...oggowwoggo...", "...ogwwoowwgo...", "...oggowwoggo...", "...oggwoowggo...",
+         ".oooggooooggooo.", "oggggggddggggggo", "oddddddooddddddo", ".oooooooooooooo."]]
+BEAR_COLORS = {"o": "#2b2238", "w": "#e6edf2", "g": "#9aa9b8", "d": "#6b7a8c"}
+
+
+def saw(turn):
+    image = Image.new("RGBA", (24, 24))
+    draw = ImageDraw.Draw(image)
+    points = []
+    for i in range(20):
+        angle, r = math.tau * (i + turn / 2) / 20 * 1, 11.5 if i % 2 == 0 else 8
+        points.append((11.5 + math.cos(angle) * r, 11.5 + math.sin(angle) * r))
+    draw.polygon(points, fill=rgb("#c3ced9"), outline=rgb("#2b2238"))
+    draw.ellipse((5, 5, 18, 18), fill=rgb("#9aa9b8"))
+    draw.ellipse((9, 9, 14, 14), fill=rgb("#d95f4b"), outline=rgb("#2b2238"))
+    return image
+
+
+def mud(step):
+    image = Image.new("RGBA", (32, 16))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((0, 8, 31, 19), fill=rgb("#6b4a5e"), outline=rgb("#2b2238"))
+    draw.line((5, 11, 14, 10), fill=rgb("#94708a"))
+    for x, y, r in (((9, 11, 2), (21, 12, 1)), ((9, 10, 1), (21, 10, 2)))[step]:
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=rgb("#94708a"), outline=rgb("#2b2238"))
+    return image
+
+
+def electric(step):
+    image = Image.new("RGBA", (T, 32))
+    draw = ImageDraw.Draw(image)
+    for y in (0, 27):
+        draw.rectangle((3, y, 12, y + 4), fill=rgb("#4f5d86"), outline=rgb("#2b2238"))
+    if step:
+        rand = random.Random(step)
+        points = [(rand.randrange(4, 12), y) for y in range(5, 28, 4)]
+        draw.line(points, fill=rgb("#fff3a0"), width=3)
+        draw.line(points, fill=rgb("#ffffff"), width=1)
+    return image
+
+
+def crate():
+    image = Image.new("RGBA", (T, T), rgb("#c98f52"))
+    draw = ImageDraw.Draw(image)
+    draw.line((2, 2, 13, 13), fill=rgb("#9c6236"), width=3)
+    draw.rectangle((0, 0, 15, 15), outline=rgb("#2b2238"))
+    draw.rectangle((1, 1, 14, 14), outline=rgb("#e2b377"))
+    return image
+
+
+def lift(step):
+    image = Image.new("RGBA", (48, 12))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((0, 0, 47, 7), 2, fill=rgb("#8fa7c9"), outline=rgb("#2b2238"))
+    draw.line((2, 1, 45, 1), fill=rgb("#d7e3f4"))
+    for x in (12, 35):
+        draw.polygon([(x - 3, 8), (x + 3, 8), (x, 11 if step else 9)], fill=rgb("#f6c945"), outline=rgb("#e07a3f"))
+    return image
+
+
+def torch(step):
+    image = Image.new("RGBA", (T, 24))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((6, 11, 9, 23), fill=rgb("#8a5a3a"), outline=rgb("#2b2238"))
+    draw.polygon([(3, 11), (12, 11), (7 + (step - 1) * 2, 1 + step)], fill=rgb("#e8683f"), outline=rgb("#2b2238"))
+    draw.polygon([(5, 10), (10, 10), (7, 5 + step)], fill=rgb("#f9d65c"))
+    return image
+
+
+def bird(step):
+    image = Image.new("RGBA", (T, T))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((4, 6, 11, 11), fill=rgb("#5fa8d8"), outline=rgb("#2b2238"))
+    draw.polygon([(11, 8), (14, 9), (11, 10)], fill=rgb("#f6c945"), outline=rgb("#2b2238"))
+    draw.polygon([(5, 8), (9, 8), (5, 2 if step else 14)], fill=rgb("#d7ecf8"), outline=rgb("#2b2238"))
+    return image
+
+
+def shot(color, core, step):
+    image = Image.new("RGBA", (12, 12))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((2, 2, 9, 9), fill=rgb(color), outline=rgb("#2b2238"))
+    draw.ellipse((4 + step, 4, 6 + step, 6), fill=rgb(core))
+    return image
 
 
 def coin(width):
@@ -360,24 +490,28 @@ def hills(color, base, rise, seed):
 def main():
     for name in PALETTES:
         save(hero(name), "extras", "hero", name, "assets", "sprites", "player.png")
-        icon = hero(name).crop((0, 0, T, T)).resize((96, 96), Image.NEAREST)
+        icon = hero(name).crop((8, 8, 24, 24)).resize((96, 96), Image.NEAREST)
         back = Image.new("RGBA", (128, 128))
         ImageDraw.Draw(back).rounded_rectangle((0, 0, 127, 127), 24, fill=rgb("#a9e0d4"))
         back.alpha_composite(icon, (16, 18))
         save(back, "extras", "hero", name, "assets", "icon.png")
     for name, c in THEMES.items():
-        folder = ("extras", "theme", name, "assets", "sprites")
+        folder = ("common", "assets", "worlds", name)
         save(tiles(c), *folder, "tiles.png")
         save(sky(c, name), *folder, "sky.png")
-        save(hills(c["far"], 120, 16, 4), *folder, "hills_far.png")
-        save(hills(c["near"], 148, 12, 9), *folder, "hills_near.png")
-    common = ("common", "assets", "sprites")
-    save(sheet([paint(f, WALKER_COLORS) for f in WALKER]), *common, "walker.png")
-    save(sheet([paint(f, FLYER_COLORS) for f in FLYER]), *common, "flyer.png")
-    save(sheet([coin(w) for w in (10, 7, 3, 7)]), *common, "coin.png")
-    save(sheet([flag(i) for i in range(2)]), *common, "flag.png")
-    save(paint(SPIKES, SPIKE_COLORS), *common, "spikes.png")
-    save(paint(HEART, {"o": "#2b2238", "r": "#e4485a", "d": "#ab2c4a", "w": "#ffd3d3"}), *common, "heart.png")
+        save(hills(c["far"], 120, 16, 4), *folder, "far.png")
+        save(hills(c["near"], 148, 12, 9), *folder, "near.png")
+    images = {
+        "walker": sheet([paint(f, WALKER_COLORS) for f in WALKER]), "flyer": sheet([paint(f, FLYER_COLORS) for f in FLYER]), "plant": sheet([paint(f, PLANT_COLORS) for f in PLANT]),
+        "coin": sheet([coin(w) for w in (10, 7, 3, 7)]), "exit": sheet([flag(i) for i in range(2)]), "heart": paint(HEART, {"o": "#2b2238", "r": "#e4485a", "d": "#ab2c4a", "w": "#ffd3d3"}).crop((0, 1, 14, 14)),
+        "heart_empty": paint(HEART, {"o": "#2b2238", "r": "#5c5270", "d": "#474059", "w": "#5c5270"}).crop((0, 1, 14, 14)),
+        "spikes": paint(SPIKES, SPIKE_COLORS).crop((0, 8, 16, 16)), "saw": sheet([saw(i) for i in range(2)]), "mud": sheet([mud(i) for i in range(2)]),
+        "bear_trap": sheet([paint(f, BEAR_COLORS) for f in BEAR]), "electric": sheet([electric(i) for i in range(4)]),
+        "crate": crate(), "lift": sheet([lift(i) for i in range(2)]), "torch": sheet([torch(i) for i in range(3)]), "bird": sheet([bird(i) for i in range(2)]),
+        "spark": sheet([shot("#ffd65c", "#ffffff", i) for i in range(2)]), "seed": sheet([shot("#d95f8a", "#ffc4da", i) for i in range(2)]),
+    }
+    for name, image in images.items():
+        save(image, "common", "assets", "sprites", f"{name}.png")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,90 @@
+"use strict";
+// Corre o jogo a sério, em Godot, dentro da interface. O jogo da pessoa vai num .zip que fica por cima do de exemplo.
+globalThis.Engine2D = (() => {
+  const encoder = new TextEncoder();
+  const base64 = bytes => { let text = ""; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(text); };
+
+  // ---------- zip, sem comprimir ----------
+  const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n >>> 0; });
+  const crc = bytes => { let c = ~0; for (const b of bytes) c = TABLE[(c ^ b) & 255] ^ c >>> 8; return ~c >>> 0; };
+  function zip(files) {
+    const parts = [], index = [];
+    let offset = 0, listed = 0;
+    for (const [path, content] of Object.entries(files)) {
+      const name = encoder.encode(path), data = typeof content === "string" ? encoder.encode(content) : content, sum = crc(data);
+      const fields = [20, 0x800, 0, 0, 33], head = new DataView(new ArrayBuffer(30)), entry = new DataView(new ArrayBuffer(46));
+      head.setUint32(0, 0x04034b50, true); entry.setUint32(0, 0x02014b50, true); entry.setUint16(4, 20, true);
+      for (const [view, at] of [[head, 4], [entry, 6]]) {
+        fields.forEach((v, i) => view.setUint16(at + i * 2, v, true));
+        [sum, data.length, data.length].forEach((v, i) => view.setUint32(at + 10 + i * 4, v, true));
+        view.setUint16(at + 22, name.length, true);
+      }
+      entry.setUint32(42, offset, true);
+      parts.push(head, name, data); index.push(entry, name);
+      offset += 30 + name.length + data.length; listed += 46 + name.length;
+    }
+    const end = new DataView(new ArrayBuffer(22)), count = Object.keys(files).length;
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, count, true); end.setUint16(10, count, true); end.setUint32(12, listed, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...index, end]).arrayBuffer();
+  }
+
+  // ---------- imagens e sons da pessoa, como recursos que o Godot lê sem os importar ----------
+  async function texture(asset) {
+    const bitmap = await Assets.bitmap(asset), canvas = Object.assign(document.createElement("canvas"), { width: asset.w, height: asset.h }), g = canvas.getContext("2d");
+    g.drawImage(bitmap, 0, 0);
+    const data = base64(new Uint8Array(g.getImageData(0, 0, asset.w, asset.h).data.buffer));
+    return `[gd_resource type="ImageTexture" load_steps=2 format=4]\n\n[sub_resource type="Image" id="1"]\ndata = {\n"data": PackedByteArray("${data}"),\n"format": "RGBA8",\n"height": ${asset.h},\n"mipmaps": false,\n"width": ${asset.w}\n}\n\n[resource]\nimage = SubResource("1")\n`;
+  }
+  async function audio(asset) {
+    const buffer = await Assets.audio(asset), stereo = buffer.numberOfChannels > 1, left = buffer.getChannelData(0), right = stereo ? buffer.getChannelData(1) : left;
+    const pcm = new Int16Array(left.length * (stereo ? 2 : 1)), level = v => Math.max(-1, Math.min(1, v)) * 32767;
+    if (stereo) for (let i = 0; i < left.length; i++) { pcm[i * 2] = level(left[i]); pcm[i * 2 + 1] = level(right[i]); } else for (let i = 0; i < left.length; i++) pcm[i] = level(left[i]);
+    return `[gd_resource type="AudioStreamWAV" format=4]\n\n[resource]\ndata = PackedByteArray("${base64(new Uint8Array(pcm.buffer))}")\nformat = 1\nmix_rate = ${buffer.sampleRate}\nstereo = ${stereo}\n`;
+  }
+  async function pack(model) {
+    const files = Godot.build(model, { preview: true }), used = Object.values(files).join("\n");
+    const list = [...Object.values(model.assets), ...(model.hero === "sprout" ? [] : [Assets.hero(model.hero)])];
+    for (const asset of list) if (used.includes(`${asset.path}.tres`)) files[`${asset.path}.tres`] = await (asset.kind === "image" ? texture(asset) : audio(asset));
+    return zip(files);
+  }
+
+  // ---------- correr ----------
+  let wasm = null; // descomprimido uma só vez
+  const engine = () => wasm ??= fetch("engine/godot.wasm.gz").then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }).catch(e => { wasm = null; throw e; });
+  const PAGE = `<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#2b2238}canvas{display:block;outline:0;width:100%;height:100%}</style><canvas id="canvas" tabindex="0"></canvas><script src="engine/godot.js"><\/script><script>
+    const tell = (type, text) => parent.postMessage({ game: 1, type, text: String(text ?? "") }, "*");
+    addEventListener("message", async ({ data, source }) => {
+      if (source !== parent || !data.wasm) return;
+      const real = fetch;
+      window.fetch = (url, ...rest) => String(url?.url ?? url).endsWith(".wasm") ? Promise.resolve(new Response(data.wasm, { headers: { "Content-Type": "application/wasm" } })) : real(url, ...rest);
+      try {
+        const engine = new Engine({ canvas: document.getElementById("canvas"), executable: "engine/godot", mainPack: "engine/godot.pck", args: ["--", ...data.args], canvasResizePolicy: 2, persistentPaths: [], focusCanvas: true, fileSizes: {}, gdextensionLibs: [],
+          onPrintError: (...a) => tell("error", a.join(" ")), onPrint: (...a) => tell("print", a.join(" ")), onExit: () => tell("exit") });
+        await engine.init("engine/godot");
+        engine.copyToFS("/game.zip", data.zip);
+        await engine.startGame();
+        tell("started");
+      } catch (e) { tell("failed", e?.message ?? e); }
+    });
+    tell("ready");
+  <\/script>`;
+
+  /** Põe o jogo a correr dentro de box. Devolve uma função para o parar. */
+  function run(box, model, args, tellAbout) {
+    const frame = Object.assign(document.createElement("iframe"), { srcdoc: PAGE, title: "Godot", allow: "autoplay; fullscreen; gamepad" });
+    let stopped = false;
+    const failed = e => { if (!stopped) tellAbout("failed", e?.message ?? String(e)); };
+    const listen = async event => {
+      if (event.source !== frame.contentWindow || event.data?.game !== 1) return;
+      if (event.data.type !== "ready") { if (event.data.type === "started") frame.contentWindow.focus(); return tellAbout(event.data.type, event.data.text); }
+      try {
+        const [program, game] = await Promise.all([engine(), pack(model)]);
+        if (!stopped) frame.contentWindow.postMessage({ wasm: program, zip: game, args }, "*", [game]);
+      } catch (e) { failed(e); }
+    };
+    addEventListener("message", listen);
+    box.replaceChildren(frame);
+    return () => { stopped = true; removeEventListener("message", listen); frame.remove(); };
+  }
+  return { run, pack, zip };
+})();

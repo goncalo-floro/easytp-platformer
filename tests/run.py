@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT = os.environ.get("GODOT", "godot")
 CASES = [
     ("Teste", {}),
-    ('Gato no "deserto"', {"hero": "cat", "theme": "desert", "double-jump": True, "jump": 4, "speed": 7.5, "language": "en", "lives": 5}),
+    ('Gato no "deserto"', {"hero": "cat", "theme": "desert", "double-jump": True, "wall-jump": True, "jump": 4, "speed": 7.5, "language": "en", "lives": 5}),
     ("Neve", {"hero": "robot", "theme": "snow", "speed": 7}),
 ]
 

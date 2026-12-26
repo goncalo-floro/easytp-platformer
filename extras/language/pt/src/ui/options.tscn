@@ -1,0 +1,144 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="1_theme_tres"]
+[ext_resource type="Script" path="res://src/ui/screen.gd" id="2_screen_gd"]
+[ext_resource type="Script" path="res://src/ui/volume.gd" id="3_volume_gd"]
+[ext_resource type="Script" path="res://src/ui/fullscreen.gd" id="4_fullscreen_gd"]
+[ext_resource type="Script" path="res://src/ui/choice.gd" id="5_choice_gd"]
+
+[node name="Options" type="CanvasLayer" groups=["overlay"]]
+process_mode = 3
+layer = 20
+script = ExtResource("2_screen_gd")
+
+[node name="Color" type="ColorRect" parent="."]
+offset_right = 320
+offset_bottom = 180
+color = Color(0.1686, 0.1333, 0.2196, 1)
+
+[node name="Text" type="Label" parent="."]
+offset_left = 20
+offset_top = 8
+offset_right = 300
+offset_bottom = 32
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 16
+text = "Opções"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text2" type="Label" parent="."]
+offset_left = 60
+offset_top = 40
+offset_right = 140
+offset_bottom = 57
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Volume geral"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Master" type="HSlider" parent="."]
+offset_left = 150
+offset_top = 41
+offset_right = 260
+offset_bottom = 55
+theme = ExtResource("1_theme_tres")
+script = ExtResource("3_volume_gd")
+bus = "Master"
+
+[node name="Text3" type="Label" parent="."]
+offset_left = 60
+offset_top = 60
+offset_right = 140
+offset_bottom = 77
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Música"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Music" type="HSlider" parent="."]
+offset_left = 150
+offset_top = 61
+offset_right = 260
+offset_bottom = 75
+theme = ExtResource("1_theme_tres")
+script = ExtResource("3_volume_gd")
+bus = "Music"
+
+[node name="Text4" type="Label" parent="."]
+offset_left = 60
+offset_top = 80
+offset_right = 140
+offset_bottom = 97
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Efeitos"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Effects" type="HSlider" parent="."]
+offset_left = 150
+offset_top = 81
+offset_right = 260
+offset_bottom = 95
+theme = ExtResource("1_theme_tres")
+script = ExtResource("3_volume_gd")
+bus = "Effects"
+
+[node name="Text5" type="Label" parent="."]
+offset_left = 60
+offset_top = 100
+offset_right = 140
+offset_bottom = 117
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Ecrã inteiro"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Fullscreen" type="CheckButton" parent="."]
+offset_left = 145
+offset_top = 98
+offset_right = 185
+offset_bottom = 118
+theme = ExtResource("1_theme_tres")
+script = ExtResource("4_fullscreen_gd")
+
+[node name="Controls" type="Button" parent="."]
+offset_left = 110
+offset_top = 124
+offset_right = 210
+offset_bottom = 144
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Controlos"
+script = ExtResource("5_choice_gd")
+action = "controls"
+
+[node name="Back" type="Button" parent="."]
+offset_left = 110
+offset_top = 148
+offset_right = 210
+offset_bottom = 168
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Voltar"
+script = ExtResource("5_choice_gd")
+action = "back"

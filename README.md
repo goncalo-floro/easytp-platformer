@@ -2,48 +2,58 @@
 
 Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates) que cria um jogo de plataformas em Godot, já a funcionar.
 
-Escolhes o boneco, o mundo e as regras, desenhas os níveis e experimentas logo ali. No fim ficas com um projeto teu, com o código em `src/` e as imagens e os sons em `assets/`, pronto para lhe acrescentares o que quiseres.
+Fazes tudo numa interface e experimentas logo ali, com o jogo a sério. No fim ficas com um projeto teu, com o código em `src/` e as imagens e os sons em `assets/`, pronto para lhe acrescentares o que quiseres.
 
-![A interface, com os níveis a serem desenhados](demo/interface.png)
-![O jogo criado](demo/game.png)
+![O editor de níveis](demo/interface.png)
+![Um movimento, com a zona onde o golpe acerta](demo/moves.png)
 
 ## Usar
 
 ```bash
 easytp install goncalo-floro/easytp-platformer
 easytp platformer                          # abre a interface
-easytp platformer new "O meu jogo"         # cria logo, com os níveis de exemplo
+easytp platformer new "O meu jogo"         # cria logo o jogo de exemplo
 ```
 
 Também dá na app, em **Ferramentas**. `easytp platformer help` mostra todas as opções. O jogo abre no [Godot](https://godotengine.org/download) 4.3 ou mais recente.
 
-## O que já vem feito
+## O que dá para fazer
 
-- Andar, saltar, salto duplo e saltar em cima dos inimigos
-- Dois inimigos, moedas, espinhos, pranchas e meta
-- Vidas, menu, pausa e fim de jogo, em português ou inglês
-- Teclado e comando
-- Três bonecos, três mundos, sons e música, todos originais
+| Aba | |
+|---|---|
+| **Personagem** | Trocar qualquer imagem e tamanho, altura do salto, salto duplo, saltar nas paredes, e até 6 movimentos |
+| **Inimigos** | Andar, voar, ficar parado ou perseguir, com ataques próprios |
+| **Projéteis** | Velocidade, ângulo, peso, ressaltos e o que fazem quando acertam |
+| **Mundo** | Objetos parados ou que se mexem, armadilhas que magoam, atordoam, prendem ou tornam lento, e cenários |
+| **Níveis** | Desenhar, percursos de inimigos e objetos, zonas com gravidade ou vento próprios, e saídas para qualquer nível |
+| **Ecrãs** | Menu, opções, controlos, pausa, vitória e derrota: arrastar, escrever, mudar cores e imagens |
+| **Sons** | Um som para cada momento, música por nível e volumes |
 
-O README de cada jogo criado explica como juntar níveis, inimigos e imagens.
+Num movimento, **cada quadro diz o que faz**: andar, bater numa zona que desenhas, disparar ou tocar um som.
+
+O teu trabalho fica guardado sozinho. Cada projeto criado leva um `platformer.json`, que podes abrir na ferramenta para continuares a partir dele.
 
 <details>
 <summary><b>Mexer nesta ferramenta</b></summary>
 
 | Pasta | |
 |---|---|
-| `bases/godot/` | O jogo |
+| `bases/godot/` | O código do jogo |
 | `common/assets/` | Imagens e sons de todos os jogos |
-| `extras/` | O que depende das escolhas: boneco, mundo e níveis de exemplo |
-| `ui/` | A interface. `levels.js` transforma os desenhos em cenas do Godot |
-| `making/` | O que gera as imagens, os sons, os níveis e as definições do projeto |
-| `tests/` | Um jogador automático que passa os níveis, e o teste da interface |
-
-As contas do salto estão em dois sítios, `player.gd` e `ui/game.js`. Se mudares um, muda o outro.
+| `extras/` | O que depende das opções: boneco, língua e jogo de exemplo |
+| `ui/` | A interface. `model.js` tem os dados e `godot.js` transforma-os em cenas do Godot |
+| `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** |
+| `making/` | O que gera as imagens, os sons, o exemplo, as definições e o motor |
+| `tests/` | Um jogador automático, e o teste da interface |
 
 ```bash
-GODOT=caminho/do/godot python tests/run.py   # precisa do Easy Templates instalado
-python tests/ui.py                           # precisa do Playwright
+export GODOT=caminho/do/godot
+node making/build.mjs       # depois de mexer em ui/model.js ou ui/godot.js
+python making/engine.py     # depois de mexer em bases/godot
+python tests/run.py
+python tests/ui.py          # precisa do Playwright e do Pillow
 ```
+
+O `engine.py` precisa dos *export templates* web do Godot 4.4.1.
 
 </details>

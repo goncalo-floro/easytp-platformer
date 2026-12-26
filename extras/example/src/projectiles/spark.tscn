@@ -1,0 +1,39 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/projectiles/projectile.gd" id="1_projectile_gd"]
+[ext_resource type="Script" path="res://src/core/impact.gd" id="2_impact_gd"]
+[ext_resource type="SpriteFrames" path="res://src/projectiles/spark_frames.tres" id="3_spark_frames_tres"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2_impact_gd")
+damage = 1
+knockback = Vector2(90, -60)
+stun = 0
+root = 0
+slow = 0
+slow_speed = 0.5
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2"]
+size = Vector2(8, 8)
+
+[node name="Spark" type="Area2D"]
+z_index = 3
+collision_layer = 0
+script = ExtResource("1_projectile_gd")
+speed = 12
+angle = 0
+gravity_scale = 0
+lifetime = 1.2
+pierces = false
+bounces = 0
+spin = 0
+size = 1
+impact = SubResource("Resource_1")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("3_spark_frames_tres")
+animation = &"idle"
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_2")

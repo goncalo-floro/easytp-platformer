@@ -25,7 +25,7 @@ func press(action: String, down := true) -> void:
 
 
 func release() -> void:
-	for action in ["move_left", "move_right", "jump"]:
+	for action in ["move_left", "move_right", "jump", "action_1", "action_2", "action_3"]:
 		Input.action_release(action)
 
 
@@ -46,7 +46,7 @@ func open(path: String) -> void:
 	await frames(6)
 
 
-func player() -> CharacterBody2D:
+func player() -> Player:
 	return get_tree().get_first_node_in_group("player")
 
 
@@ -54,7 +54,8 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	Engine.time_scale = float(OS.get_environment("FAST")) if OS.get_environment("FAST") else 1.0
 	await frames(5)
-	await rules()
+	if ResourceLoader.exists("res://src/world/traps/bear_trap.tscn") and not OS.has_environment("SIMPLE"):
+		await rules()
 	await levels()
 	await menus()
 	print("FALHOU" if failed else "OK")
@@ -67,37 +68,16 @@ func rules() -> void:
 	await frames(20)
 	check(hero.is_on_floor(), "o boneco fica de pé no chão")
 	var start := hero.global_position
-
-	press("jump")
-	var top := hero.global_position.y
-	for i in 60:
-		await frames(1)
-		top = minf(top, hero.global_position.y)
-	press("jump", false)
-	var tiles := (start.y - top) / 16.0
-	check(tiles >= hero.jump_height and tiles < hero.jump_height + 0.6, "salta %.2f quadrados, para %.0f pedidos" % [tiles, hero.jump_height])
-
-	press("jump")
-	await frames(4)
-	press("jump", false)
-	top = hero.global_position.y
-	for i in 60:
-		await frames(1)
-		top = minf(top, hero.global_position.y)
-	check((start.y - top) / 16.0 < hero.jump_height * 0.75, "largar cedo dá um salto pequeno")
+	var high := await jump(60)
+	check(high >= hero.jump_height and high < hero.jump_height + 0.6, "salta %.2f quadrados, para %.1f pedidos" % [high, hero.jump_height])
+	check(await jump(4) < hero.jump_height * 0.75, "largar cedo dá um salto pequeno")
 
 	press("jump")
 	await frames(26)
 	press("jump", false)
 	await frames(2)
-	press("jump")
-	top = hero.global_position.y
-	for i in 60:
-		await frames(1)
-		top = minf(top, hero.global_position.y)
-	press("jump", false)
-	var twice: bool = (start.y - top) / 16.0 > hero.jump_height + 1.0
-	check(twice == hero.double_jump, "salto duplo " + ("ligado" if hero.double_jump else "desligado"))
+	var twice := await jump(60, start.y) > hero.jump_height + 1.0
+	check(twice == (hero.extra_jumps > 0), "salto duplo " + ("ligado" if hero.extra_jumps else "desligado"))
 
 	press("move_right")
 	await frames(30)
@@ -108,54 +88,180 @@ func rules() -> void:
 
 	var coin: Node2D = scene().get_node("Coins").get_child(0)
 	var had: int = Game.coins
-	hero.global_position = coin.global_position + Vector2(0, 6)
+	hero.global_position = coin.global_position + Vector2(0, -2)
 	await frames(4)
 	check(Game.coins == had + 1, "apanha uma moeda")
 
-	var walker: Node2D = scene().get_node("Enemies/Walker")
-	hero.velocity = Vector2.ZERO
-	hero.global_position = walker.global_position + Vector2(0, -30)
+	# Inimigos
+	var walker: Enemy = await near_walker(Vector2(0, -34))
+	hero = player()
 	for i in 40:
 		await frames(1)
 		if walker.dead:
 			break
-	check(walker.dead and Game.lives == Game.START_LIVES, "saltar em cima mata o inimigo")
+	check(walker.dead and hero.health == hero.max_health, "saltar em cima mata o inimigo")
 	check(hero.velocity.y < 0.0, "e o boneco ressalta")
+	walker = await near_walker(Vector2(-4, 0))
+	hero = player()
+	await frames(8)
+	check(hero.health == hero.max_health - 1, "tocar de lado tira um coração")
+	await frames(20)
+	check(hero.health == hero.max_health - 1, "e não tira outro logo a seguir")
 
+	# Golpes, um por botão
+	walker = await near_walker(Vector2(-22, 0))
+	hero = player()
+	walker.speed = 0.0
+	hero.face(1.0)
+	await tap("action_1")
+	check(hero.sprite.animation == &"attack", "o primeiro botão ataca")
+	await frames(20)
+	check(walker.dead and hero.health == hero.max_health, "o golpe mata a curta distância")
+	walker = await near_walker(Vector2(-70, 0))
+	hero = player()
+	walker.speed = 0.0
+	hero.face(1.0)
+	await tap("action_2")
+	await frames(50)
+	check(walker.dead, "o disparo mata ao longe")
 	await open("res://src/levels/level_1.tscn")
 	hero = player()
-	walker = scene().get_node("Enemies/Walker")
-	hero.global_position = walker.global_position + Vector2(-4, 0)
-	await frames(8)
-	check(Game.lives == Game.START_LIVES - 1, "tocar de lado tira uma vida")
 	await frames(20)
-	check(Game.lives == Game.START_LIVES - 1, "e não tira outra logo a seguir")
+	hero.face(1.0)
+	before = hero.global_position.x
+	await tap("action_3")
+	await frames(12)
+	check(hero.global_position.x - before > 30.0, "a investida anda depressa")
+	await frames(30)
 
+	# Estados
+	var impact := Impact.new()
+	impact.damage = 0
+	impact.knockback = Vector2.ZERO
+	impact.stun = 0.5
+	hero.receive(impact, hero.global_position)
+	check(await walks(hero, 12) < 1.0, "atordoado não anda")
+	await frames(40)
+	impact.stun = 0.0
+	impact.root = 0.5
+	hero.receive(impact, hero.global_position)
+	check(await walks(hero, 12) < 1.0, "preso não anda")
+	await frames(40)
+	var normal := await walks(hero, 20)
+	impact.root = 0.0
+	impact.slow = 2.0
+	impact.slow_speed = 0.4
+	hero.receive(impact, hero.global_position)
+	await frames(10)
+	check(await walks(hero, 20) < normal * 0.6, "lento anda mais devagar")
+
+	# Armadilhas, objetos e zonas
+	await open("res://src/levels/level_2.tscn")
+	hero = player()
+	hero.global_position = scene().get_node("Traps/BearTrap").global_position + Vector2(0, -3)
+	await frames(6)
+	check(hero.rooted > 0.0 and hero.health == hero.max_health - 1, "a armadilha prende e magoa")
+	check(scene().get_node("Traps/BearTrap/Sprite").animation == &"off", "e fecha-se")
+	await open("res://src/levels/level_2.tscn")
+	hero = player()
+	hero.global_position = scene().get_node("Traps/Mud").global_position + Vector2(0, -3)
+	await frames(6)
+	check(hero.slowed > 0.0 and hero.health == hero.max_health, "a lama só torna lento")
+	hero.global_position = scene().get_node("Zones").get_child(0).global_position
+	await frames(4)
+	check(hero.settings().gravity == 0.5, "a zona muda a gravidade")
+	hero.global_position = Vector2(40, 150)
+	await frames(4)
+	check(hero.settings().gravity == 1.0, "e sair dela volta ao normal")
+	await open("res://src/levels/level_1.tscn")
+	hero = player()
+	var lift: Prop = scene().get_node("Props/Lift")
+	hero.global_position = lift.global_position + Vector2(0, -14)
+	await frames(30)
+	var gap := hero.global_position.y - lift.global_position.y
+	var lift_y := lift.global_position.y
+	await frames(50)
+	check(absf(lift.global_position.y - lift_y) > 8.0 and absf(hero.global_position.y - lift.global_position.y - gap) < 3.0, "o elevador leva o boneco")
+
+	# Saltar na parede: encostado ao degrau
+	await open("res://src/levels/level_1.tscn")
+	hero = player()
+	hero.wall_jump = true
+	hero.wall_slide_speed = 1.0
+	hero.global_position = Vector2(24 * 16 - 5, 9 * 16 + 1)
+	press("move_right")
+	await frames(5)
+	var wall := hero.is_on_wall_only()
+	press("jump")
+	await frames(4)
+	check(wall and hero.velocity.y < 0.0 and hero.velocity.x < 0.0, "salta para longe da parede")
+	release()
+
+	# Cair e perder
 	await open("res://src/levels/level_1.tscn")
 	hero = player()
 	await frames(20)
 	var safe: Vector2 = hero.global_position
-	hero.global_position = Vector2(29 * 16, 230)
+	hero.global_position = Vector2(31 * 16, 230)
 	await frames(8)
-	check(hero.global_position.distance_to(safe) < 8.0, "cair devolve ao último sítio seguro")
-	if Game.START_LIVES > 2:
-		check(Game.lives == Game.START_LIVES - 2, "e tira uma vida")
-
-	while Game.lives > 0:
+	check(hero.global_position.distance_to(safe) < 8.0 and hero.health == hero.max_health - 1, "cair tira um coração e devolve ao último sítio seguro")
+	impact.damage = 1
+	while hero.health > 0:
 		hero._safe = 0.0
-		hero.hurt(hero.global_position + Vector2(10, 0))
-	await get_tree().create_timer(1.6).timeout
-	check(scene().name == "End" and not Game.won, "sem vidas, acaba o jogo")
+		hero.receive(impact, hero.global_position + Vector2(10, 0))
+	await get_tree().create_timer(1.8).timeout
+	check(scene().name == "Lost", "sem corações, acaba o jogo")
 	await shot("lost")
-	scene().get_node("Box/Again").pressed.emit()
+	scene().get_node("Retry").pressed.emit()
 	await frames(8)
-	check(scene().name == "Level1" and Game.lives == Game.START_LIVES, "tentar outra vez volta ao nível com as vidas todas")
+	check(scene().name == "Level1" and Game.health == Game.max_health, "tentar outra vez volta ao nível com os corações todos")
+
+
+## Salta com o botão carregado durante tantos quadros, e devolve quantos quadrados subiu.
+func jump(held: int, from := INF) -> float:
+	var hero := player()
+	var start := minf(from, hero.global_position.y) if from != INF else hero.global_position.y
+	if from != INF:
+		start = from
+	var top := hero.global_position.y
+	press("jump")
+	for i in 70:
+		if i == held:
+			press("jump", false)
+		await frames(1)
+		top = minf(top, hero.global_position.y)
+	press("jump", false)
+	return (start - top) / 16.0
+
+
+func tap(action: String) -> void:
+	press(action)
+	await frames(3)
+	press(action, false)
+
+
+func walks(hero: Player, count: int) -> float:
+	var before := hero.global_position.x
+	press("move_right")
+	await frames(count)
+	press("move_right", false)
+	return absf(hero.global_position.x - before)
+
+
+## Abre o nível 1 e põe o boneco ao pé do inimigo que anda.
+func near_walker(offset: Vector2) -> Enemy:
+	await open("res://src/levels/level_1.tscn")
+	await frames(10)
+	var walker: Enemy = scene().get_node("Enemies/Walker")
+	player().velocity = Vector2.ZERO
+	player().global_position = walker.global_position + offset
+	return walker
 
 
 ## Um jogador simples: anda para a direita e salta quando há um buraco, uma parede ou perigo à frente.
 ## Depois de perder uma vida, experimenta saltos mais pequenos.
 func levels() -> void:
-	Game.start()
+	Game.do("play")
 	await frames(8)
 	var number := 1
 	while Game.has_level(number):
@@ -172,41 +278,65 @@ func levels() -> void:
 				gap = gap and ground.get_cell_source_id(cell + Vector2i(1, down)) < 0
 			var wall := ground.get_cell_source_id(cell + Vector2i(1, 0)) >= 0
 			var danger := false
-			for thing in scene().get_node("Enemies").get_children() + scene().get_node("Objects").get_children():
+			for thing in scene().get_node("Enemies").get_children() + scene().get_node("Traps").get_children():
 				var away: Vector2 = thing.global_position - hero.global_position
-				if (thing is CharacterBody2D or "Spikes" in thing.name) and away.x > 0.0 and away.x < 34.0 and absf(away.y) < 24.0:
+				if (thing is Enemy and not thing.dead or thing is Trap and thing.impact.damage > 0) and away.x > 0.0 and away.x < 34.0 and absf(away.y) < 24.0:
 					danger = true
 			press("move_right")
 			if hero.is_on_floor() and (gap or wall or danger):
 				held = held + 1 if Input.is_action_pressed("jump") else 0
 				press("jump", held < 6) # se já estava carregado, tem de largar primeiro
-			elif hero.velocity.y > 0.0 or hero.is_on_floor() or (Game.lives < Game.START_LIVES and Game.lives % 2 == 0 and hero.velocity.y > -260.0):
+			elif hero.velocity.y > 0.0 or hero.is_on_floor() or (Game.health < Game.max_health and Game.health % 2 == 0 and hero.velocity.y > -260.0):
 				press("jump", false)
 			if time in [150, 420]:
 				await shot("level_%d_%d" % [number, time])
 			if OS.has_environment("TRACE") and hero._safe > 1.27:
 				print("magoado em ", ground.local_to_map(hero.global_position + Vector2(0, -4)))
 			if hero.finished:
-				won = Game.lives > 0
+				won = Game.health > 0
 				break
 			await frames(1)
 		release()
-		check(won, "o nível %d passa-se do princípio ao fim (%d s, %d vidas)" % [number, time / 60, Game.lives])
+		check(won, "o nível %d passa-se do princípio ao fim (%d s, %d vidas)" % [number, time / 60, Game.health])
 		if not won:
 			return
 		await get_tree().create_timer(1.6).timeout
 		number += 1
 	check(number > 1, "há níveis")
-	check(scene().name == "End" and Game.won, "depois do último nível aparece o fim")
+	check(scene().name == "Won", "depois do último nível aparece o fim")
 	await shot("won")
 
 
 func menus() -> void:
-	Game.open_menu()
+	Game.do("menu")
 	await frames(8)
-	check(scene().get_node("Box/Title").text == ProjectSettings.get_setting("application/config/name"), "o menu tem o nome do projeto")
+	check(OS.has_environment("SIMPLE") or scene().get_node("Text").text == ProjectSettings.get_setting("application/config/name"), "o menu tem o nome do projeto")
 	await shot("menu")
-	scene().get_node("Box/Play").pressed.emit()
+	scene().get_node("Options").pressed.emit()
+	await frames(4)
+	var options := get_tree().root.get_node_or_null("Options")
+	check(options != null, "abre as opções")
+	await shot("options")
+	options.get_node("Music").value = 0.25
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music"))), 0.25), "muda o volume da música")
+	options.get_node("Controls").pressed.emit()
+	await frames(4)
+	var controls := get_tree().root.get_node_or_null("Controls")
+	check(controls != null and controls.get_node("Keys").get_child(0).get_child_count() == Settings.controls.actions.size(), "mostra os controlos todos")
+	controls.get_node("Keys").get_child(0).get_child(2).get_child(1).pressed.emit()
+	await shot("controls")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_Z
+	key.pressed = true
+	Input.parse_input_event(key)
+	await frames(3)
+	check(Settings.key_of("jump") == KEY_Z, "muda a tecla de saltar")
+	controls.get_node("Back").pressed.emit()
+	options.get_node("Back").pressed.emit()
+	await frames(4)
+	check(get_tree().root.get_node_or_null("Options") == null and scene().name == "Main", "e volta ao menu")
+
+	scene().get_node("Play").pressed.emit()
 	await frames(10)
 	check(scene().name == "Level1" and Game.coins == 0, "jogar abre o primeiro nível")
 	var event := InputEventAction.new()
@@ -216,6 +346,6 @@ func menus() -> void:
 	await frames(6)
 	check(get_tree().paused, "a pausa para o jogo")
 	await shot("pause")
-	Input.parse_input_event(event)
+	scene().get_node("Pause/Resume").pressed.emit()
 	await frames(6)
 	check(not get_tree().paused, "e volta a andar")

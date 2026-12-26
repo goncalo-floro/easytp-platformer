@@ -1,0 +1,73 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="1_theme_tres"]
+[ext_resource type="Script" path="res://src/ui/pause.gd" id="2_pause_gd"]
+[ext_resource type="Script" path="res://src/ui/choice.gd" id="3_choice_gd"]
+
+[node name="Pause" type="CanvasLayer" groups=["pause"]]
+process_mode = 3
+layer = 10
+script = ExtResource("2_pause_gd")
+
+[node name="Shade" type="ColorRect" parent="."]
+offset_right = 320
+offset_bottom = 180
+color = Color(0.098, 0.0745, 0.1373, 0.6)
+
+[node name="Text" type="Label" parent="."]
+offset_left = 20
+offset_top = 24
+offset_right = 300
+offset_bottom = 52
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 20
+text = "Paused"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Resume" type="Button" parent="."]
+offset_left = 110
+offset_top = 60
+offset_right = 210
+offset_bottom = 80
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Resume"
+script = ExtResource("3_choice_gd")
+action = "resume"
+
+[node name="Options" type="Button" parent="."]
+offset_left = 110
+offset_top = 84
+offset_right = 210
+offset_bottom = 104
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Options"
+script = ExtResource("3_choice_gd")
+action = "options"
+
+[node name="Retry" type="Button" parent="."]
+offset_left = 110
+offset_top = 108
+offset_right = 210
+offset_bottom = 128
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Restart level"
+script = ExtResource("3_choice_gd")
+action = "retry"
+
+[node name="Menu" type="Button" parent="."]
+offset_left = 110
+offset_top = 132
+offset_right = 210
+offset_bottom = 152
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Menu"
+script = ExtResource("3_choice_gd")
+action = "menu"

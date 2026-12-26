@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="SoundBank" load_steps=14 format=3]
+
+[ext_resource type="AudioStream" path="res://assets/sounds/jump.wav" id="1_jump_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/double_jump.wav" id="2_double_jump_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/land.wav" id="3_land_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/hurt.wav" id="4_hurt_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/die.wav" id="5_die_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/hit.wav" id="6_hit_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/stomp.wav" id="7_stomp_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/trap.wav" id="8_trap_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/coin.wav" id="9_coin_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/exit.wav" id="10_exit_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/press.wav" id="11_press_wav"]
+[ext_resource type="AudioStream" path="res://assets/sounds/focus.wav" id="12_focus_wav"]
+[ext_resource type="Script" path="res://src/core/sound_bank.gd" id="13_sound_bank_gd"]
+
+[resource]
+script = ExtResource("13_sound_bank_gd")
+sounds = {
+"jump": {
+"stream": ExtResource("1_jump_wav"),
+"volume": 0.7
+},
+"double_jump": {
+"stream": ExtResource("2_double_jump_wav"),
+"volume": 0.7
+},
+"wall_jump": {
+"stream": ExtResource("1_jump_wav"),
+"volume": 0.7
+},
+"land": {
+"stream": ExtResource("3_land_wav"),
+"volume": 0.6
+},
+"hurt": {
+"stream": ExtResource("4_hurt_wav"),
+"volume": 1
+},
+"die": {
+"stream": ExtResource("5_die_wav"),
+"volume": 1
+},
+"hit": {
+"stream": ExtResource("6_hit_wav"),
+"volume": 1
+},
+"stomp": {
+"stream": ExtResource("7_stomp_wav"),
+"volume": 1
+},
+"enemy_hurt": {
+"stream": ExtResource("6_hit_wav"),
+"volume": 1
+},
+"enemy_die": {
+"stream": ExtResource("7_stomp_wav"),
+"volume": 1
+},
+"trap": {
+"stream": ExtResource("8_trap_wav"),
+"volume": 1
+},
+"coin": {
+"stream": ExtResource("9_coin_wav"),
+"volume": 0.7
+},
+"exit": {
+"stream": ExtResource("10_exit_wav"),
+"volume": 1
+},
+"pause": {
+"stream": ExtResource("11_press_wav"),
+"volume": 0.6
+},
+"button_focus": {
+"stream": ExtResource("12_focus_wav"),
+"volume": 0.6
+},
+"button_press": {
+"stream": ExtResource("11_press_wav"),
+"volume": 0.8
+}
+}
+master = 1
+music = 0.6
+effects = 0.8
