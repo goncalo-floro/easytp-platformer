@@ -41,3 +41,20 @@ jobs:
           include-hidden-files: true
       - id: site
         uses: actions/deploy-pages@v4
+
+  # Avisa a lista do Easy Templates, para a versão nova chegar logo à app.
+  # O GitHub só deixa mexer noutro repositório com uma chave própria: o segredo LISTA_TOKEN.
+  lista:
+    needs: publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.LISTA_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Falta o segredo LISTA_TOKEN. A lista vai ver a versão nova quando o horário dela correr."
+            exit 0
+          fi
+          gh api -X POST repos/goncalo-floro/easy-templates-tools/actions/workflows/proprias.yml/dispatches -f ref=main
