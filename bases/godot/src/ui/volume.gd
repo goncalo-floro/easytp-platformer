@@ -1,5 +1,5 @@
 extends HSlider
-## Muda um dos volumes: Master, Music ou Effects.
+## Muda um dos volumes: Master, Music, SFX ou UI.
 
 @export var bus := "Master"
 
@@ -11,6 +11,5 @@ func _ready() -> void:
 	set_value_no_signal(Settings.volumes[bus])
 	value_changed.connect(func(now: float) -> void:
 		Settings.set_volume(bus, now)
-		if bus != "Music":
-			Sound.play("coin"))
+		Sound.sample(bus))
 	mouse_entered.connect(grab_focus)

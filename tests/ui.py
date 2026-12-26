@@ -55,6 +55,7 @@ def main(playwright, name):
         page.on("console", lambda m: errors.append(m.text) if "SCRIPT ERROR" in m.text or "Failed loading" in m.text else None)
         address = f"http://127.0.0.1:{server.server_port}/#ferramenta-platformer"
         page.goto(address)
+        page.evaluate("home => localStorage.setItem('files', home)", home)
         ui = page.frame_locator("iframe.tool")
         frame = page.locator("iframe.tool").element_handle().content_frame()
         press = lambda text, **k: ui.get_by_role("button", name=text, **k).first.click()  # noqa: E731
@@ -69,10 +70,15 @@ def main(playwright, name):
                 page.wait_for_timeout(200)
             raise AssertionError(script)
 
+        def choose(*paths):  # a janela do Easy Templates, que começa na última pasta usada
+            picker = page.locator("#picker")
+            for path in paths:
+                picker.get_by_role("button", name=os.path.basename(path), exact=True).click()
+            picker.get_by_role("button", name="Usar", exact=True).click()
+
         def upload(button, *paths, frames=None):
-            with page.expect_file_chooser() as chooser:
-                shown().get_by_role("button", name=button, exact=True).first.click()
-            chooser.value.set_files(list(paths))
+            shown().get_by_role("button", name=button, exact=True).first.click()
+            choose(*paths)
             if frames:
                 expect(ui.locator("dialog input")).to_be_visible()
                 assert ui.locator("dialog input").input_value() == str(frames), "não adivinhou os quadros"
@@ -184,15 +190,18 @@ def main(playwright, name):
         assert abs(frame.evaluate("M().screens.main.elements[2].x") - x + 70) <= 2
         shot("screens")
         tab("Sons")
-        with page.expect_file_chooser() as chooser:
-            shown().get_by_label("Saltar", exact=True).select_option("+")
-        chooser.value.set_files(beep(os.path.join(home, "boing.wav")))
+        for field, sound in (("Carregar num botão", "clique.wav"), ("Nível 3", "tema.wav"), ("Saltar", "boing.wav")):
+            beep(os.path.join(home, sound))
+            shown().get_by_label(field, exact=True).select_option("+")
+            choose(sound)
+            page.wait_for_timeout(500)
+        shot("sounds")
         wait("M().sounds.jump.id === 'boing'")
 
         # Desfazer e refazer
         page.wait_for_timeout(500)
         press("Desfazer")
-        assert frame.evaluate("M().sounds.jump.id") == "s_jump"
+        assert frame.evaluate("M().sounds.jump.id") == ""
         press("Refazer")
         assert frame.evaluate("M().sounds.jump.id") == "boing"
         expect(ui.locator("#problem")).to_have_text("")
@@ -216,19 +225,39 @@ def main(playwright, name):
         frame = page.locator("iframe.tool").element_handle().content_frame()
         expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
         saved = frame.evaluate("[M().hero, M().levels.length, M().player.moves[3].name, Object.keys(M().assets).sort().join()]")
-        assert saved == ["cat", 3, "Pontapé", "boing,cola,corrida"], saved
+        assert saved == ["cat", 3, "Pontapé", "boing,clique,cola,corrida,tema"], saved
+
+        # Um ficheiro que mudou de sítio: a ferramenta pede-o outra vez, e procura os outros ao lado
+        os.mkdir(os.path.join(home, "sons"))
+        for sound in ("boing.wav", "clique.wav"):
+            os.rename(os.path.join(home, sound), os.path.join(home, "sons", sound))
+        press("Criar projeto")
+        expect(ui.locator("dialog .row")).to_have_count(2)
+        ui.locator("dialog").get_by_role("button", name="Procurar").first.click()
+        page.locator("#picker").get_by_role("button", name="sons", exact=True).click()
+        choose("boing.wav")
 
         # Criar
-        press("Criar projeto")
         page.get_by_label("Nome do projeto").fill("Feito na interface")
         page.get_by_label("Criar em").fill(home)
         page.get_by_role("button", name="Criar projeto").click()
         expect(page.locator(".done")).to_contain_text("Projeto criado")
         project = os.path.join(home, "Feito na interface")
-        for path in ("src/levels/level_3.tscn", "src/characters/enemies/perseguidor/perseguidor.tscn", "src/world/traps/cola.tscn", "assets/sprites/corrida.png", "assets/sounds/boing.wav", "platformer.json", "assets/icon.png"):
+        for path in ("src/levels/level_3.tscn", "src/characters/enemies/perseguidor/perseguidor.tscn", "src/world/traps/cola.tscn", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav", "assets/audio/ui/clique.wav", "assets/audio/music/tema.wav", "platformer.json", "assets/icon.png"):
             assert os.path.isfile(os.path.join(project, *path.split("/"))), path
         with open(os.path.join(project, "platformer.json"), encoding="utf-8") as file:
-            assert json.load(file)["player"]["wallJump"] is True
+            text = file.read()
+        assert json.loads(text)["player"]["wallJump"] is True and '"file"' not in text and home not in text
+        # Continuar a partir do projeto criado
+        page.goto(address)
+        press("Abrir ou recomeçar")
+        press("Abrir um platformer.json")
+        page.locator("#picker").get_by_role("button", name="Subir um nível").click()
+        page.locator("#picker").get_by_role("button", name="Feito na interface", exact=True).click()
+        choose("platformer.json")
+        frame = page.locator("iframe.tool").element_handle().content_frame()
+        page.wait_for_timeout(2500)
+        assert frame.evaluate("Object.values(M().assets).every(a => a.file)") and ui.locator("dialog").count() == 0
         assert not errors, errors
         if os.environ.get("GODOT"):
             os.environ["SIMPLE"] = "1"

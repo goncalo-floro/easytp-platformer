@@ -118,7 +118,7 @@ function studio(root, groups) {
     if (S.kind === "coin" || S.kind === "exit") parts.push(speedOf());
     if (S.kind === "world") parts.push(el("p", { className: "hint" }, L("O céu tem 320 por 180. Os montes repetem-se para o lado. Os azulejos têm 64 por 96: descarrega os de um jogo criado para veres a ordem.", "The sky is 320 by 180. The hills repeat sideways. The tiles are 64 by 96: see a created game for the layout.")),
       ...[["sky", L("Céu", "Sky")], ["far", L("Montes ao longe", "Far hills")], ["near", L("Montes ao perto", "Near hills")], ["tiles", L("Azulejos", "Tiles")]].map(([key, label]) => el("div", { className: "row" }, el("span", {}, label), button(L("Trocar imagem", "Replace image"), async () => {
-        const [file] = await pickFiles("image/png,image/webp,image/jpeg"), id = file && await addFile(file, "image", () => {});
+        const [file] = await pickFiles("image"), id = file && await addFile(file, "image", () => {});
         if (!id) return;
         const a = M().assets[id];
         if (key === "tiles" && (a.w !== 64 || a.h !== 96)) return notice(L("Os azulejos têm de ter 64 por 96 pontos.", "The tiles must be 64 by 96 pixels."));

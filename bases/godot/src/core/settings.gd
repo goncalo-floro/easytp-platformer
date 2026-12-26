@@ -13,10 +13,7 @@ func _ready() -> void:
 	var bank: SoundBank = load("res://src/core/sounds.tres")
 	var saved := ConfigFile.new()
 	saved.load(FILE)
-	for bus: String in ["Master", "Music", "Effects"]:
-		if AudioServer.get_bus_index(bus) < 0:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	for bus: String in ["Master", "Music", "SFX", "UI"]:
 		_apply_volume(bus, saved.get_value("volume", bus, bank.get(bus.to_lower())))
 	for item: Dictionary in controls.actions:
 		_apply_key(item.action, saved.get_value("keys", item.action, OS.find_keycode_from_string(item.key)))

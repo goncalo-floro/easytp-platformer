@@ -1,13 +1,10 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/characters/player/player.gd" id="1_player_gd"]
 [ext_resource type="Script" path="res://src/core/frame_effect.gd" id="2_frame_effect_gd"]
-[ext_resource type="AudioStream" path="res://assets/sounds/swing.wav" id="3_swing_wav"]
-[ext_resource type="Script" path="res://src/core/move.gd" id="4_move_gd"]
-[ext_resource type="PackedScene" path="res://src/projectiles/spark.tscn" id="5_spark_tscn"]
-[ext_resource type="AudioStream" path="res://assets/sounds/shoot.wav" id="6_shoot_wav"]
-[ext_resource type="AudioStream" path="res://assets/sounds/dash.wav" id="7_dash_wav"]
-[ext_resource type="SpriteFrames" path="res://src/characters/player/player_frames.tres" id="8_player_frames_tres"]
+[ext_resource type="Script" path="res://src/core/move.gd" id="3_move_gd"]
+[ext_resource type="PackedScene" path="res://src/projectiles/spark.tscn" id="4_spark_tscn"]
+[ext_resource type="SpriteFrames" path="res://src/characters/player/player_frames.tres" id="5_player_frames_tres"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("2_frame_effect_gd")
@@ -17,7 +14,6 @@ hitbox = Rect2(4, -22, 20, 22)
 projectile_position = Vector2(12, -8)
 moves = false
 velocity = Vector2(0, 0)
-sound = ExtResource("3_swing_wav")
 volume = 1
 damage = 1
 knockback = Vector2(120, -110)
@@ -27,7 +23,7 @@ slow = 0
 slow_speed = 0.5
 
 [sub_resource type="Resource" id="Resource_2"]
-script = ExtResource("4_move_gd")
+script = ExtResource("3_move_gd")
 resource_name = "Golpe"
 animation = &"attack"
 action = &"action_1"
@@ -42,11 +38,10 @@ script = ExtResource("2_frame_effect_gd")
 frame = 1
 hits = false
 hitbox = Rect2(6, -18, 18, 18)
-projectile = ExtResource("5_spark_tscn")
+projectile = ExtResource("4_spark_tscn")
 projectile_position = Vector2(14, -7)
 moves = false
 velocity = Vector2(0, 0)
-sound = ExtResource("6_shoot_wav")
 volume = 1
 damage = 1
 knockback = Vector2(90, -150)
@@ -56,7 +51,7 @@ slow = 0
 slow_speed = 0.5
 
 [sub_resource type="Resource" id="Resource_4"]
-script = ExtResource("4_move_gd")
+script = ExtResource("3_move_gd")
 resource_name = "Disparo"
 animation = &"shoot"
 action = &"action_2"
@@ -74,7 +69,6 @@ hitbox = Rect2(6, -18, 18, 18)
 projectile_position = Vector2(12, -8)
 moves = true
 velocity = Vector2(300, 0)
-sound = ExtResource("7_dash_wav")
 volume = 1
 damage = 1
 knockback = Vector2(90, -150)
@@ -116,7 +110,7 @@ slow = 0
 slow_speed = 0.5
 
 [sub_resource type="Resource" id="Resource_8"]
-script = ExtResource("4_move_gd")
+script = ExtResource("3_move_gd")
 resource_name = "Investida"
 animation = &"dash"
 action = &"action_3"
@@ -143,10 +137,10 @@ max_health = {{lives}}
 speed = {{speed}}
 size = 1
 faces_left = false
-moves = Array[ExtResource("4_move_gd")]([SubResource("Resource_2"), SubResource("Resource_4"), SubResource("Resource_8")])
+moves = Array[ExtResource("3_move_gd")]([SubResource("Resource_2"), SubResource("Resource_4"), SubResource("Resource_8")])
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
-sprite_frames = ExtResource("8_player_frames_tres")
+sprite_frames = ExtResource("5_player_frames_tres")
 animation = &"idle"
 
 [node name="Shape" type="CollisionShape2D" parent="."]

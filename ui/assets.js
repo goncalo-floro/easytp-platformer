@@ -1,12 +1,12 @@
 "use strict";
-// As imagens e os sons: os que vêm com a ferramenta e os que a pessoa junta.
+// As imagens que vêm com a ferramenta, e as imagens e os sons da pessoa, que ficam no sítio deles no computador.
 globalThis.Assets = (() => {
-  const images = new Map(), sounds = new Map(), HEROES = {};
+  const images = new Map(), sounds = new Map(), versions = new Map(), HEROES = {};
   const hero = name => HEROES[name] ??= { ...Model.BUILTIN.player, src: `../extras/hero/${name}/assets/sprites/player.png`, hero: name };
   let current = null; // o jogo aberto
   const use = model => { current = model; };
   const get = id => id === "player" && current ? hero(current.hero) : Model.asset(current, id);
-  const source = asset => asset.data ?? asset.src;
+  const source = asset => asset.src ?? `${easytp.url(asset.file)}?${versions.get(asset.file) ?? 0}`;
 
   /** Um <img> para desenhar já, mesmo que ainda esteja a carregar. */
   function image(id) {
@@ -18,28 +18,36 @@ globalThis.Assets = (() => {
   }
   const ready = img => Boolean(img?.complete && img.naturalWidth);
   async function bitmap(asset) { const img = image(asset); await img.decode(); return img; }
-  async function bytes(asset) { return new Uint8Array(await (await fetch(source(asset))).arrayBuffer()); }
+  async function bytes(asset) { const r = await fetch(source(asset)); if (!r.ok) throw new Error(asset.name); return new Uint8Array(await r.arrayBuffer()); }
   function audio(asset) {
     const src = source(asset);
     if (!sounds.has(src)) sounds.set(src, bytes(asset).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b.buffer)));
     return sounds.get(src);
   }
 
-  const read = file => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(file); });
-  const EXTENSIONS = { image: { "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg" }, sound: { "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav", "audio/ogg": "ogg", "application/ogg": "ogg", "video/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp3": "mp3" } };
-  /** Junta um ficheiro ao jogo e devolve o id. */
-  async function add(model, file, kind) {
-    const extension = EXTENSIONS[kind][file.type] ?? (kind === "sound" ? /\.(wav|ogg|mp3)$/i.exec(file.name)?.[1].toLowerCase() : undefined);
-    if (!extension) throw new Error("type");
-    const label = file.name.replace(/\.[^.]*$/, ""), id = Model.slug(label, [...Object.keys(model.assets), ...Object.keys(Model.BUILTIN)]);
-    const asset = { id, kind, name: label, path: `assets/${kind === "image" ? "sprites" : "sounds"}/${id}.${extension}`, data: await read(file) };
-    if (kind === "image") {
-      const img = await bitmap(asset);
-      if (img.naturalWidth > 4096 || img.naturalHeight > 4096) throw new Error("big");
-      Object.assign(asset, { w: img.naturalWidth, h: img.naturalHeight });
-    } else await audio(asset);
+  /** Junta um ficheiro ao jogo e devolve o id. Guarda só a referência: o ficheiro é copiado quando se cria o projeto. */
+  async function add(model, { file, name }, kind, track = "sfx") {
+    const known = Object.values(model.assets).find(a => a.file === file && a.kind === kind);
+    if (known) return known.id;
+    const label = name.replace(/\.[^.]*$/, ""), extension = name.slice(label.length).toLowerCase(), id = Model.slug(label, [...Object.keys(model.assets), ...Object.keys(Model.BUILTIN)]);
+    const asset = { id, kind, name: label, from: name, path: `assets/${kind === "image" ? "sprites" : `audio/${track}`}/${id}${extension}`, file };
+    if (!await load(asset)) throw new Error("type");
+    if (kind === "image" && (asset.w > 4096 || asset.h > 4096)) throw new Error("big");
     model.assets[id] = asset;
     return id;
+  }
+  /** Volta a ler o ficheiro, que pode ter mudado ou desaparecido. Diz se o conseguiu abrir. */
+  async function load(asset) {
+    versions.set(asset.file, (versions.get(asset.file) ?? 0) + 1);
+    try {
+      if (asset.kind === "image") { const img = await bitmap(asset); asset.w = img.naturalWidth; asset.h = img.naturalHeight; } else await audio(asset);
+      return true;
+    } catch { return false; }
+  }
+  /** Os ficheiros usados que já não estão onde estavam. */
+  async function lost(model) {
+    const all = Object.values(used(model)), found = await Promise.all(all.map(load));
+    return all.filter((_, i) => !found[i]);
   }
   /** Tira do jogo o que já ninguém usa. */
   function used(model) {
@@ -75,5 +83,5 @@ globalThis.Assets = (() => {
   }
   const frameAt = (anim, clock) => { const f = anim?.frames; return f?.length ? f[Math.floor(clock * anim.fps) % f.length] : null; };
   const size = frame => { const a = frame && get(frame.image); return a ? [Math.floor(a.w / frame.n), a.h] : [16, 16]; };
-  return { use, get, hero, image, ready, bitmap, bytes, audio, add, used, listen, draw, frameAt, size };
+  return { use, get, hero, image, ready, bitmap, bytes, audio, add, load, lost, used, listen, draw, frameAt, size };
 })();

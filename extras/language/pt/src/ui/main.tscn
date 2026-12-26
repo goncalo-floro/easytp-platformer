@@ -1,29 +1,26 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="1_theme_tres"]
 [ext_resource type="Script" path="res://src/ui/screen.gd" id="2_screen_gd"]
-[ext_resource type="AudioStream" path="res://assets/music/theme.ogg" id="3_theme_ogg"]
-[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/sky.png" id="4_sky_png"]
-[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/far.png" id="5_far_png"]
-[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/near.png" id="6_near_png"]
-[ext_resource type="PackedScene" path="res://src/world/background.tscn" id="7_background_tscn"]
-[ext_resource type="Script" path="res://src/ui/counter.gd" id="8_counter_gd"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player.png" id="9_player_png"]
-[ext_resource type="Script" path="res://src/ui/choice.gd" id="10_choice_gd"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/sky.png" id="3_sky_png"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/far.png" id="4_far_png"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/near.png" id="5_near_png"]
+[ext_resource type="PackedScene" path="res://src/world/background.tscn" id="6_background_tscn"]
+[ext_resource type="Script" path="res://src/ui/counter.gd" id="7_counter_gd"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player.png" id="8_player_png"]
+[ext_resource type="Script" path="res://src/ui/choice.gd" id="9_choice_gd"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
-atlas = ExtResource("9_player_png")
+atlas = ExtResource("8_player_png")
 region = Rect2(0, 0, 32, 24)
 
 [node name="Main" type="CanvasLayer"]
 script = ExtResource("2_screen_gd")
-music = ExtResource("3_theme_ogg")
-music_volume = 1
 
-[node name="Background" parent="." instance=ExtResource("7_background_tscn")]
-sky = ExtResource("4_sky_png")
-far = ExtResource("5_far_png")
-near = ExtResource("6_near_png")
+[node name="Background" parent="." instance=ExtResource("6_background_tscn")]
+sky = ExtResource("3_sky_png")
+far = ExtResource("4_far_png")
+near = ExtResource("5_near_png")
 
 [node name="Text" type="Label" parent="."]
 offset_left = 20
@@ -38,7 +35,7 @@ theme_override_font_sizes/font_size = 24
 text = "{game}"
 horizontal_alignment = 1
 vertical_alignment = 1
-script = ExtResource("8_counter_gd")
+script = ExtResource("7_counter_gd")
 
 [node name="Image" type="TextureRect" parent="."]
 offset_left = 128
@@ -57,7 +54,7 @@ offset_bottom = 118
 theme = ExtResource("1_theme_tres")
 theme_override_font_sizes/font_size = 10
 text = "Jogar"
-script = ExtResource("10_choice_gd")
+script = ExtResource("9_choice_gd")
 action = "play"
 
 [node name="Options" type="Button" parent="."]
@@ -68,7 +65,7 @@ offset_bottom = 142
 theme = ExtResource("1_theme_tres")
 theme_override_font_sizes/font_size = 10
 text = "Opções"
-script = ExtResource("10_choice_gd")
+script = ExtResource("9_choice_gd")
 action = "options"
 
 [node name="Quit" type="Button" parent="."]
@@ -79,5 +76,5 @@ offset_bottom = 166
 theme = ExtResource("1_theme_tres")
 theme_override_font_sizes/font_size = 10
 text = "Sair"
-script = ExtResource("10_choice_gd")
+script = ExtResource("9_choice_gd")
 action = "quit"

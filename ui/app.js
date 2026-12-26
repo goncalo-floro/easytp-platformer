@@ -31,8 +31,9 @@ const TABS = () => ({
 
 // ---------- experimentar ----------
 const Try = { stop: null };
-function play(args = []) {
+async function play(args = []) {
   settle(); stopPlaying();
+  if (!await findFiles()) return;
   $("game").hidden = false; $("game-log").textContent = L("A preparar o jogo...", "Getting the game ready...");
   const problems = [];
   Try.stop = Engine2D.run($("game-box"), M(), args, (type, text) => {
@@ -45,6 +46,26 @@ function play(args = []) {
 }
 function stopPlaying() { Try.stop?.(); Try.stop = null; $("game").hidden = true; }
 
+// ---------- os ficheiros da pessoa, que podem ter mudado de sítio ----------
+/** Confirma que estão todos lá. Se não, ajuda a encontrá-los. Devolve se já se pode continuar. */
+async function findFiles() {
+  const missing = await Assets.lost(M());
+  if (!missing.length) return true;
+  return new Promise(resolve => {
+    const list = el("div", { className: "missing" }), dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Não encontro estes ficheiros", "I can't find these files")), el("p", {}, L("Mudaram de sítio ou de nome. Procura-os outra vez, ou troca-os por outros.", "They were moved or renamed. Find them again, or replace them.")), list, el("div", { className: "bar" }, el("button", { value: "" }, L("Fechar", "Close")))));
+    const draw = () => {
+      if (!missing.length) return dialog.close("ok");
+      list.replaceChildren(...missing.map(asset => el("div", { className: "row" }, el("span", {}, asset.from), button(L("Procurar", "Find"), async () => {
+        const [found] = await pickFiles(asset.kind), near = found ? await easytp.near(found.file, missing.map(a => a.from)) : {};
+        for (const a of [...missing]) { const file = a === asset ? found?.file : near[a.from], old = a.file; if (!file) continue; a.file = file; if (await Assets.load(a)) missing.splice(missing.indexOf(a), 1); else a.file = old; }
+        save(); App.refresh(); draw();
+      }))));
+    };
+    dialog.addEventListener("close", () => { dialog.remove(); resolve(!missing.length); });
+    document.body.append(dialog); dialog.showModal(); draw();
+  });
+}
+
 // ---------- criar o projeto ----------
 async function iconOf() {
   const frame = M().player.anims.idle.frames[0], [w, h] = Assets.size(frame), canvas = el("canvas", { width: 128, height: 128 }), g = canvas.getContext("2d");
@@ -55,10 +76,12 @@ async function iconOf() {
 }
 async function create() {
   settle();
+  if (!await findFiles()) return;
   const model = { ...M(), assets: Assets.used(M()) }, files = Godot.build(model);
-  for (const a of Object.values(model.assets)) files[a.path] = new Blob([await Assets.bytes(a)]);
+  for (const a of Object.values(model.assets)) files[a.path] = { file: a.file };
   files["assets/icon.png"] = await iconOf();
-  files["platformer.json"] = JSON.stringify(model);
+  files["platformer.json"] = JSON.stringify(model, (key, value) => key === "file" ? undefined : value);
+  clearTimeout(saving); easytp.save(JSON.stringify(model)); // a interface fecha-se a seguir
   await easytp.create({ base: "godot", options: { hero: model.hero, language: portuguese ? "pt" : "en", example: false }, files });
 }
 
@@ -68,6 +91,7 @@ function open(model) {
   go(App.tab); App.last = snapshot(); status();
 }
 function go(tab) {
+  settle();
   App.tab = tab;
   for (const t of document.querySelectorAll("[role=tab]")) { const on = t.id === `tab-${tab}`; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; $(t.id.slice(4)).hidden = !on; }
   App.refresh();
@@ -83,6 +107,7 @@ easytp.ready.then(({ lang, draft }) => {
   let saved = null;
   try { saved = draft && Model.upgrade(JSON.parse(draft), lang); } catch { /* um rascunho estragado não impede de começar */ }
   open(saved || Model.create(portuguese ? "pt" : "en"));
+  if (saved) findFiles();
 
   $("undo").onclick = undo; $("redo").onclick = redo; $("create").onclick = create;
   $("try").onclick = () => play(App.tab === "levels" ? [`--level=${App.tabs.levels.state.index + 1}`] : App.tab === "screens" ? [] : ["--level=1"]);
@@ -94,9 +119,12 @@ easytp.ready.then(({ lang, draft }) => {
       dialog.remove();
       if (dialog.returnValue === "new") { open(Model.create(portuguese ? "pt" : "en")); save(); }
       if (dialog.returnValue === "open") {
-        const [file] = await pickFiles(".json,application/json");
+        const [file] = await pickFiles("game");
         if (!file) return;
-        try { const model = Model.upgrade(JSON.parse(await file.text()), lang); if (!model) throw new Error(); open(model); save(); } catch { notice(L("Esse ficheiro não é um jogo desta ferramenta.", "That file isn't a game from this tool.")); }
+        try { const model = Model.upgrade(await (await fetch(easytp.url(file.file))).json(), lang), assets = Object.values(model.assets), near = await easytp.near(file.file, assets.map(a => a.path));
+          for (const a of assets) a.file = near[a.path] ?? "";
+          open(model); save(); findFiles();
+        } catch { notice(L("Esse ficheiro não é um jogo desta ferramenta.", "That file isn't a game from this tool.")); }
       }
     });
     document.body.append(dialog); dialog.showModal();

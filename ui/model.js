@@ -2,17 +2,17 @@
 // O jogo que se está a fazer, só com dados. Quem o transforma em ficheiros do Godot é godot.js.
 globalThis.Model = (() => {
   const TILE = 16;
-  // ---------- imagens e sons que já vêm com a ferramenta: caminho no projeto -> tamanho ----------
+  // ---------- imagens que já vêm com a ferramenta: caminho no projeto -> tamanho ----------
   const IMAGES = { player: [544, 24], walker: [32, 16], flyer: [32, 16], plant: [32, 16], coin: [64, 16], exit: [32, 32], heart: [14, 13], heart_empty: [14, 13], spikes: [16, 8], saw: [48, 24], mud: [64, 16],
     bear_trap: [32, 16], electric: [64, 32], crate: [16, 16], lift: [96, 12], torch: [48, 24], bird: [32, 16], spark: [24, 12], seed: [24, 12] };
-  const SOUNDS = ["jump", "double_jump", "land", "coin", "stomp", "hurt", "die", "exit", "swing", "hit", "shoot", "dash", "trap", "focus", "press"];
   const WORLDS = ["forest", "desert", "snow"], PARTS = { tiles: [64, 96], sky: [320, 180], far: [320, 180], near: [320, 180] };
   const BUILTIN = {};
   const builtin = (id, kind, path, src, [w, h] = []) => { BUILTIN[id] = { id, kind, name: id, path, src, w, h, builtin: true }; };
   for (const [name, size] of Object.entries(IMAGES)) builtin(name, "image", `assets/sprites/${name}.png`, `../common/assets/sprites/${name}.png`, size);
-  for (const name of SOUNDS) builtin("s_" + name, "sound", `assets/sounds/${name}.wav`, `../common/assets/sounds/${name}.wav`);
-  builtin("m_theme", "sound", "assets/music/theme.ogg", "../common/assets/music/theme.ogg");
   for (const world of WORLDS) for (const [part, size] of Object.entries(PARTS)) builtin(`${world}_${part}`, "image", `assets/worlds/${world}/${part}.png`, `../common/assets/worlds/${world}/${part}.png`, size);
+
+  // ---------- sons: não vem nenhum, junta-os a pessoa. Cada momento toca numa faixa, e as faixas passam todas pela principal ----------
+  const EVENTS = { button_focus: "UI", button_press: "UI", pause: "UI", jump: "SFX", double_jump: "SFX", wall_jump: "SFX", land: "SFX", hurt: "SFX", die: "SFX", hit: "SFX", stomp: "SFX", enemy_hurt: "SFX", enemy_die: "SFX", trap: "SFX", coin: "SFX", exit: "SFX" };
 
   // ---------- peças ----------
   const strip = (image, count, from = 0, to = count) => Array.from({ length: to - from }, (_, k) => ({ image, i: from + k, n: count }));
@@ -47,7 +47,7 @@ globalThis.Model = (() => {
   function level(rows, width, title, world) {
     const tiles = Array.from({ length: 12 }, (_, y) => (rows[y] ?? "").padEnd(width, y > 9 ? "#" : ".")), objects = [];
     const clean = tiles.map((row, y) => row.replace(/[^.#=]/g, (letter, x) => { const [type, ref] = LETTERS[letter]; objects.push({ type, ref: ref ?? "", x, y, dx: 0, dy: 0, to: -1 }); return "."; }));
-    return { title, world, music: sound("m_theme"), tiles: clean, objects, zones: [], env: environment() };
+    return { title, world, music: sound(), tiles: clean, objects, zones: [], env: environment() };
   }
 
   // ---------- ecrãs ----------
@@ -58,24 +58,24 @@ globalThis.Model = (() => {
     const shade = { kind: "none", world: "forest", color: "#2b2238", image: "", dim: 0.6 };
     const volume = (label, bus, y) => [text(label, y, 9, { x: 60, w: 80, align: 0 }), { type: "volume", bus, x: 150, y: y + 1, w: 110, h: 14 }];
     return {
-      main: { background: world(), music: sound("m_theme"), sound: "", elements: [text("{game}", 14, 24), { type: "image", image: { image: "player", i: 0, n: 17 }, x: 128, y: 46, w: 64, h: 48 },
+      main: { background: world(), music: sound(), sound: "", elements: [text("{game}", 14, 24), { type: "image", image: { image: "player", i: 0, n: 17 }, x: 128, y: 46, w: 64, h: 48 },
         button(t.play, "play", 98), button(t.options, "options", 122), button(t.quit, "quit", 146)] },
-      options: { background: { ...shade, kind: "color", dim: 0 }, music: sound(), sound: "", elements: [text(t.options, 8, 16), ...volume(t.master, "Master", 40), ...volume(t.music, "Music", 60), ...volume(t.effects, "Effects", 80),
-        text(t.fullscreen, 100, 9, { x: 60, w: 80, align: 0 }), { type: "fullscreen", x: 145, y: 98, w: 40, h: 20 }, button(t.controls, "controls", 124), button(t.back, "back", 148)] },
+      options: { background: { ...shade, kind: "color", dim: 0 }, music: sound(), sound: "", elements: [text(t.options, 8, 16), ...volume(t.master, "Master", 33), ...volume(t.music, "Music", 50), ...volume(t.sfx, "SFX", 67), ...volume(t.ui, "UI", 84),
+        text(t.fullscreen, 103, 9, { x: 60, w: 80, align: 0 }), { type: "fullscreen", x: 145, y: 101, w: 40, h: 20 }, button(t.controls, "controls", 128), button(t.back, "back", 151)] },
       controls: { background: { ...shade, kind: "color", dim: 0 }, music: sound(), sound: "", elements: [text(t.controls, 6, 16), { type: "keys", text: t.press_key, x: 60, y: 32, w: 200, h: 114 }, button(t.back, "back", 152)] },
       pause: { background: shade, music: sound(), sound: "", elements: [text(t.paused, 24, 20), button(t.resume, "resume", 60), button(t.options, "options", 84), button(t.retry_level, "retry", 108), button(t.menu, "menu", 132)] },
       hud: { background: { ...shade, dim: 0 }, music: sound(), sound: "", elements: [{ type: "hearts", full: { image: "heart", i: 0, n: 1 }, empty: { image: "heart_empty", i: 0, n: 1 }, x: 5, y: 4, w: 120, h: 14 },
         { type: "image", image: { image: "coin", i: 0, n: 4 }, x: 276, y: 3, w: 16, h: 16 }, text("{coins}", 3, 10, { x: 292, w: 26, align: 0 })] },
-      won: { background: world(0.5), music: sound("m_theme"), sound: "", elements: [text(t.won, 30, 22), text(t.coins, 66, 10), button(t.again, "play", 96), button(t.menu, "menu", 122)] },
+      won: { background: world(0.5), music: sound(), sound: "", elements: [text(t.won, 30, 22), text(t.coins, 66, 10), button(t.again, "play", 96), button(t.menu, "menu", 122)] },
       lost: { background: world(0.6), music: sound(), sound: "", elements: [text(t.lost, 30, 22), button(t.retry, "retry", 82), button(t.menu, "menu", 108)] }
     };
   }
   const SCREEN_TEXTS = {
-    pt: { play: "Jogar", options: "Opções", controls: "Controlos", quit: "Sair", back: "Voltar", master: "Volume geral", music: "Música", effects: "Efeitos", fullscreen: "Ecrã inteiro", press_key: "Carrega...", paused: "Pausa", resume: "Continuar", retry_level: "Repetir nível",
+    pt: { play: "Jogar", options: "Opções", controls: "Controlos", quit: "Sair", back: "Voltar", master: "Volume geral", music: "Música", sfx: "Efeitos", ui: "Botões", fullscreen: "Ecrã inteiro", press_key: "Carrega...", paused: "Pausa", resume: "Continuar", retry_level: "Repetir nível",
       menu: "Menu", won: "Conseguiste!", coins: "Moedas: {coins}", again: "Jogar outra vez", lost: "Fim do jogo", retry: "Tentar outra vez", left: "Esquerda", right: "Direita", jump: "Saltar", pause: "Pausa",
       attack: "Golpe", shoot: "Disparo", dash: "Investida", walker: "Escaravelho", flyer: "Traça", plant: "Planta", spit: "Cuspir", spark: "Faísca", seed: "Semente", torch: "Tocha", crate: "Caixote", lift: "Elevador", bird: "Pássaro",
       spikes: "Espinhos", saw: "Serra", mud: "Lama", bear_trap: "Ratoeira", electric: "Choque", forest: "Floresta", desert: "Deserto", snow: "Neve", wind: "Vento" },
-    en: { play: "Play", options: "Options", controls: "Controls", quit: "Quit", back: "Back", master: "Master volume", music: "Music", effects: "Effects", fullscreen: "Full screen", press_key: "Press a key...", paused: "Paused", resume: "Resume", retry_level: "Restart level",
+    en: { play: "Play", options: "Options", controls: "Controls", quit: "Quit", back: "Back", master: "Master volume", music: "Music", sfx: "Effects", ui: "Buttons", fullscreen: "Full screen", press_key: "Press a key...", paused: "Paused", resume: "Resume", retry_level: "Restart level",
       menu: "Menu", won: "You made it!", coins: "Coins: {coins}", again: "Play again", lost: "Game over", retry: "Try again", left: "Left", right: "Right", jump: "Jump", pause: "Pause",
       attack: "Attack", shoot: "Shoot", dash: "Dash", walker: "Beetle", flyer: "Moth", plant: "Plant", spit: "Spit", spark: "Spark", seed: "Seed", torch: "Torch", crate: "Crate", lift: "Lift", bird: "Bird",
       spikes: "Spikes", saw: "Saw", mud: "Mud", bear_trap: "Bear trap", electric: "Shock", forest: "Forest", desert: "Desert", snow: "Snow", wind: "Wind" }
@@ -95,15 +95,15 @@ globalThis.Model = (() => {
       player: { name: "Player", health: 3, speed: 7, size: 1, body: { w: 9, h: 13 }, facesLeft: false, jump: 3, jumpTime: 0.36, extraJumps: 0, wallJump: false, wallSlide: 2.5, safeTime: 1.3,
         anims: { idle: anim(P(0, 2), 2.5), run: anim(P(2, 6), 10), jump: anim(P(6, 7)), fall: anim(P(7, 8)), hurt: anim(P(8, 9)), win: anim(P(9, 10)), wall: anim(P(10, 11)) },
         moves: [
-          move({ id: "attack", name: t.attack, key: "J", canMove: true, cooldown: 0.35, anim: anim(P(12, 15), 14, false), effects: [effect(), effect({ hits: true, x: 4, y: -22, w: 20, h: 22, kx: 120, ky: -110, sound: sound("s_swing") }), effect()] }),
-          move({ id: "shoot", name: t.shoot, key: "K", canMove: true, cooldown: 0.5, anim: anim(P(15, 17), 10, false), effects: [effect(), effect({ projectile: "spark", px: 14, py: -7, sound: sound("s_shoot") })] }),
-          move({ id: "dash", name: t.dash, key: "L", cooldown: 0.8, anim: anim([...P(11, 12), ...P(11, 12), ...P(11, 12)], 16, false), effects: [effect({ moves: true, vx: 300, sound: sound("s_dash") }), effect({ moves: true, vx: 300 }), effect({ moves: true, vx: 180 })] })
+          move({ id: "attack", name: t.attack, key: "J", canMove: true, cooldown: 0.35, anim: anim(P(12, 15), 14, false), effects: [effect(), effect({ hits: true, x: 4, y: -22, w: 20, h: 22, kx: 120, ky: -110, sound: sound() }), effect()] }),
+          move({ id: "shoot", name: t.shoot, key: "K", canMove: true, cooldown: 0.5, anim: anim(P(15, 17), 10, false), effects: [effect(), effect({ projectile: "spark", px: 14, py: -7, sound: sound() })] }),
+          move({ id: "dash", name: t.dash, key: "L", cooldown: 0.8, anim: anim([...P(11, 12), ...P(11, 12), ...P(11, 12)], 16, false), effects: [effect({ moves: true, vx: 300, sound: sound() }), effect({ moves: true, vx: 300 }), effect({ moves: true, vx: 180 })] })
         ] },
       enemies: [
         enemy("walker", t.walker, "walker", 2, {}),
         enemy("flyer", t.flyer, "flyer", 2, { behaviour: 1, speed: 2, body: { w: 12, h: 9 }, anims: { idle: anim(strip("flyer", 2), 8) }, facesLeft: false }),
         enemy("plant", t.plant, "plant", 2, { behaviour: 2, health: 2, body: { w: 10, h: 13 }, anims: { idle: anim(strip("plant", 2), 2) },
-          moves: [move({ id: "spit", name: t.spit, range: 6, cooldown: 2.2, anim: anim(strip("plant", 2), 5, false), effects: [effect(), effect({ projectile: "seed", px: 6, py: -10, sound: sound("s_shoot", 0.6) })] })] })],
+          moves: [move({ id: "spit", name: t.spit, range: 6, cooldown: 2.2, anim: anim(strip("plant", 2), 5, false), effects: [effect(), effect({ projectile: "seed", px: 6, py: -10, sound: sound() })] })] })],
       projectiles: [projectile("spark", t.spark, "spark", 2, {}), projectile("seed", t.seed, "seed", 2, { speed: 7, angle: 30, gravity: 0.5, lifetime: 2 })],
       props: [prop("torch", t.torch, "torch", 3, { anim: anim(strip("torch", 3), 8) }), prop("crate", t.crate, "crate", 1, { solid: 1 }),
         prop("lift", t.lift, "lift", 2, { solid: 2, body: { w: 48, h: 7 }, moves: true, speed: 2.5 }), prop("bird", t.bird, "bird", 2, { anim: anim(strip("bird", 2), 7), moves: true, speed: 4, turns: true })],
@@ -116,9 +116,8 @@ globalThis.Model = (() => {
       levels: [first, second],
       style: { button: "#fff4da", chosen: "#f6c945", text: "#2b2238", border: "#2b2238", borderWidth: 1, radius: 0 },
       screens: screens(t), controlNames: { left: t.left, right: t.right, jump: t.jump, pause: t.pause }, keys: { left: "Left", right: "Right", jump: "Space", pause: "Escape" },
-      sounds: { jump: sound("s_jump", 0.7), double_jump: sound("s_double_jump", 0.7), wall_jump: sound("s_jump", 0.7), land: sound("s_land", 0.6), hurt: sound("s_hurt"), die: sound("s_die"), hit: sound("s_hit"), stomp: sound("s_stomp"),
-        enemy_hurt: sound("s_hit"), enemy_die: sound("s_stomp"), trap: sound("s_trap"), coin: sound("s_coin", 0.7), exit: sound("s_exit"), pause: sound("s_press", 0.6), button_focus: sound("s_focus", 0.6), button_press: sound("s_press", 0.8) },
-      volumes: { master: 1, music: 0.6, effects: 0.8 }
+      sounds: Object.fromEntries(Object.keys(EVENTS).map(event => [event, sound()])),
+      volumes: { master: 1, music: 0.6, sfx: 0.8, ui: 0.8 }
     };
   }
 
@@ -169,5 +168,5 @@ globalThis.Model = (() => {
     return fill(old, fresh);
   }
   const asset = (model, id) => model.assets[id] ?? BUILTIN[id];
-  return { TILE, BUILTIN, WORLDS, PARTS, create, upgrade, problems, cells, asset, slug, make: { anim, strip, impact, effect, move, environment, enemy, prop, trap, projectile, sound, text, button } };
+  return { TILE, BUILTIN, EVENTS, WORLDS, PARTS, create, upgrade, problems, cells, asset, slug, make: { anim, strip, impact, effect, move, environment, enemy, prop, trap, projectile, sound, text, button } };
 })();

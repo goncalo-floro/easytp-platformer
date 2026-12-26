@@ -36,6 +36,7 @@ globalThis.Engine2D = (() => {
     return `[gd_resource type="ImageTexture" load_steps=2 format=4]\n\n[sub_resource type="Image" id="1"]\ndata = {\n"data": PackedByteArray("${data}"),\n"format": "RGBA8",\n"height": ${asset.h},\n"mipmaps": false,\n"width": ${asset.w}\n}\n\n[resource]\nimage = SubResource("1")\n`;
   }
   async function audio(asset) {
+    if (asset.path.endsWith(".mp3")) return `[gd_resource type="AudioStreamMP3" format=4]\n\n[resource]\ndata = PackedByteArray("${base64(await Assets.bytes(asset))}")\n`;
     const buffer = await Assets.audio(asset), stereo = buffer.numberOfChannels > 1, left = buffer.getChannelData(0), right = stereo ? buffer.getChannelData(1) : left;
     const pcm = new Int16Array(left.length * (stereo ? 2 : 1)), level = v => Math.max(-1, Math.min(1, v)) * 32767;
     if (stereo) for (let i = 0; i < left.length; i++) { pcm[i * 2] = level(left[i]); pcm[i * 2 + 1] = level(right[i]); } else for (let i = 0; i < left.length; i++) pcm[i] = level(left[i]);

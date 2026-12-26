@@ -27,9 +27,11 @@ Também dá na app, em **Ferramentas**. `easytp platformer help` mostra todas as
 | **Mundo** | Objetos parados ou que se mexem, armadilhas que magoam, atordoam, prendem ou tornam lento, e cenários |
 | **Níveis** | Desenhar, percursos de inimigos e objetos, zonas com gravidade ou vento próprios, e saídas para qualquer nível |
 | **Ecrãs** | Menu, opções, controlos, pausa, vitória e derrota: arrastar, escrever, mudar cores e imagens |
-| **Sons** | Um som para cada momento, música por nível e volumes |
+| **Sons** | Os teus sons e músicas, em três faixas (botões, efeitos e música) que passam pela geral, cada uma com o seu volume |
 
 Num movimento, **cada quadro diz o que faz**: andar, bater numa zona que desenhas, disparar ou tocar um som.
+
+As tuas imagens e os teus sons ficam onde estão no computador. A ferramenta guarda só a referência, e copia-os para `assets/` quando crias o projeto.
 
 O teu trabalho fica guardado sozinho. Cada projeto criado leva um `platformer.json`, que podes abrir na ferramenta para continuares a partir dele.
 
@@ -39,11 +41,11 @@ O teu trabalho fica guardado sozinho. Cada projeto criado leva um `platformer.js
 | Pasta | |
 |---|---|
 | `bases/godot/` | O código do jogo |
-| `common/assets/` | Imagens e sons de todos os jogos |
+| `common/assets/` | Imagens de todos os jogos |
 | `extras/` | O que depende das opções: boneco, língua e jogo de exemplo |
 | `ui/` | A interface. `model.js` tem os dados e `godot.js` transforma-os em cenas do Godot |
 | `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** |
-| `making/` | O que gera as imagens, os sons, o exemplo, as definições e o motor |
+| `making/` | O que gera as imagens, o exemplo, as definições e o motor |
 | `tests/` | Um jogador automático, e o teste da interface |
 
 ```bash

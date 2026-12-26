@@ -199,7 +199,7 @@ globalThis.Godot = (() => {
       const f = new File(), n = model.controlNames, k = model.keys, dict = o => `{\n${Object.entries(o).map(([a, b]) => `${str(a)}: ${b}`).join(",\n")}\n}`;
       const list = [["move_left", n.left, k.left], ["move_right", n.right, k.right], ["jump", n.jump, k.jump], ...model.player.moves.map((m, i) => [`action_${i + 1}`, m.name, m.key]), ["pause", n.pause, k.pause]];
       files["src/core/controls.tres"] = (f.script("core/controls.gd"), f.toString("Resource", { class: "Controls", script: f.script("core/controls.gd"), actions: `[${list.map(([action, label, key]) => dict({ action: str(action), label: str(label), key: str(key) })).join(", ")}]` }));
-      const g = new File(), sounds = Object.entries(model.sounds).filter(([, s]) => s.id && asset(s.id)).map(([event, s]) => `${str(event)}: ${dict({ stream: stream(g, s), volume: s.volume })}`);
+      const g = new File(), sounds = Object.entries(model.sounds).filter(([, s]) => s.id && asset(s.id)).map(([event, s]) => `${str(event)}: ${dict({ stream: stream(g, s), volume: s.volume, bus: str(Model.EVENTS[event] ?? "SFX") })}`);
       files["src/core/sounds.tres"] = g.toString("Resource", { class: "SoundBank", script: g.script("core/sound_bank.gd"), sounds: `{\n${sounds.join(",\n")}\n}`, ...model.volumes });
     }
     return files;

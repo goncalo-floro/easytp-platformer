@@ -25,7 +25,7 @@ Também dá com comando. Em **Opções**, quem joga muda as teclas e os volumes.
 | `src/levels/` | Os níveis, por ordem: `level_1.tscn`, `level_2.tscn`... |
 | `src/ui/` | Os ecrãs |
 | `src/core/` | Vidas, sons, volumes, controlos e as peças dos movimentos |
-| `assets/` | Imagens, sons e música |
+| `assets/` | Imagens. Os sons ficam em `audio/`, separados em `ui`, `sfx` e `music` |
 
 ## Acrescentar coisas
 
@@ -39,4 +39,4 @@ Quase tudo se muda sem código, no painel da direita do Godot.
 
 **Um movimento.** Abre o `player.tscn`, junta um a `Moves`, escolhe a animação e diz em `Effects` o que faz cada quadro. As animações estão em `player_frames.tres`.
 
-**Um som.** Todos estão em `src/core/sounds.tres`.
+**Um som.** Põe-no em `assets/audio/` e escolhe-o em `src/core/sounds.tres`. Os volumes de início também estão lá. As faixas `UI`, `SFX` e `Music` passam todas pela `Master`, e vês as quatro no separador **Audio** do Godot.

@@ -11,7 +11,7 @@ let portuguese = true;
 const L = (pt, en) => portuguese ? pt : en;
 const button = (text, onclick, className = "", props = {}) => el("button", { type: "button", onclick, className, ...props }, text);
 
-const App = { model: null, tab: "player", clock: 0, tabs: {}, past: [], future: [], last: "", refresh() { this.tabs[this.tab]?.refresh?.(); } };
+const App = { model: null, tab: "player", clock: 0, tabs: {}, pending: null, past: [], future: [], last: "", refresh() { this.tabs[this.tab]?.refresh?.(); } };
 const M = () => App.model;
 
 // ---------- desfazer: guarda o jogo sem as imagens, que nunca mudam depois de juntas ----------
@@ -24,6 +24,8 @@ function touch() {
   status();
 }
 function settle() {
+  const last = App.pending;
+  App.pending = null; last?.();
   clearTimeout(settling);
   const now = snapshot();
   if (now === App.last) return;
@@ -69,7 +71,7 @@ const Field = {
   text(label, target, key, { max = 60, after, done } = {}) {
     const input = el("input", { type: "text", maxLength: max, value: target[key] });
     input.addEventListener("input", () => { target[key] = input.value; touch(); after?.(); });
-    if (done) input.addEventListener("change", done);
+    if (done) { input.addEventListener("input", () => { App.pending = done; }); input.addEventListener("change", () => settle()); }
     return el("label", { className: "field" }, el("span", {}, label), input);
   },
   check(label, target, key, { after, hint } = {}) {
@@ -89,25 +91,26 @@ const Field = {
     input.addEventListener("input", () => { target[key] = options[input.selectedIndex][0]; touch(); after?.(); });
     return el("label", { className: "field" }, el("span", {}, label), input);
   },
-  /** Um som: escolher, juntar um ficheiro, ouvir e volume. */
-  sound(label, target, key, { music = false } = {}) {
+  /** Um som, numa das faixas ui, sfx ou music: escolher, juntar um ficheiro, ouvir e volume. */
+  sound(label, target, key, { track = "sfx" } = {}) {
+    const music = track === "music";
     const box = el("div", { className: "sound" });
     const draw = () => {
       const ref = target[key] ??= { id: "", volume: 1 };
-      const all = [...Object.values(Model.BUILTIN), ...Object.values(M().assets)].filter(a => a.kind === "sound");
-      const input = el("select", { "aria-label": label }, el("option", { value: "" }, L("Nenhum", "None")), all.map(a => el("option", { value: a.id }, a.name.replace(/^[sm]_/, ""))), el("option", { value: "+" }, L("Juntar um ficheiro...", "Add a file...")));
+      const all = Object.values(M().assets).filter(a => a.kind === "sound");
+      const input = el("select", { "aria-label": label }, el("option", { value: "" }, L("Nenhum", "None")), all.map(a => el("option", { value: a.id }, a.name)), el("option", { value: "+" }, L("Juntar um ficheiro...", "Add a file...")));
       input.value = ref.id;
       input.addEventListener("input", async () => {
         if (input.value !== "+") { ref.id = input.value; touch(); if (!music) Assets.listen(ref); return draw(); }
         input.value = ref.id;
-        const [file] = await pickFiles("audio/wav,audio/ogg,audio/mpeg,.wav,.ogg,.mp3");
-        if (file) await addFile(file, "sound", id => { ref.id = id; });
+        const [file] = await pickFiles("sound");
+        if (file) await addFile(file, "sound", id => { ref.id = id; }, track);
         draw();
       });
       const volume = el("input", { type: "range", min: 0, max: 2, step: 0.05, value: ref.volume, title: L("Volume", "Volume"), "aria-label": `${label}: ${L("volume", "volume")}` });
       volume.addEventListener("input", () => { ref.volume = volume.valueAsNumber; touch(); });
       volume.addEventListener("change", () => { if (!music) Assets.listen(ref); });
-      box.replaceChildren(el("span", {}, label), input, button("▶", () => Assets.listen(ref), "small", { disabled: !ref.id, "aria-label": `${L("Ouvir", "Play")}: ${label}` }), volume);
+      box.replaceChildren(el("span", {}, label), input, button("▶", () => Assets.listen(ref), "small", { disabled: !ref.id, "aria-label": `${L("Ouvir", "Play")}: ${label}` }), ...(ref.id ? [volume] : []));
     };
     draw();
     return box;
@@ -116,17 +119,11 @@ const Field = {
 const group = (title, ...children) => el("fieldset", {}, el("legend", {}, title), children);
 const pair = (...children) => el("div", { className: "pair" }, children);
 
-function pickFiles(accept, multiple = false) {
-  return new Promise(resolve => {
-    const input = el("input", { type: "file", accept, multiple, hidden: true });
-    input.addEventListener("change", () => { resolve([...input.files]); input.remove(); });
-    input.addEventListener("cancel", () => { resolve([]); input.remove(); });
-    document.body.append(input);
-    input.click();
-  });
-}
-async function addFile(file, kind, done) {
-  try { const id = await Assets.add(M(), file, kind); done(id); touch(); return id; } catch (e) {
+const ACCEPT = { image: [".png", ".webp", ".jpg", ".jpeg"], sound: [".wav", ".ogg", ".mp3"], game: [".json"] };
+/** Pede ficheiros do computador. Vêm só referências, porque ficam onde estão até se criar o projeto. */
+const pickFiles = (kind, multiple = false) => easytp.pick(ACCEPT[kind], multiple);
+async function addFile(file, kind, done, track) {
+  try { const id = await Assets.add(M(), file, kind, track); done(id); touch(); return id; } catch (e) {
     notice(e.message === "big" ? L("Essa imagem é grande demais: o máximo é 4096 por 4096.", "That image is too big: the limit is 4096 by 4096.") : kind === "image" ? L("Não consegui abrir essa imagem. Usa PNG, JPG ou WebP.", "I couldn't open that image. Use PNG, JPG or WebP.") : L("Não consegui abrir esse som. Usa WAV, OGG ou MP3.", "I couldn't open that sound. Use WAV, OGG or MP3."));
   }
 }
@@ -145,7 +142,7 @@ function askFrames(asset) {
 }
 /** Pede imagens e devolve os quadros. */
 async function askImages() {
-  const files = await pickFiles("image/png,image/webp,image/jpeg", true), frames = [];
+  const files = await pickFiles("image", true), frames = [];
   for (const file of files) {
     const id = await addFile(file, "image", () => {});
     if (!id) continue;

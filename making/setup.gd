@@ -39,6 +39,7 @@ func _init() -> void:
 		"application/run/main_scene": "res://src/ui/main.tscn", "application/config/icon": "res://assets/icon.png",
 		"application/config/features": PackedStringArray(["4.3", "GL Compatibility"]),
 		"autoload/Settings": "*res://src/core/settings.gd", "autoload/Sound": "*res://src/core/sound.gd", "autoload/Game": "*res://src/core/game.gd",
+		"audio/buses/default_bus_layout": "res://src/core/audio_buses.tres",
 		"display/window/size/viewport_width": 320, "display/window/size/viewport_height": 180,
 		"display/window/size/window_width_override": 1280, "display/window/size/window_height_override": 720,
 		"display/window/stretch/mode": "canvas_items",
