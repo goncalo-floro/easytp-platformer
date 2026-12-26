@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  EASY: main # o ramo do Easy Templates com que se testa
+  EASY: site-ferramentas # o ramo do Easy Templates com que se testa
 
 jobs:
   jogo:

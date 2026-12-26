@@ -52,12 +52,14 @@ async function findFiles() {
   const missing = await Assets.lost(M());
   if (!missing.length) return true;
   return new Promise(resolve => {
-    const list = el("div", { className: "missing" }), dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Não encontro estes ficheiros", "I can't find these files")), el("p", {}, L("Mudaram de sítio ou de nome. Procura-os outra vez, ou troca-os por outros.", "They were moved or renamed. Find them again, or replace them.")), list, el("div", { className: "bar" }, el("button", { value: "" }, L("Fechar", "Close")))));
+    const list = el("div", { className: "missing" }), dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Não encontro estes ficheiros", "I can't find these files")), el("p", {}, L("Mudaram de sítio ou de nome. Procura-os outra vez, ou troca-os por outros. Podes escolher vários de uma vez.", "They were moved or renamed. Find them again, or replace them. You can choose several at once.")), list, el("div", { className: "bar" }, el("button", { value: "" }, L("Fechar", "Close")))));
     const draw = () => {
       if (!missing.length) return dialog.close("ok");
       list.replaceChildren(...missing.map(asset => el("div", { className: "row" }, el("span", {}, asset.from), button(L("Procurar", "Find"), async () => {
-        const [found] = await pickFiles(asset.kind), near = found ? await easytp.near(found.file, missing.map(a => a.from)) : {};
-        for (const a of [...missing]) { const file = a === asset ? found?.file : near[a.from], old = a.file; if (!file) continue; a.file = file; if (await Assets.load(a)) missing.splice(missing.indexOf(a), 1); else a.file = old; }
+        const found = await easytp.pick([...ACCEPT.image, ...ACCEPT.sound], true);
+        if (!found.length) return;
+        const near = await easytp.near(found[0].file, missing.map(a => a.from)), called = a => found.find(f => f.name === a.from) ?? found.find(f => f.name === a.path.split("/").pop()); // com o nome que tinha, ou com o que ficou no projeto
+        for (const a of [...missing]) { const file = (called(a) ?? (a === asset && found.length === 1 ? found[0] : null))?.file ?? near[a.from], old = a.file; if (!file) continue; a.file = file; if (await Assets.load(a)) missing.splice(missing.indexOf(a), 1); else a.file = old; }
         save(); App.refresh(); draw();
       }))));
     };

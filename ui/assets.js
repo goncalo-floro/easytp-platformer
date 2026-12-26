@@ -6,12 +6,16 @@ globalThis.Assets = (() => {
   let current = null; // o jogo aberto
   const use = model => { current = model; };
   const get = id => id === "player" && current ? hero(current.hero) : Model.asset(current, id);
-  const source = asset => asset.src ?? `${easytp.url(asset.file)}?${versions.get(asset.file) ?? 0}`;
+  function source(asset) {
+    if (asset.src) return asset.src;
+    const url = easytp.url(asset.file);
+    return url.startsWith("blob:") ? url : `${url}?${versions.get(asset.file) ?? 0}`; // um blob já muda de endereço sozinho
+  }
 
   /** Um <img> para desenhar já, mesmo que ainda esteja a carregar. */
   function image(id) {
     const asset = typeof id === "string" ? get(id) : id;
-    if (!asset) return null;
+    if (!asset || (!asset.src && !asset.file)) return null;
     const src = source(asset);
     if (!images.has(src)) { const img = new Image(); img.crossOrigin = "anonymous"; img.src = src; images.set(src, img); }
     return images.get(src);
@@ -38,6 +42,7 @@ globalThis.Assets = (() => {
   }
   /** Volta a ler o ficheiro, que pode ter mudado ou desaparecido. Diz se o conseguiu abrir. */
   async function load(asset) {
+    if (!asset.file) return false;
     versions.set(asset.file, (versions.get(asset.file) ?? 0) + 1);
     try {
       if (asset.kind === "image") { const img = await bitmap(asset); asset.w = img.naturalWidth; asset.h = img.naturalHeight; } else await audio(asset);
@@ -46,6 +51,7 @@ globalThis.Assets = (() => {
   }
   /** Os ficheiros usados que já não estão onde estavam. */
   async function lost(model) {
+    await easytp.refresh();
     const all = Object.values(used(model)), found = await Promise.all(all.map(load));
     return all.filter((_, i) => !found[i]);
   }

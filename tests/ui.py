@@ -2,6 +2,7 @@
 
 Com GODOT=caminho, joga também o projeto que a interface criou.
 """
+import http.server
 import io
 import json
 import math
@@ -12,7 +13,10 @@ import tempfile
 import threading
 import time
 import wave
+import zipfile
 
+from easy_templates import tools
+from easy_templates.paths import WEB
 from easy_templates.server import make_server
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
@@ -268,9 +272,118 @@ def main(playwright, name):
         server.shutdown()
 
 
+def site(playwright, name):
+    """O mesmo no site: a ferramenta vem do jsDelivr, os ficheiros são arrastados e o projeto sai num .zip."""
+    with tempfile.TemporaryDirectory() as home:
+        class Files(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *args):
+                super().__init__(*args, directory=WEB)
+
+            def log_message(self, *args):
+                pass
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Files)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if name == "chromium" else []
+        browser = getattr(playwright, name).launch(args=args)
+        context = browser.new_context(viewport={"width": 1366, "height": 820}, locale="pt-PT")
+        context.add_init_script("delete window.showDirectoryPicker; delete window.showOpenFilePicker;")
+        allow, commit = {"Access-Control-Allow-Origin": "*"}, "a" * 40
+        files = dict(tools._walk(run.ROOT))
+        tree = [{"path": p, "type": "blob", "mode": "100644", "size": os.path.getsize(f)} for p, f in files.items()]
+        types = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".gz": "application/gzip"}
+        context.route("https://raw.githubusercontent.com/**", lambda r: r.fulfill(json={}, headers=allow))
+        context.route("https://api.github.com/**", lambda r: r.fulfill(json={"sha": commit} if "commits" in r.request.url else {"tree": tree, "truncated": False}, headers=allow))
+
+        def cdn(route):
+            path = route.request.url.split("?")[0].split(commit + "/")[1]
+            if path not in files:
+                return route.fulfill(status=404, headers=allow)
+            with open(files[path], "rb") as file:
+                route.fulfill(body=file.read(), headers={**allow, "Content-Type": types.get(os.path.splitext(path)[1], "text/plain")})
+        context.route("https://cdn.jsdelivr.net/**", cdn)
+        page = context.new_page()
+        page.set_default_timeout(20000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(f"{e} {e.stack}"))
+        page.on("console", lambda m: errors.append(m.text) if "SCRIPT ERROR" in m.text or "Failed loading" in m.text or "Security Policy" in m.text else None)
+        page.goto(f"http://127.0.0.1:{server.server_port}/index.html#ferramentas")
+        page.on("dialog", lambda d: d.accept())
+        page.get_by_label("Instalar do GitHub").fill("goncalo-floro/easytp-platformer")
+        page.get_by_role("button", name="Instalar").click()
+        page.get_by_role("button", name="Abrir", exact=True).click()
+        ui = page.frame_locator("iframe.tool")
+        picker = page.locator("#picker")
+
+        def drop(*paths):
+            expect(picker.locator(".drop")).to_be_visible()
+            data = []
+            for path in paths:
+                with open(path, "rb") as file:
+                    data.append([os.path.basename(path), list(file.read())])
+            page.evaluate("""files => { const data = new DataTransfer(); for (const [name, bytes] of files) data.items.add(new File([new Uint8Array(bytes)], name));
+              document.querySelector("#picker .drop").dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true })); }""", data)
+        ui.get_by_role("button", name="Andar").first.click()
+        ui.get_by_role("button", name="Trocar todas", exact=True).first.click()
+        drop(picture(os.path.join(home, "corrida.png"), 40, 40, 3))
+        ui.get_by_role("button", name="Usar").click()
+        expect(ui.locator("main:not([hidden]) .frames button")).to_have_count(3)
+        ui.get_by_role("tab", name="Sons").click()
+        ui.get_by_label("Saltar", exact=True).select_option("+")
+        drop(beep(os.path.join(home, "boing.wav")))
+        expect(ui.get_by_label("Saltar", exact=True)).to_have_value("boing")
+        if name != "webkit" or os.environ.get("CI"):
+            ui.get_by_role("button", name="Experimentar").click()
+            expect(ui.locator("#game-log")).to_contain_text("Setas", timeout=120000)
+            page.wait_for_timeout(3000)
+            colors = Image.open(io.BytesIO(ui.locator("#game-box iframe").screenshot())).convert("RGB").getcolors(1 << 24)
+            assert len(colors) > 12, "o jogo está em branco"
+            if SHOTS:
+                page.screenshot(path=os.path.join(SHOTS, "site.png"))
+            ui.get_by_role("button", name="Voltar a editar").click()
+        page.wait_for_timeout(1800)
+        page.reload()
+        page.get_by_role("button", name="Abrir", exact=True).click()
+        ui.get_by_role("tab", name="Sons").click()
+        expect(ui.get_by_label("Saltar", exact=True)).to_have_value("boing")
+        expect(ui.locator("dialog")).to_have_count(0)
+        ui.get_by_role("button", name="Criar projeto").click()
+        page.get_by_label("Nome do projeto").fill("Do site")
+        with page.expect_download(timeout=60000) as download:
+            page.get_by_role("button", name="Descarregar .zip").click()
+        path = os.path.join(home, "site.zip")
+        download.value.save_as(path)
+        with zipfile.ZipFile(path) as file:
+            assert file.testzip() is None
+            for item in ("assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
+                with open(os.path.join(home, os.path.basename(item)), "rb") as original:
+                    assert file.read(f"Do site/{item}") == original.read(), item
+            file.extractall(os.path.join(home, "out"))
+        # Abrir esse projeto: o browser não deixa ver os vizinhos, por isso pede-se os ficheiros
+        page.get_by_role("button", name="Voltar às ferramentas").click()
+        page.get_by_role("button", name="Abrir", exact=True).click()
+        ui.get_by_role("button", name="Abrir ou recomeçar").click()
+        ui.get_by_role("button", name="Abrir um platformer.json").click()
+        project = os.path.join(home, "out", "Do site")
+        drop(os.path.join(project, "platformer.json"))
+        expect(ui.locator("dialog .row")).to_have_count(2)
+        ui.locator("dialog").get_by_role("button", name="Procurar").first.click()
+        drop(os.path.join(project, "assets", "sprites", "corrida.png"), os.path.join(project, "assets", "audio", "sfx", "boing.wav"))
+        expect(ui.locator("dialog")).to_have_count(0)
+        assert not errors, errors
+        if os.environ.get("GODOT"):
+            os.environ["SIMPLE"] = "1"
+            out = run.play(project, "")
+            assert "\nOK" in out and "SCRIPT ERROR" not in out, out[-3000:]
+        print(f"OK site em {name}", flush=True)
+        browser.close()
+        server.shutdown()
+
+
 if __name__ == "__main__":
     started = time.time()
     with sync_playwright() as p:
         for browser_name in sys.argv[1:] or ["chromium", "firefox", "webkit"]:
-            main(p, browser_name)
+            if not os.environ.get("SITE"):
+                main(p, browser_name)
+            site(p, browser_name)
     print(f"{time.time() - started:.0f} s")

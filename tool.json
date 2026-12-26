@@ -5,7 +5,7 @@
     "pt": "Platformer",
     "en": "Platformer"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": {
     "pt": "Faz o teu jogo de plataformas em Godot: personagens, golpes, inimigos, armadilhas, níveis, ecrãs e sons.",
     "en": "Make your own platform game in Godot: characters, attacks, enemies, traps, levels, screens and sounds."
