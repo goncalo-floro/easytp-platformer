@@ -8,6 +8,7 @@ import json
 import math
 import os
 import pathlib
+import shutil
 import struct
 import subprocess
 import sys
@@ -54,6 +55,15 @@ def beep(path):
     return path
 
 
+def export(ui, title, platforms):
+    """A janela de exportar: o que se leva e para que plataformas."""
+    dialog = ui.locator("dialog[open]").last
+    dialog.locator(".target", has_text=title).get_by_role("radio").check()
+    for label in dialog.locator(".platforms label").all():
+        label.locator("input").set_checked(label.inner_text().strip() in platforms)
+    dialog.get_by_role("button", name="Exportar").click()
+
+
 def play_web(browser, folder, name):
     """Abre a página exportada como quem lhe dá dois cliques, e joga."""
     if name == "webkit" and not os.environ.get("CI"):
@@ -69,7 +79,7 @@ def play_web(browser, folder, name):
     page.wait_for_timeout(2500)
     look = lambda: Image.open(io.BytesIO(page.screenshot(path=os.path.join(SHOTS, f"{name}-web.png") if SHOTS else None))).convert("RGB")  # noqa: E731
     menu = look()
-    assert page.title() == os.path.basename(folder) and len(menu.getcolors(1 << 24)) > 12, "a página está em branco"
+    assert page.title() == os.path.basename(os.path.dirname(folder)) and len(menu.getcolors(1 << 24)) > 12, "a página está em branco"
     page.keyboard.press("Enter")
     page.wait_for_timeout(1500)
     page.keyboard.down("ArrowRight")
@@ -78,6 +88,20 @@ def play_web(browser, folder, name):
     assert look().tobytes() != menu.tobytes(), "o jogo não saiu do menu"
     assert not problems, problems
     page.close()
+    if name == "firefox":  # não sabe fazer de telemóvel
+        return
+    context = browser.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36")
+    page = context.new_page()
+    page.goto(pathlib.Path(folder, "index.html").as_uri())
+    page.wait_for_function("document.getElementById('message').hidden", timeout=120000)
+    page.wait_for_timeout(2000)
+    k = 390 / 180  # o jogo ocupa a altura toda, ao meio
+    tap = lambda x, y: page.touchscreen.tap((844 - 320 * k) / 2 + x * k, y * k)  # noqa: E731
+    tap(90, 114)  # o botão Jogar, que o teste arrastou para a esquerda
+    page.wait_for_timeout(1500)
+    if SHOTS:
+        page.screenshot(path=os.path.join(SHOTS, f"{name}-phone.png"))
+    context.close()
 
 
 def main(playwright, name):
@@ -277,7 +301,7 @@ def main(playwright, name):
         choose("boing.wav")
 
         # Criar
-        ui.locator("dialog").get_by_role("button", name="Godot", exact=False).first.click()
+        export(ui, "Godot", ["Windows", "Linux", "Mac", "Browser e telemóvel", "App Android"])
         page.get_by_label("Nome do projeto").fill("Feito na interface")
         page.get_by_label("Criar em").fill(home)
         page.get_by_role("button", name="Criar projeto").click()
@@ -299,9 +323,9 @@ def main(playwright, name):
         page.wait_for_timeout(2500)
         assert frame.evaluate("Object.values(M().assets).every(a => a.file)") and ui.locator("dialog").count() == 0
         # O mesmo jogo em Pygame e na Web
-        for target, title in (("Pygame", "Em Python"), ("Web", "Na web")):
+        for target, title, platforms in (("Pygame", "Em Python", ["Windows"]), ("Já pronto a jogar", "Pronto", ["Windows", "Browser e telemóvel"])):
             press("Exportar")
-            ui.locator("dialog .target", has=ui.get_by_text(target, exact=True)).click()
+            export(ui, target, platforms)
             page.get_by_label("Nome do projeto").fill(title)
             page.get_by_label("Criar em").fill(home)
             page.get_by_role("button", name="Criar projeto").click()
@@ -309,12 +333,18 @@ def main(playwright, name):
             page.goto("about:blank")
             page.goto(address)
             expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
-        python, web = os.path.join(home, "Em Python"), os.path.join(home, "Na web")
-        assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "README.md", "assets", "data", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
+        python, web = os.path.join(home, "Em Python"), os.path.join(home, "Pronto", "browser")
+        assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "README.md", "assets", "build.py", "criar-exe.bat", "data", "jogar.bat", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
         assert not [f for _, _, files in os.walk(python) for f in files if f.endswith((".tscn", ".gd", ".tres"))]
         for path in ("data/levels/level_3.json", "data/enemies/perseguidor.json", "data/traps/cola.json", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
             assert os.path.isfile(os.path.join(python, *path.split("/"))), path
-        assert sorted(os.listdir(web)) == [".easytp.json", "GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html"], os.listdir(web)
+        assert sorted(os.listdir(web)) == ["GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html", "manifest.json"], os.listdir(web)
+        windows = os.path.join(home, "Pronto", "windows")
+        assert sorted(os.listdir(windows)) == ["LEIA-ME.txt", "Pronto.exe", "Pronto.pck", "game", "override.cfg"] and sorted(os.listdir(os.path.join(windows, "game"))) == ["GODOT.txt", "game.zip"], os.listdir(windows)
+        with open(os.path.join(project, "export_presets.cfg"), encoding="utf-8") as file:
+            assert file.read().count("platform=") == 5
+        if SHOTS:  # para o correr depois num Windows a sério
+            shutil.make_archive(os.path.join(SHOTS, f"{name}-pronto"), "zip", home, "Pronto")
         os.environ["SIMPLE"] = "1"
         out = run.play_pygame(python, os.path.join(SHOTS, "pygame") if SHOTS else "")
         assert "\nOK" in out, out[-3000:]
@@ -385,12 +415,17 @@ def site(playwright, name, folders=False):
         expect(ui.get_by_label("Saltar", exact=True)).to_have_value("boing")
         expect(ui.locator("dialog")).to_have_count(0)
         ui.get_by_role("button", name="Exportar").click()
-        ui.locator("dialog .target").nth(0).click()
+        export(ui, "Já pronto a jogar" if folders else "Godot", ["Windows"])
         picker.get_by_label("Nome do projeto").fill("Do site")
         if folders:
             for text in ("Criado em", "Já existe"):
                 picker.get_by_role("button", name="Escolher pasta e criar").click()
                 expect(picker).to_contain_text(text)
+            made = page.evaluate("""async () => { const root = await navigator.storage.getDirectory(), out = {};
+              const walk = async (folder, path) => { for await (const [name, item] of folder.entries()) item.kind === "file" ? out[path + name] = (await item.getFile()).size : await walk(item, path + name + "/"); };
+              await walk(root, ""); return out; }""")
+            made = {path[path.index("Do site/") + 8:]: size for path, size in made.items() if "Do site/" in path}
+            assert made["windows/Do site.exe"] == os.path.getsize(os.path.join(run.ROOT, "extras", "windows@ready", "windows", "{{nome}}.exe")) and made["windows/game/game.zip"] > 10000, made
             print(f"OK site em {name}, com pastas", flush=True)
             browser.close()
             return server.shutdown()

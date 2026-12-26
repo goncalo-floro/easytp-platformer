@@ -5,15 +5,15 @@
     "pt": "Platformer",
     "en": "Platformer"
   },
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": {
-    "pt": "Faz o teu jogo de plataformas e exporta-o para Godot, Pygame ou Web: personagens, golpes, inimigos, armadilhas, níveis, ecrãs e sons.",
-    "en": "Make your own platform game and export it to Godot, Pygame or the web: characters, attacks, enemies, traps, levels, screens and sounds."
+    "pt": "Faz o teu jogo de plataformas e exporta-o para Godot ou Pygame, ou já pronto a jogar em Windows, no browser e no telemóvel.",
+    "en": "Make your own platform game and export it to Godot or Pygame, or ready to play on Windows, in the browser and on phones."
   },
   "bases": {
     "godot": "Godot 4",
     "pygame": "Python (Pygame)",
-    "web": "Web"
+    "ready": "Pronto a jogar"
   },
   "options": {
     "hero": {
@@ -117,6 +117,19 @@
         "en": "Add the example game"
       },
       "default": true
+    },
+    "windows": {
+      "name": {
+        "pt": "Ficheiros para Windows, em Pygame ou pronto a jogar",
+        "en": "Files for Windows, in Pygame or ready to play"
+      },
+      "default": true
+    },
+    "web": {
+      "name": {
+        "pt": "Página para o browser e o telemóvel (só pela interface)",
+        "en": "Page for browsers and phones (only from the interface)"
+      }
     }
   }
 }

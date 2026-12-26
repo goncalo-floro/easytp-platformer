@@ -44,11 +44,10 @@ Uma imagem de uma animação é `["assets/sprites/player.png", 2, 17]`: o fichei
 
 **Um som.** Põe-no em `assets/audio/` e escreve o caminho em `sounds`, no `data/game.json`.
 
-## Fazer um .exe
+## Fazer um programa
 
 ```bash
-python -m pip install pyinstaller
-python -m PyInstaller --noconsole --add-data "assets:assets" --add-data "data:data" main.py
+python build.py
 ```
 
-Fica em `dist/main/`. Para o dares a alguém, manda a pasta toda. Cada sistema só faz programas para si próprio: o `.exe` tem de se fazer no Windows.
+Fica numa pasta dentro de `dist/`. Para o dares a alguém, manda essa pasta toda. Cada sistema só faz programas para si próprio: o `.exe` tem de se fazer no Windows. Se tiveres um `criar-exe.bat`, basta dares-lhe dois cliques.

@@ -52,7 +52,7 @@ function status() {
   $("undo").disabled = !App.past.length && snapshot() === App.last;
   $("redo").disabled = !App.future.length;
 }
-const notice = text => { $("notice").textContent = text; clearTimeout(notice.timer); notice.timer = setTimeout(() => { $("notice").textContent = ""; }, 5000); };
+const notice = (text, time = 5000) => { $("notice").textContent = text; clearTimeout(notice.timer); notice.timer = setTimeout(() => { $("notice").textContent = ""; }, time); };
 
 // ---------- campos: ligam-se a uma propriedade de um objeto ----------
 const Field = {

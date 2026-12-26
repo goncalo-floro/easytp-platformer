@@ -160,7 +160,7 @@
       await stream.write(data); await stream.close();
     }
   }
-  const NEXT = { godot: say("Abre essa pasta no Godot.", "Open that folder in Godot."), pygame: say("O README.md diz como o correr.", "README.md says how to run it."), web: say("Abre o index.html para jogar.", "Open index.html to play.") };
+  const NEXT = { godot: say("Abre essa pasta no Godot.", "Open that folder in Godot."), pygame: say("O README.md diz como o correr.", "README.md says how to run it."), ready: say("Está pronto a jogar.", "It's ready to play.") };
   function askCreate(request) {
     const name = make("input", { type: "text", maxLength: 120, autocomplete: "off", placeholder: say("O meu jogo", "My game") }), error = make("p", { className: "error" }), done = make("p", { className: "done" });
     const go = async asZip => {

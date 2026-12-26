@@ -1,6 +1,6 @@
 # Platformer
 
-Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates) que cria um jogo de plataformas já a funcionar, em Godot, em Pygame ou numa página Web.
+Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates) que cria um jogo de plataformas já a funcionar, em Godot, em Pygame ou já pronto a jogar.
 
 ### [▶ Abrir o Platformer](https://goncalo-floro.github.io/easytp-platformer/)
 
@@ -21,13 +21,15 @@ Também dá na app, em **Ferramentas**, ou [no browser](https://goncalo-floro.gi
 
 ## Exportar
 
-| Para | O que levas |
-|---|---|
-| **Godot** | Um projeto com cenas e código, que se abre no [Godot](https://godotengine.org/download) 4.3 ou mais recente |
-| **Pygame** | O jogo todo em Python, com níveis e personagens em ficheiros simples de mudar. Precisa do Python 3.9 ou mais recente |
-| **Web** | Uma página pronta a jogar. Abre com dois cliques, e podes pô-la no itch.io ou no GitHub Pages |
+Escolhes duas coisas: o que levas e para que plataformas, uma ou várias.
 
-O jogo é o mesmo nos três: saltos, golpes, inimigos e armadilhas funcionam da mesma maneira. Só a letra dos textos muda no Pygame.
+| Levas | Para | |
+|---|---|---|
+| **Já pronto a jogar** | Windows, browser e telemóvel | Um `.exe`, ou uma página para pôr no itch.io ou no GitHub Pages. No telemóvel aparecem botões no ecrã |
+| **Godot** | Windows, Linux, Mac, browser e Android | Um projeto para o [Godot](https://godotengine.org/download) 4.3 ou mais recente, com as plataformas já preparadas em **Projeto > Exportar** |
+| **Pygame** | Windows, Linux e Mac | O jogo todo em Python 3.9 ou mais recente, com o que é preciso para fazer um programa |
+
+O jogo é o mesmo em todos: saltos, golpes, inimigos e armadilhas funcionam da mesma maneira. Só a letra dos textos muda no Pygame.
 
 ## O que dá para fazer
 
@@ -52,11 +54,11 @@ O teu trabalho fica guardado sozinho. Os projetos em Godot e em Pygame levam um 
 
 | Pasta | |
 |---|---|
-| `bases/godot/`, `bases/pygame/`, `bases/web/` | O código do jogo, um por cada forma de exportar |
+| `bases/godot/`, `bases/pygame/` | O código do jogo |
 | `common/assets/` | Imagens de todos os jogos |
-| `extras/` | O que depende das opções: boneco, língua e jogo de exemplo. Com `@pygame` ou `@web`, é só dessa base |
-| `ui/` | A interface. `model.js` tem os dados. `godot.js` transforma-os em cenas do Godot, e `pygame.js` nos ficheiros que o Pygame lê |
-| `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** e em **Exportar > Web** |
+| `extras/` | O que depende das opções: boneco, língua e jogo de exemplo. Com `@pygame` ou `@ready`, é só dessa forma de exportar |
+| `ui/` | A interface. `model.js` tem os dados. `godot.js` transforma-os em cenas do Godot, `pygame.js` nos ficheiros que o Pygame lê, e `targets.js` tem as plataformas |
+| `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** e na página que se exporta. O motor para Windows está em `extras/windows@ready/`, e faz-se no GitHub, em **Actions > Motor de Windows** |
 | `site/` | O que o site próprio precisa a mais: escolher ficheiros, guardar e criar o projeto |
 | `making/` | O que gera as imagens, o exemplo, as definições e o motor |
 | `tests/` | Um jogador automático, e o teste da interface |
@@ -70,7 +72,7 @@ python tests/run.py         # precisa do pygame-ce
 python tests/ui.py          # precisa do Playwright e do Pillow
 ```
 
-**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.4.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
+**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.5.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
 
 O `engine.py` precisa dos *export templates* web do Godot 4.4.1.
 

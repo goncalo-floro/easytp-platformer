@@ -1,0 +1,52 @@
+name: Motor de Windows
+
+# Compila o Godot só com o que o jogo usa, para o .exe ser pequeno. Só corre quando se pede, e deixa o resultado no ramo "motor".
+on:
+  workflow_dispatch:
+  push:
+    branches: [fazer-motor]
+
+permissions:
+  contents: write
+
+env:
+  GODOT: 4.4.1-stable
+
+jobs:
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq mingw-w64 && python3 -m pip install -q --break-system-packages scons
+      - run: |
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+          git clone -q --depth 1 -b "$GODOT" https://github.com/godotengine/godot.git ../godot
+          mkdir ../angle && cd ../angle
+          curl -sSfL -O https://github.com/godotengine/godot-angle-static/releases/download/chromium%2F6601.2/godot-angle-static-x86_64-gcc-release.zip && unzip -q ./*.zip && ls -R . | head -20
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/scons
+          key: scons-${{ env.GODOT }}-${{ github.run_id }}
+          restore-keys: scons-${{ env.GODOT }}-
+      - name: Compilar # o astcenc é do ANGLE, que desenha com o Direct3D em computadores sem OpenGL
+        run: |
+          cd ../godot
+          modules=""
+          for m in gdscript freetype text_server_fb webp svg ogg vorbis minimp3 regex astcenc; do modules="$modules module_${m}_enabled=yes"; done
+          scons cache_path="$HOME/scons" platform=windows arch=x86_64 use_mingw=yes target=template_release optimize=size lto=none debug_symbols=no ccflags="-ffunction-sections -fdata-sections" linkflags="-Wl,--gc-sections" \
+            disable_3d=yes vulkan=no d3d12=no opengl3=yes angle_libs="$(realpath ../angle)" modules_enabled_by_default=no $modules -j"$(nproc)"
+          ls -la bin
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/scons
+          key: scons-${{ env.GODOT }}-${{ github.run_id }}
+      - name: Guardar no ramo motor
+        run: |
+          mkdir ../out && cp ../godot/bin/godot.windows.template_release.x86_64.exe ../out/windows.exe
+          cp ../godot/COPYRIGHT.txt ../out/
+          cd ../out && git init -q -b motor && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Motor $GODOT"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" motor
