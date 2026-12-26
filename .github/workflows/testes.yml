@@ -3,6 +3,8 @@ name: Testes
 on:
   push:
     paths-ignore: ["README.md", "demo/**"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +14,17 @@ env:
   EASY: main # o ramo do Easy Templates com que se testa
 
 jobs:
+  versao:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: A release tem o número do tool.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(jq -r .version tool.json)"
+
   jogo:
     name: Godot ${{ matrix.godot }}
     runs-on: ubuntu-latest

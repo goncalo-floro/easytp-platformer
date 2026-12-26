@@ -60,6 +60,8 @@ python tests/run.py
 python tests/ui.py          # precisa do Playwright e do Pillow
 ```
 
+**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.3.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
+
 O `engine.py` precisa dos *export templates* web do Godot 4.4.1.
 
 </details>
