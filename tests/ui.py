@@ -340,7 +340,7 @@ def main(playwright, name):
             assert os.path.isfile(os.path.join(python, *path.split("/"))), path
         assert sorted(os.listdir(web)) == ["GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html", "manifest.json"], os.listdir(web)
         windows = os.path.join(home, "Pronto", "windows")
-        assert sorted(os.listdir(windows)) == ["LEIA-ME.txt", "Pronto.exe", "Pronto.pck", "game"] and sorted(os.listdir(os.path.join(windows, "game"))) == ["GODOT.txt", "game.zip", "name.txt"], os.listdir(windows)
+        assert sorted(os.listdir(windows)) == ["LEIA-ME.txt", "Pronto.exe", "Pronto.pck", "game", "override.cfg"] and sorted(os.listdir(os.path.join(windows, "game"))) == ["GODOT.txt", "game.zip"], os.listdir(windows)
         with open(os.path.join(project, "export_presets.cfg"), encoding="utf-8") as file:
             assert file.read().count("platform=") == 5
         if SHOTS:  # para o correr depois num Windows a sério

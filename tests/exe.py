@@ -25,6 +25,8 @@ def stays_open(path, cwd, *args, shot=None):
             os.makedirs(SHOTS, exist_ok=True)
             picture = ImageGrab.grab()
             picture.save(os.path.join(SHOTS, shot))
+            import base64, io  # TEMP
+            b = io.BytesIO(); picture.convert("RGB").resize((640, 480)).save(b, "JPEG", quality=60); print("FOTO", base64.b64encode(b.getvalue()).decode())  # TEMP
             assert len(picture.convert("RGB").getcolors(1 << 24)) > 12, "o jogo está em branco"
     finally:
         program.kill()
@@ -54,5 +56,5 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
         with open(log, encoding="utf-8", errors="replace") as file:
             text = file.read()
         print(text)
-        assert "SCRIPT ERROR" not in text and "Failed loading" not in text, text
+        assert "SCRIPT ERROR" not in text and "Failed loading" not in text and "is_null" not in text, text
         print("OK Pronto a jogar", flush=True)

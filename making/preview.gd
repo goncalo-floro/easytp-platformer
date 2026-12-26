@@ -10,14 +10,7 @@ func _init() -> void:
 			break
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--name="):
-			_rename(argument.trim_prefix("--name="))
-	if FileAccess.file_exists(folder.path_join("name.txt")):
-		_rename(FileAccess.get_file_as_string(folder.path_join("name.txt")).strip_edges())
-
-
-func _rename(called: String) -> void:
-	ProjectSettings.set_setting("application/config/name", called)
-	DirAccess.make_dir_recursive_absolute(OS.get_user_data_dir()) # a pasta das definições tem o nome do jogo
+			ProjectSettings.set_setting("application/config/name", argument.trim_prefix("--name="))
 
 
 func _ready() -> void:
