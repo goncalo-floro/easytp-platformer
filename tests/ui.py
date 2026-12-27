@@ -32,10 +32,91 @@ SHOTS = os.environ.get("SHOTS")
 FOLDER = """delete window.showOpenFilePicker; window.showDirectoryPicker = () => navigator.storage.getDirectory();"""
 
 
-def launch(playwright, name):  # com WebGL, mesmo sem placa gráfica
+# Os outros testes são de quem já viu o tutorial em todas as abas.
+SEEN = """(() => { let real = null; try { real = localStorage; } catch { /* dentro do Easy Templates não há */ }
+  Object.defineProperty(window, "localStorage", { value: { getItem: key => key === "platformer-tutorial" ? '["player","enemies","projectiles","world","levels","screens","sounds"]' : real?.getItem(key) ?? null, setItem: (key, value) => real?.setItem(key, value), removeItem: key => real?.removeItem(key) } }); })()"""
+
+
+def launch(playwright, name, tutorial=False):  # com WebGL, mesmo sem placa gráfica
     options = {"chromium": {"args": ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]},
                "firefox": {"headless": not os.environ.get("CI"), "firefox_user_prefs": {"webgl.force-enabled": True, "webgl.disabled": False, "webgl.disable-fail-if-major-performance-caveat": True}}}
-    return getattr(playwright, name).launch(**options.get(name, {}))
+    browser = getattr(playwright, name).launch(**options.get(name, {}))
+    if not tutorial:
+        for kind in ("new_page", "new_context"):
+            def make(*args, real=getattr(browser, kind), **kwargs):
+                made = real(*args, **kwargs)
+                made.add_init_script(SEEN)
+                return made
+            setattr(browser, kind, make)
+    return browser
+
+
+def tutorial(playwright, name, address, find=lambda page: page):
+    """Aparece uma vez em cada aba, passa à frente com um clique, e salta tudo se se mantiver o botão."""
+    browser = launch(playwright, name, tutorial=True)
+    page = browser.new_page(viewport={"width": 1366, "height": 820}, locale="pt-PT")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(address)
+    ui = find(page)
+    box, title, hold = ui.locator("dialog.tutorial"), ui.locator("dialog.tutorial h2"), ui.locator("dialog.tutorial .hold")
+
+    def press(seconds):
+        place = hold.bounding_box()
+        page.mouse.move(place["x"] + place["width"] / 2, place["y"] + place["height"] / 2)
+        page.mouse.down()
+        page.wait_for_timeout(seconds * 1000)
+        page.mouse.up()
+    expect(title).to_have_text("Olá! Vamos fazer um jogo", timeout=20000)
+    steps = 0
+    while box.count() and steps < 20:  # todos os passos, um a um, com o balão sempre dentro do ecrã e sem tapar o que mostra
+        steps += 1
+        page.wait_for_timeout(600)
+        assert ui.locator("dialog.tutorial").evaluate("""d => { const c = d.querySelector(".card").getBoundingClientRect(), h = d.querySelector(".hold").getBoundingClientRect(), o = d.querySelector(".hole").getBoundingClientRect();
+          return c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= h.top && o.width > 20 && o.height > 20 && (!d.querySelector(".card").dataset.side || c.right <= o.left || c.left >= o.right || c.bottom <= o.top || c.top >= o.bottom); }"""), title.inner_text()
+        ui.locator("dialog.tutorial .card").click()
+        page.wait_for_timeout(600)
+    assert steps == 9, steps
+    ui.get_by_role("tab", name="Inimigos").click()
+    expect(title).to_have_text("Os inimigos do jogo")
+    press(0.8)  # pouco tempo não chega, e também não passa à frente
+    page.wait_for_timeout(500)
+    expect(title).to_have_text("Os inimigos do jogo")
+    press(2.4)
+    expect(box).to_have_count(0)
+    ui.get_by_role("tab", name="Sons").click()
+    page.keyboard.press("ArrowRight") if box.count() else expect(box).to_be_visible()
+    page.wait_for_timeout(1500)
+    page.keyboard.press("Escape")
+    expect(box).to_have_count(0)
+    page.wait_for_timeout(1800)
+    page.goto("about:blank")
+    page.goto(address)
+    expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
+    for tab in ("Personagem", "Inimigos", "Sons"):  # já vistas
+        ui.get_by_role("tab", name=tab).click()
+        page.wait_for_timeout(500)
+        expect(box).to_have_count(0)
+    ui.get_by_role("tab", name="Níveis").click()
+    expect(title).to_have_text("Os teus níveis")
+    page.keyboard.press("Escape")
+    expect(box).to_have_count(0)
+    ui.get_by_role("tab", name="Inimigos").click()
+    ui.get_by_role("button", name="Tutorial").click()
+    expect(title).to_have_text("Os inimigos do jogo")
+    page.keyboard.press("Escape")
+    expect(box).to_have_count(0)
+    ui.get_by_role("tab", name="Níveis").click()  # voltou a ligar em todas
+    expect(title).to_have_text("Os teus níveis")
+    page.set_viewport_size({"width": 390, "height": 780})
+    for _ in range(5):
+        page.wait_for_timeout(600)
+        assert box.evaluate("""d => { const c = d.querySelector(".card").getBoundingClientRect(); return c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight; }"""), title.inner_text()
+        ui.locator("dialog.tutorial .card").click()
+        page.wait_for_timeout(500)
+    expect(box).to_have_count(0)
+    assert not errors, errors
+    browser.close()
 
 
 def picture(path, width, height, frames=1):
@@ -110,6 +191,7 @@ def main(playwright, name):
         server = make_server(0, os.path.join(home, "mine"), os.path.join(home, "tools"))
         server.tools.install({"kind": "folder", "path": run.installed(os.path.join(home, "fonte"))})
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        tutorial(playwright, name, f"http://127.0.0.1:{server.server_port}/#ferramenta-platformer", lambda page: page.frame_locator("iframe.tool"))
         browser = launch(playwright, name)
         page = browser.new_page(viewport={"width": 1366, "height": 820}, locale="pt-PT")
         page.set_default_timeout(15000)
@@ -334,7 +416,7 @@ def main(playwright, name):
             page.goto(address)
             expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
         python, web = os.path.join(home, "Em Python"), os.path.join(home, "Pronto", "browser")
-        assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "README.md", "assets", "build.py", "data", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
+        assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md", "assets", "build.py", "check.py", "data", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
         assert not [f for _, _, files in os.walk(python) for f in files if f.endswith((".tscn", ".gd", ".tres"))]
         for path in ("data/levels/level_3.json", "data/enemies/perseguidor.json", "data/traps/cola.json", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
             assert os.path.isfile(os.path.join(python, *path.split("/"))), path
@@ -410,6 +492,7 @@ def site(playwright, name, folders=False):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = launch(playwright, name)
         if not folders:
+            tutorial(playwright, name, os.environ.get("LIVE") or f"http://127.0.0.1:{server.server_port}/")
             languages(browser, os.environ.get("LIVE") or f"http://127.0.0.1:{server.server_port}/")
         context = browser.new_context(viewport={"width": 1366, "height": 820}, locale="pt-PT", accept_downloads=True)
         context.add_init_script(FOLDER if folders else "delete window.showDirectoryPicker; delete window.showOpenFilePicker;")

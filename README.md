@@ -33,6 +33,17 @@ O jogo é o mesmo em todos: saltos, golpes, inimigos e armadilhas funcionam da m
 
 O `.exe` já feito e os ficheiros `.bat` do Pygame só vêm no [site](https://goncalo-floro.github.io/easytp-platformer/). A versão que se instala no Easy Templates não os traz, porque a lista de ferramentas não aceita programas.
 
+## Fazer um jogo com uma IA, ou só com texto
+
+Em vez de escrever o jogo todo, descreves o que é diferente num ficheiro pequeno, e a ferramenta faz o resto:
+
+```bash
+npx -y github:goncalo-floro/easytp-platformer help                              # o guia da descrição
+npx -y github:goncalo-floro/easytp-platformer new recipe.json --base godot      # ou pygame, ou ready
+```
+
+O formato está em [RECIPE.md](RECIPE.md). Precisa do Node 20 ou mais recente. Cada projeto traz também um `AGENTS.md`, que diz a uma IA onde está cada coisa, e um teste rápido que corre todos os níveis sozinho.
+
 ## O que dá para fazer
 
 | Aba | |
@@ -61,6 +72,7 @@ O teu trabalho fica guardado sozinho. Os projetos em Godot e em Pygame levam um 
 | `extras/` | O que depende das opções: boneco, língua e jogo de exemplo. Com `@pygame` ou `@ready`, é só dessa forma de exportar |
 | `ui/` | A interface. `model.js` tem os dados. `godot.js` transforma-os em cenas do Godot, `pygame.js` nos ficheiros que o Pygame lê, e `targets.js` tem as plataformas |
 | `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** e na página que se exporta. O motor para Windows está em `extras/windows@ready/`, e faz-se no GitHub, em **Actions > Motor de Windows**. O `.gitattributes` tira-o da versão que se instala |
+| `game.mjs`, `cli/` | Fazem um jogo a partir de um `recipe.json`, com o mesmo código da interface |
 | `site/` | O que o site próprio precisa a mais: escolher ficheiros, guardar e criar o projeto |
 | `making/` | O que gera as imagens, o exemplo, as definições e o motor |
 | `tests/` | Um jogador automático, e o teste da interface |
@@ -72,10 +84,11 @@ node making/build.mjs       # depois de mexer em ui/model.js, ui/godot.js ou ui/
 node making/site.mjs pronto # monta o site numa pasta
 python making/engine.py     # depois de mexer em bases/godot
 python tests/run.py         # precisa do pygame-ce
+python tests/recipe.py      # jogos feitos a partir de uma descrição
 python tests/ui.py          # precisa do Playwright e do Pillow
 ```
 
-**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.6.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
+**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.7.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
 
 O `engine.py` precisa dos *export templates* web do Godot 4.4.1.
 

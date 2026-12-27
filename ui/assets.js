@@ -22,6 +22,12 @@ globalThis.Assets = (() => {
   }
   const ready = img => Boolean(img?.complete && img.naturalWidth);
   async function bitmap(asset) { const img = image(asset); await img.decode(); return img; }
+  /** Todos os pontos da imagem, com 4 bytes cada um. */
+  async function pixels(asset) {
+    const canvas = Object.assign(document.createElement("canvas"), { width: asset.w, height: asset.h }), g = canvas.getContext("2d");
+    g.drawImage(await bitmap(asset), 0, 0);
+    return new Uint8Array(g.getImageData(0, 0, asset.w, asset.h).data.buffer);
+  }
   async function bytes(asset) { const r = await fetch(source(asset)); if (!r.ok) throw new Error(asset.name); return new Uint8Array(await r.arrayBuffer()); }
   function audio(asset) {
     const src = source(asset);
@@ -89,5 +95,5 @@ globalThis.Assets = (() => {
   }
   const frameAt = (anim, clock) => { const f = anim?.frames; return f?.length ? f[Math.floor(clock * anim.fps) % f.length] : null; };
   const size = frame => { const a = frame && get(frame.image); return a ? [Math.floor(a.w / frame.n), a.h] : [16, 16]; };
-  return { use, get, hero, image, ready, bitmap, bytes, audio, add, load, lost, used, listen, draw, frameAt, size };
+  return { use, get, hero, image, ready, bitmap, pixels, bytes, audio, add, load, lost, used, listen, draw, frameAt, size };
 })();

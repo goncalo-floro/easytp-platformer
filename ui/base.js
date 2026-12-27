@@ -38,7 +38,9 @@ function restore(text) { App.model = { ...JSON.parse(text), assets: M().assets }
 function undo() { settle(); if (App.past.length) { App.future.push(App.last); restore(App.past.pop()); } }
 function redo() { settle(); if (App.future.length) { App.past.push(App.last); restore(App.future.pop()); } }
 let saving = 0;
-function save() { clearTimeout(saving); saving = setTimeout(() => easytp.save(JSON.stringify({ ...M(), assets: Assets.used(M()) })), 1200); }
+/** O que se guarda: o jogo, só com os ficheiros que usa, e as abas em que já se viu o tutorial. */
+const draftOf = () => JSON.stringify({ ...M(), assets: Assets.used(M()), seen: Tutorial.seen });
+function save() { clearTimeout(saving); saving = setTimeout(() => easytp.save(draftOf()), 1200); }
 
 const PROBLEMS = {
   one_player: v => L("Nível {n}: tem de haver um começo, e só um.", "Level {n}: there must be exactly one start.", v), one_goal: v => L("Nível {n}: falta uma saída.", "Level {n}: there is no exit.", v),

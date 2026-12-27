@@ -211,7 +211,7 @@ globalThis.SITE = true; // só o site traz os programas de Windows: a versão qu
     select.addEventListener("change", async () => {
       try { select.value ? localStorage.setItem("lang", select.value) : localStorage.removeItem("lang"); } catch { /* só não fica lembrada */ }
       settle();
-      if (App.past.length) await write("draft", JSON.stringify({ ...M(), assets: Assets.used(M()) })).catch(() => {}); // o que se mudou há menos de um segundo
+      if (App.past.length) await write("draft", draftOf()).catch(() => {}); // o que se mudou há menos de um segundo
       location.reload();
     });
     document.querySelector("header .actions").prepend(select);

@@ -42,7 +42,10 @@ def play(project, shots=""):
 
 
 def installed(folder):
-    """O que o Easy Templates instala: o .zip que o GitHub faz, sem o que o .gitattributes tira. Devolve a pasta."""
+    """O que o Easy Templates instala: o .zip que o GitHub faz, sem o que o .gitattributes tira. Devolve a pasta.
+
+    Os ficheiros novos só contam depois de git add.
+    """
     git = lambda *args: subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True).stdout  # noqa: E731
     with zipfile.ZipFile(io.BytesIO(git("archive", "--worktree-attributes", "--format=zip", git("stash", "create").decode().strip() or "HEAD"))) as file:
         programs = [n for n in file.namelist() if n.lower().endswith((".exe", ".dll", ".so", ".dylib", ".msi", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".jar", ".apk"))]

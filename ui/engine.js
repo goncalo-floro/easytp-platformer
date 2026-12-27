@@ -30,9 +30,7 @@ globalThis.Engine2D = (() => {
 
   // ---------- imagens e sons da pessoa, como recursos que o Godot lê sem os importar ----------
   async function texture(asset) {
-    const bitmap = await Assets.bitmap(asset), canvas = Object.assign(document.createElement("canvas"), { width: asset.w, height: asset.h }), g = canvas.getContext("2d");
-    g.drawImage(bitmap, 0, 0);
-    const data = base64(new Uint8Array(g.getImageData(0, 0, asset.w, asset.h).data.buffer));
+    const data = base64(await Assets.pixels(asset));
     return `[gd_resource type="ImageTexture" load_steps=2 format=4]\n\n[sub_resource type="Image" id="1"]\ndata = {\n"data": PackedByteArray("${data}"),\n"format": "RGBA8",\n"height": ${asset.h},\n"mipmaps": false,\n"width": ${asset.w}\n}\n\n[resource]\nimage = SubResource("1")\n`;
   }
   async function audio(asset) {
@@ -92,8 +90,7 @@ globalThis.Engine2D = (() => {
   }
   // ---------- exportar para a web ----------
   /** game.data.js: o motor e o jogo, tudo dentro de um ficheiro, para a página abrir mesmo sem um servidor. */
-  async function web(model) {
-    const read = async name => { const r = await fetch(`engine/${name}`); if (!r.ok) throw new Error(r.status); return r; };
+  async function web(model, read = async name => { const r = await fetch(`engine/${name}`); if (!r.ok) throw new Error(r.status); return r; }) {
     const squeeze = async data => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
     const bytes = async name => (await read(name)).arrayBuffer();
     const files = { "godot.wasm": new Uint8Array(await bytes("godot.wasm.gz")), "godot.pck": await squeeze(await bytes("godot.pck")), "game.zip": await squeeze(await pack(model)) };

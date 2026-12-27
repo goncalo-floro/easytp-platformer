@@ -38,16 +38,19 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: python -m pip install -q pygame-ce https://github.com/goncalo-floro/easy_templates/archive/refs/heads/${{ env.EASY }}.zip
+      - run: python -m pip install -q pygame-ce pillow https://github.com/goncalo-floro/easy_templates/archive/refs/heads/${{ env.EASY }}.zip
       - run: |
           curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/Godot_v${{ matrix.godot }}-stable_linux.x86_64.zip"
           unzip -q godot.zip -d "$RUNNER_TEMP"
           echo "GODOT=$RUNNER_TEMP/Godot_v${{ matrix.godot }}-stable_linux.x86_64" >> "$GITHUB_ENV"
       - run: python tests/run.py
+      - run: python tests/recipe.py
       - name: O jogo de exemplo é o da interface
         run: node making/build.mjs && git diff --exit-code extras
       - name: Os textos estão em todas as línguas
         run: node making/lang.mjs
+      - name: A versão é a mesma nos dois sítios
+        run: test "$(jq -r .version tool.json)" = "$(jq -r .version package.json)"
 
   pygame:
     name: Pygame em Windows
@@ -62,6 +65,9 @@ jobs:
       - run: python tests/run.py
         env:
           BASE: pygame
+          PYTHONUTF8: 1
+      - run: python tests/recipe.py
+        env:
           PYTHONUTF8: 1
       - name: O .exe do Pygame e o que já vai pronto abrem
         shell: bash

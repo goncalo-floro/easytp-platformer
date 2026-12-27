@@ -119,7 +119,7 @@ async function create() {
   }
   // Assim qualquer uma destas pastas se pode voltar a abrir aqui. Na versão pronta a jogar não vai, porque é para dar a outras pessoas.
   if (base !== "ready") files["platformer.json"] = JSON.stringify(model, (key, value) => key === "file" ? undefined : value);
-  clearTimeout(saving); easytp.save(JSON.stringify(model)); // a interface fecha-se a seguir
+  clearTimeout(saving); easytp.save(draftOf()); // a interface fecha-se a seguir
   await easytp.create({ base, options, files });
 }
 
@@ -133,6 +133,7 @@ function go(tab) {
   App.tab = tab;
   for (const t of document.querySelectorAll("[role=tab]")) { const on = t.id === `tab-${tab}`; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; $(t.id.slice(4)).hidden = !on; }
   App.refresh();
+  if (document.body.classList.contains("ready")) Tutorial.visit();
 }
 
 easytp.ready.then(({ lang: wanted, draft }) => {
@@ -140,13 +141,14 @@ easytp.ready.then(({ lang: wanted, draft }) => {
   const ids = Object.keys(TABS());
   $("tabs").replaceChildren(...ids.map(id => button(TABS()[id][0], () => go(id), "", { role: "tab", id: `tab-${id}`, "aria-controls": id, onkeydown: event => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length]; go(next); $(`tab-${next}`).focus(); } } })));
   $("view-tabs").replaceChildren(...ids.map(id => el("main", { id, role: "tabpanel", "aria-labelledby": `tab-${id}`, className: id === "levels" ? "wide" : id === "sounds" ? "plain" : "studio" })));
-  const names = { undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), try: L("Experimentar", "Try it"), create: L("Exportar", "Export"), "game-stop": L("Voltar a editar", "Back to editing"), "game-again": L("Recomeçar", "Restart") };
+  const names = { undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), help: L("Tutorial", "Tutorial"), try: L("Experimentar", "Try it"), create: L("Exportar", "Export"), "game-stop": L("Voltar a editar", "Back to editing"), "game-again": L("Recomeçar", "Restart") };
   for (const [id, text] of Object.entries(names)) $(id).textContent = text;
   let saved = null;
-  try { saved = draft && Model.upgrade(JSON.parse(draft), lang); } catch { /* um rascunho estragado não impede de começar */ }
+  try { saved = draft && Model.upgrade(JSON.parse(draft), lang); Tutorial.load(saved?.seen); if (saved) delete saved.seen; } catch { /* um rascunho estragado não impede de começar */ }
   open(saved || Model.create(lang));
-  if (saved) findFiles();
+  (saved ? findFiles() : Promise.resolve()).then(Tutorial.visit);
 
+  $("help").onclick = Tutorial.again;
   $("undo").onclick = undo; $("redo").onclick = redo; $("create").onclick = create;
   $("try").onclick = () => play(App.tab === "levels" ? [`--level=${App.tabs.levels.state.index + 1}`] : App.tab === "screens" ? [] : ["--level=1"]);
   $("game-stop").onclick = stopPlaying; $("game-again").onclick = $("try").onclick;

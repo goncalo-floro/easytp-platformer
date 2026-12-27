@@ -94,8 +94,8 @@ globalThis.Model = (() => {
   };
 
   /** O jogo de exemplo, com que toda a gente começa. */
-  function create(language = "pt") {
-    const t = SCREEN_TEXTS[language] ?? SCREEN_TEXTS.en, P = (from, to) => strip("player", 17, from, to);
+  function create(language = "pt", own = {}) {
+    const t = { ...(SCREEN_TEXTS[language] ?? SCREEN_TEXTS.en), ...own }, P = (from, to) => strip("player", 17, from, to);
     const first = level(MAPS[0][0], MAPS[0][1], "1", "forest"), second = level(MAPS[1][0], MAPS[1][1], "2", "forest");
     const add = (l, type, ref, x, y, dx = 0, dy = 0) => l.objects.push({ type, ref, x, y, dx, dy, to: -1 });
     add(first, "prop", "bird", 9, 4, 14, 0); add(first, "prop", "lift", 60, 5, 0, -3);
@@ -132,6 +132,8 @@ globalThis.Model = (() => {
       volumes: { master: 1, music: 0.6, sfx: 0.8, ui: 0.8 }
     };
   }
+
+  create.texts = language => SCREEN_TEXTS[language]; create.letters = LETTERS;
 
   // ---------- azulejos ----------
   const at = (tiles, x, y) => tiles[y]?.[x] ?? ".";
