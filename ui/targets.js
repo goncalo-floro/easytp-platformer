@@ -21,11 +21,12 @@ globalThis.Targets = (() => {
   }
   /** As escolhas: [id, nome, explicação, plataformas que dá]. */
   const list = L => [
-    ["ready", L("Já pronto a jogar", "Ready to play"), L("O jogo feito, sem precisares de motor nenhum.", "The finished game, with no engine needed."), ["windows", "web"]],
+    ["ready", L("Já pronto a jogar", "Ready to play"), L("O jogo feito, sem precisares de motor nenhum.", "The finished game, with no engine needed."), globalThis.SITE ? ["windows", "web"] : ["web"]],
     ["godot", "Godot", L("Um projeto com cenas e código, para continuares a fazer o jogo no editor do Godot.", "A project with scenes and code, to keep making the game in the Godot editor."), ["windows", "linux", "mac", "web", "android"]],
     ["pygame", "Pygame", L("O jogo todo em Python, com os níveis e as personagens em ficheiros simples de mudar.", "The whole game in Python, with levels and characters in files that are easy to change."), ["windows", "linux", "mac"]]];
   const names = L => ({ windows: "Windows", linux: "Linux", mac: "Mac", web: L("Browser e telemóvel", "Browser and phone"), android: L("App Android", "Android app") });
-  const hint = (L, base, on) => base === "ready" ? L("Um .exe para Windows, ou uma página que abre em qualquer browser. No telemóvel aparecem botões no ecrã.", "An .exe for Windows, or a page that opens in any browser. Phones get on-screen buttons.")
+  const hint = (L, base, on) => base === "ready" && !globalThis.SITE ? L("Uma página que abre em qualquer browser, e no telemóvel aparecem botões no ecrã. Para levares já um .exe de Windows, usa o site: goncalo-floro.github.io/easytp-platformer", "A page that opens in any browser, with on-screen buttons on phones. To get a Windows .exe, use the website: goncalo-floro.github.io/easytp-platformer")
+    : base === "ready" ? L("Um .exe para Windows, ou uma página que abre em qualquer browser. No telemóvel aparecem botões no ecrã.", "An .exe for Windows, or a page that opens in any browser. Phones get on-screen buttons.")
     : base === "godot" ? L("Ficam já prontas em Projeto > Exportar. O Godot pede para descarregar uns modelos da primeira vez.", "They're already set up in Project > Export. Godot asks to download some templates the first time.") + (on.includes("android") ? L(" Para Android, precisas também do Android Studio.", " For Android, you also need Android Studio.") : "")
     : L("Cada sistema faz o seu programa: o .exe faz-se no Windows. Para o browser ou o telemóvel, usa uma das outras opções.", "Each system builds its own program: the .exe is made on Windows. For browsers or phones, use one of the other options.");
   return { presets, list, names, hint };

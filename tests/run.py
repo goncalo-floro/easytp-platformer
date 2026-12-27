@@ -1,10 +1,12 @@
 """Cria projetos com a ferramenta e joga-os no Godot e em Pygame. Uso: GODOT=caminho python tests/run.py [pasta para capturas]"""
+import io
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 from easy_templates import tools
 
@@ -39,18 +41,29 @@ def play(project, shots=""):
     return out + godot(project, "--headless", "--fixed-fps", "60", "--quit-after", "40000", SHOTS="")
 
 
+def installed(folder):
+    """O que o Easy Templates instala: o .zip que o GitHub faz, sem o que o .gitattributes tira. Devolve a pasta."""
+    git = lambda *args: subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True).stdout  # noqa: E731
+    with zipfile.ZipFile(io.BytesIO(git("archive", "--worktree-attributes", "--format=zip", git("stash", "create").decode().strip() or "HEAD"))) as file:
+        programs = [n for n in file.namelist() if n.lower().endswith((".exe", ".dll", ".so", ".dylib", ".msi", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".jar", ".apk"))]
+        assert not programs, f"A lista de ferramentas não aceita programas: {programs}"
+        file.extractall(folder)
+    return folder
+
+
 def play_pygame(project, shots=""):
     result = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "play_pygame.py"), project, *([os.path.abspath(shots)] if shots else [])], capture_output=True, text=True, encoding="utf-8", timeout=600)
     return result.stdout + result.stderr
 
 
 def main():
-    tool = tools.read(ROOT)
     failed = False
     only = os.environ.get("BASE")  # godot ou pygame, para testar só um
     with tempfile.TemporaryDirectory() as temp:
+        source = installed(os.path.join(temp, "ferramenta"))
+        tool = tools.read(source)
         for i, (name, options, base) in enumerate((n, o, b) for b in ("godot", "pygame") if only in (None, b) for n, o in CASES):
-            project = tools.create(ROOT, tool, temp, f"{name} {base}".replace('"', ""), "Um jogo de teste", base=base, options=options)["path"]
+            project = tools.create(source, tool, temp, f"{name} {base}".replace('"', ""), "Um jogo de teste", base=base, options=options)["path"]
             out = (play if base == "godot" else play_pygame)(project, os.path.join(sys.argv[1], str(i)) if len(sys.argv) > 1 else "")
             problems = [line for line in out.splitlines() if re.search(r"SCRIPT ERROR|Parse Error|^ERROR|^Traceback|FALHOU", line) and "resources still in use" not in line]
             good = not problems and "\nOK" in out

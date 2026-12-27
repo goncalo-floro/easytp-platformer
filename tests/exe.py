@@ -33,7 +33,7 @@ def stays_open(path, cwd, *args, shot=None):
 
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
     tool = tools.read(run.ROOT)
-    project = tools.create(run.ROOT, tool, temp, "Olá Programa", base="pygame")["path"]
+    project = tools.create(run.ROOT, tool, temp, "Olá Programa", base="pygame", options={"windows": True})["path"]
     if WINDOWS:  # como quem dá dois cliques
         subprocess.run(["cmd", "/c", os.path.join(project, "criar-exe.bat")], stdin=subprocess.DEVNULL, check=True, capture_output=True)
     else:
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
     print("OK Pygame", flush=True)
 
     if WINDOWS:
-        folder = os.path.join(tools.create(run.ROOT, tool, temp, "Olá Jogo", base="ready")["path"], "windows")
+        folder = os.path.join(tools.create(run.ROOT, tool, temp, "Olá Jogo", base="ready", options={"windows": True})["path"], "windows")
         # O jogo da pessoa, com um título diferente do que o motor leva dentro.
         files = exports.node("const m = Model.create('pt'); m.screens.main.elements[0].text = '{game}!'; m.screens.main.background = { ...m.screens.main.background, world: 'snow' }; console.log(JSON.stringify(Godot.build(m, { preview: true })))")
         with zipfile.ZipFile(os.path.join(folder, "game", "game.zip"), "w") as file:

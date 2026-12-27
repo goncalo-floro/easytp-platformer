@@ -86,7 +86,7 @@ function askTarget() {
     const draw = () => {
       const can = list.find(([id]) => id === chosen.base)[3];
       chosen.platforms = chosen.platforms.filter(p => can.includes(p));
-      if (!chosen.platforms.length) chosen.platforms = ["windows"];
+      if (!chosen.platforms.length) chosen.platforms = [can[0]];
       platforms.replaceChildren(...can.map(id => { const box = el("input", { type: "checkbox", checked: chosen.platforms.includes(id), onchange: () => { chosen.platforms = can.filter(p => p === id ? box.checked : chosen.platforms.includes(p)); update(); } }); return el("label", {}, box, names[id]); }));
       update();
     };
@@ -103,7 +103,7 @@ async function create() {
   if (!await findFiles()) return;
   const target = await askTarget();
   if (!target) return;
-  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: portuguese ? "pt" : "en", example: false, windows: on("windows"), web: on("web") };
+  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: portuguese ? "pt" : "en", example: false, windows: Boolean(globalThis.SITE) && on("windows"), web: on("web") };
   let files = {};
   if (base === "ready") {
     notice(L("A juntar o jogo...", "Putting the game together..."), 60000);

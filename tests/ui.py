@@ -108,7 +108,7 @@ def main(playwright, name):
     with tempfile.TemporaryDirectory() as temp:
         home = os.path.realpath(temp)
         server = make_server(0, os.path.join(home, "mine"), os.path.join(home, "tools"))
-        server.tools.install({"kind": "folder", "path": run.ROOT})
+        server.tools.install({"kind": "folder", "path": run.installed(os.path.join(home, "fonte"))})
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = launch(playwright, name)
         page = browser.new_page(viewport={"width": 1366, "height": 820}, locale="pt-PT")
@@ -323,7 +323,7 @@ def main(playwright, name):
         page.wait_for_timeout(2500)
         assert frame.evaluate("Object.values(M().assets).every(a => a.file)") and ui.locator("dialog").count() == 0
         # O mesmo jogo em Pygame e na Web
-        for target, title, platforms in (("Pygame", "Em Python", ["Windows"]), ("Já pronto a jogar", "Pronto", ["Windows", "Browser e telemóvel"])):
+        for target, title, platforms in (("Pygame", "Em Python", ["Windows"]), ("Já pronto a jogar", "Pronto", ["Browser e telemóvel"])):
             press("Exportar")
             export(ui, target, platforms)
             page.get_by_label("Nome do projeto").fill(title)
@@ -334,13 +334,12 @@ def main(playwright, name):
             page.goto(address)
             expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
         python, web = os.path.join(home, "Em Python"), os.path.join(home, "Pronto", "browser")
-        assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "README.md", "assets", "build.py", "criar-exe.bat", "data", "jogar.bat", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
+        assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "README.md", "assets", "build.py", "data", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
         assert not [f for _, _, files in os.walk(python) for f in files if f.endswith((".tscn", ".gd", ".tres"))]
         for path in ("data/levels/level_3.json", "data/enemies/perseguidor.json", "data/traps/cola.json", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
             assert os.path.isfile(os.path.join(python, *path.split("/"))), path
         assert sorted(os.listdir(web)) == ["GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html", "manifest.json"], os.listdir(web)
-        windows = os.path.join(home, "Pronto", "windows")
-        assert sorted(os.listdir(windows)) == ["LEIA-ME.txt", "Pronto.exe", "Pronto.pck", "game", "override.cfg"] and sorted(os.listdir(os.path.join(windows, "game"))) == ["GODOT.txt", "game.zip"], os.listdir(windows)
+        assert sorted(os.listdir(os.path.join(home, "Pronto"))) == [".easytp.json", "browser"], "a app não leva programas"
         with open(os.path.join(project, "export_presets.cfg"), encoding="utf-8") as file:
             assert file.read().count("platform=") == 5
         if SHOTS:  # para o correr depois num Windows a sério

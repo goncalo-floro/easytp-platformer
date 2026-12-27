@@ -31,6 +31,8 @@ Escolhes duas coisas: o que levas e para que plataformas, uma ou várias.
 
 O jogo é o mesmo em todos: saltos, golpes, inimigos e armadilhas funcionam da mesma maneira. Só a letra dos textos muda no Pygame.
 
+O `.exe` já feito e os ficheiros `.bat` do Pygame só vêm no [site](https://goncalo-floro.github.io/easytp-platformer/). A versão que se instala no Easy Templates não os traz, porque a lista de ferramentas não aceita programas.
+
 ## O que dá para fazer
 
 | Aba | |
@@ -58,7 +60,7 @@ O teu trabalho fica guardado sozinho. Os projetos em Godot e em Pygame levam um 
 | `common/assets/` | Imagens de todos os jogos |
 | `extras/` | O que depende das opções: boneco, língua e jogo de exemplo. Com `@pygame` ou `@ready`, é só dessa forma de exportar |
 | `ui/` | A interface. `model.js` tem os dados. `godot.js` transforma-os em cenas do Godot, `pygame.js` nos ficheiros que o Pygame lê, e `targets.js` tem as plataformas |
-| `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** e na página que se exporta. O motor para Windows está em `extras/windows@ready/`, e faz-se no GitHub, em **Actions > Motor de Windows** |
+| `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** e na página que se exporta. O motor para Windows está em `extras/windows@ready/`, e faz-se no GitHub, em **Actions > Motor de Windows**. O `.gitattributes` tira-o da versão que se instala |
 | `site/` | O que o site próprio precisa a mais: escolher ficheiros, guardar e criar o projeto |
 | `making/` | O que gera as imagens, o exemplo, as definições e o motor |
 | `tests/` | Um jogador automático, e o teste da interface |
@@ -72,7 +74,7 @@ python tests/run.py         # precisa do pygame-ce
 python tests/ui.py          # precisa do Playwright e do Pillow
 ```
 
-**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.5.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
+**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.5.1`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
 
 O `engine.py` precisa dos *export templates* web do Godot 4.4.1.
 
