@@ -8,6 +8,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
 import struct
 import subprocess
@@ -424,7 +425,7 @@ def main(playwright, name):
         # Continuar a partir do projeto criado
         page.goto(address)
         press("Abrir ou recomeçar")
-        press("Abrir um platformer.json")
+        press("Abrir um ficheiro")
         page.locator("#picker").get_by_role("button", name="Subir um nível").click()
         page.locator("#picker").get_by_role("button", name="Feito na interface", exact=True).click()
         choose("platformer.json")
@@ -590,13 +591,41 @@ def site(playwright, name, folders=False):
         # Abrir esse projeto: o browser não deixa ver os vizinhos, por isso pede-se os ficheiros
         picker.get_by_role("button", name="Fechar").click()
         ui.get_by_role("button", name="Abrir ou recomeçar").click()
-        ui.get_by_role("button", name="Abrir um platformer.json").click()
+        ui.get_by_role("button", name="Abrir um ficheiro").click()
         project = os.path.join(home, "out", "Do site")
         drop(os.path.join(project, "platformer.json"))
         expect(ui.locator("dialog .row")).to_have_count(2)
         ui.locator("dialog").get_by_role("button", name="Procurar").first.click()
         drop(os.path.join(project, "assets", "sprites", "corrida.png"), os.path.join(project, "assets", "audio", "sfx", "boing.wav"))
         expect(ui.locator("dialog")).to_have_count(0)
+        # O que uma IA escreve: com erros diz quais são, e certo abre logo, com as imagens pedidas à pessoa
+        def paste(text):
+            page.reload()
+            ui.get_by_role("button", name="Abrir ou recomeçar").click()
+            ui.get_by_label("O texto do jogo").fill(text)
+            ui.get_by_role("button", name="Abrir o texto colado").click()
+        paste('{"levels": [{"map": ["P.o"]}], "heroi": 1}')
+        expect(ui.get_by_label("O que está mal")).to_have_value(re.compile("recipe.heroi: não existe"))
+        paste("{ name: x }")
+        expect(ui.get_by_label("O que está mal")).to_have_value(re.compile("não é um JSON certo"))
+        with open(os.path.join(run.ROOT, "FORMAT.md"), encoding="utf-8") as file:
+            sample = re.search(r"```json\n.*?```", file.read(), re.S)[0]
+        paste(f"Aqui está o jogo:\n\n{sample}\n\nBoa sorte!")
+        expect(ui.locator("dialog")).to_have_count(0)
+        ui.get_by_role("tab", name="Níveis").click()
+        expect(ui.locator("#levels").get_by_label("Nome", exact=True)).to_have_value("The lake")
+        page.wait_for_timeout(1800)
+        page.reload()  # o nome também fica guardado
+        ui.get_by_role("button", name="Exportar").click()
+        export(ui, "Godot", ["Windows"])
+        expect(picker.get_by_label("Nome do projeto")).to_have_value("Thin Ice")
+        paste(json.dumps({"player": {"image": "corrida.png", "frames": 3}}))
+        ui.locator("dialog").get_by_role("button", name="Procurar").click()
+        drop(os.path.join(home, "corrida.png"))
+        expect(ui.locator("dialog")).to_have_count(0)
+        ui.get_by_role("tab", name="Personagem").click()
+        ui.get_by_role("button", name="Parado").first.click()
+        expect(ui.locator("main:not([hidden]) .frames button")).to_have_count(3)
         if name == "webkit":  # o Playwright não consegue responder por nós aos pedidos de worklets
             errors = [e for e in errors if "Cross-origin script load denied" not in e and "apply a stylesheet" not in e]  # o estilo é o que ele põe para tirar fotografias
         assert not errors, errors

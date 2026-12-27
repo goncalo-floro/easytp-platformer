@@ -48,6 +48,44 @@ function stopPlaying() { Try.stop?.(); Try.stop = null; $("game").hidden = true;
 
 // ---------- os ficheiros da pessoa, que podem ter mudado de sítio ----------
 /** Confirma que estão todos lá. Se não, ajuda a encontrá-los. Devolve se já se pode continuar. */
+/** Abre um jogo: o platformer.json de um projeto, ou a descrição curta que uma IA escreve (ver RECIPE.md). */
+async function openText(text, file = "") {
+  let data;
+  text = text.replace(/^[^{]*```\w*\s*|\s*```[^}]*$/g, ""); // copiado de uma conversa
+  try { data = JSON.parse(text); } catch (e) { return showProblems([`${L("Isto não é um JSON certo", "This isn't valid JSON")}: ${e.message}`]); }
+  try {
+    if (!data?.levels?.[0]?.tiles) {
+      const wanted = new Set(); JSON.stringify(data, (_, v) => { if (typeof v === "string" && /\.(png|jpe?g|webp|wav|ogg|mp3)$/i.test(v)) wanted.add(v); return v; });
+      const known = {}, near = file && wanted.size ? await easytp.near(file, [...wanted]).catch(() => ({})) : {};
+      for (const [name, at] of Object.entries(near)) known[name] = { file: at, size: /\.(png|jpe?g|webp)$/i.test(name) ? await new Promise(done => { const img = new Image(); img.onload = () => done([img.naturalWidth, img.naturalHeight]); img.onerror = () => done(null); img.src = easytp.url(at); }) : null };
+      const make = () => Recipe.read(data, name => known[name] ?? { file: `?${name}`, size: [16, 16] }, (pt, en) => lang === "pt" ? pt : en);
+      let made = make();
+      if (made.problems.length) return showProblems(made.problems);
+      const asked = Object.values(made.model.assets).filter(a => a.file.startsWith("?")).map(a => { const name = a.file.slice(1); a.file = ""; return [name, a]; }); // pedem-se a seguir
+      if (typeof data.name === "string") made.model.project = data.name; open(made.model); save();
+      if (asked.length && await findFiles()) { // já se sabe o tamanho das imagens: faz-se outra vez, com as medidas certas
+        for (const [name, a] of asked) if (a.file) known[name] = { file: a.file, size: [a.w, a.h] };
+        made = make();
+        if (made.problems.length) return showProblems(made.problems);
+        if (typeof data.name === "string") made.model.project = data.name; open(made.model); save();
+      }
+      if (made.warnings.length) notice(made.warnings[0], 12000);
+      return;
+    } else {
+      const model = Model.upgrade(data, lang), assets = Object.values(model.assets), near = file ? await easytp.near(file, assets.map(a => a.path)).catch(() => ({})) : {};
+      for (const a of assets) a.file = near[a.path] ?? "";
+      open(model);
+    }
+    save(); await findFiles();
+  } catch { notice(L("Esse ficheiro não é um jogo desta ferramenta.", "That file isn't a game from this tool.")); }
+}
+/** O que está mal numa descrição, pronto a devolver a quem a escreveu. */
+function showProblems(problems) {
+  const copy = button(L("Copiar para a IA corrigir", "Copy for the AI to fix"), () => { list.select(); navigator.clipboard?.writeText(list.value).catch(() => {}); document.execCommand("copy"); copy.textContent = L("Copiado", "Copied"); }, "main");
+  const list = el("textarea", { readOnly: true, rows: Math.min(12, problems.length + 1), value: problems.join("\n"), "aria-label": L("O que está mal", "What is wrong") }), dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Este ficheiro tem erros", "This file has mistakes")), list, el("div", { className: "bar" }, copy, el("button", { value: "" }, L("Fechar", "Close")))));
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog); dialog.showModal();
+}
 async function findFiles() {
   const missing = await Assets.lost(M());
   if (!missing.length) return true;
@@ -120,7 +158,7 @@ async function create() {
   // Assim qualquer uma destas pastas se pode voltar a abrir aqui. Na versão pronta a jogar não vai, porque é para dar a outras pessoas.
   if (base !== "ready") files["platformer.json"] = JSON.stringify(model, (key, value) => key === "file" ? undefined : value);
   clearTimeout(saving); easytp.save(draftOf()); // a interface fecha-se a seguir
-  await easytp.create({ base, options, files });
+  await easytp.create({ base, options, files, name: M().project ?? "" }); // o nome que veio na descrição
 }
 
 function open(model) {
@@ -160,19 +198,15 @@ easytp.ready.then(({ lang: wanted, draft }) => {
   $("try").onclick = () => play(App.tab === "levels" ? [`--level=${App.tabs.levels.state.index + 1}`] : App.tab === "screens" ? [] : ["--level=1"]);
   $("game-stop").onclick = stopPlaying; $("game-again").onclick = $("try").onclick;
   $("file").onclick = () => {
+    const pasted = el("textarea", { rows: 4, spellcheck: false, placeholder: "{ … }", "aria-label": L("O texto do jogo", "The game's text") });
     const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Abrir ou recomeçar", "Open or start over")), el("p", {}, L("O que tens agora é substituído. Se ainda o quiseres, exporta-o primeiro para Godot ou Pygame: fica lá um platformer.json que podes abrir aqui.", "What you have now is replaced. If you still want it, export it to Godot or Pygame first: they include a platformer.json you can open here.")),
-      el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um platformer.json", "Open a platformer.json")), el("button", { value: "new" }, L("Começar do exemplo", "Start from the example")), el("button", { value: "" }, L("Cancelar", "Cancel")))));
+      el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um ficheiro", "Open a file")), el("button", { value: "new" }, L("Começar do exemplo", "Start from the example")), el("button", { value: "" }, L("Cancelar", "Cancel"))),
+      el("p", {}, L("Uma IA escreveu-te o jogo? Abre o ficheiro que ela te deu, ou cola aqui o texto.", "Did an AI write your game? Open the file it gave you, or paste the text here.")), pasted, el("div", { className: "bar" }, el("button", { value: "paste" }, L("Abrir o texto colado", "Open the pasted text")))));
     dialog.addEventListener("close", async () => {
       dialog.remove();
       if (dialog.returnValue === "new") { open(Model.create(lang)); save(); }
-      if (dialog.returnValue === "open") {
-        const [file] = await pickFiles("game");
-        if (!file) return;
-        try { const model = Model.upgrade(await (await fetch(easytp.url(file.file))).json(), lang), assets = Object.values(model.assets), near = await easytp.near(file.file, assets.map(a => a.path));
-          for (const a of assets) a.file = near[a.path] ?? "";
-          open(model); save(); findFiles();
-        } catch { notice(L("Esse ficheiro não é um jogo desta ferramenta.", "That file isn't a game from this tool.")); }
-      }
+      if (dialog.returnValue === "open") { const [file] = await pickFiles("game"); if (file) openText(await (await fetch(easytp.url(file.file))).text(), file.file); }
+      if (dialog.returnValue === "paste") openText(pasted.value);
     });
     document.body.append(dialog); dialog.showModal();
   };

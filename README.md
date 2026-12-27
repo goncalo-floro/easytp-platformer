@@ -44,6 +44,8 @@ npx -y github:goncalo-floro/easytp-platformer new recipe.json --base godot      
 
 O formato está em [RECIPE.md](RECIPE.md). Precisa do Node 20 ou mais recente. Cada projeto traz também um `AGENTS.md`, que diz a uma IA onde está cada coisa, e um teste rápido que corre todos os níveis sozinho.
 
+Não tens onde correr comandos? Pede a uma IA que escreva esse ficheiro, com o guia [FORMAT.md](FORMAT.md), e no site escolhe **Abrir ou recomeçar**: abre-se o ficheiro ou cola-se o texto. Se tiver erros, o site diz quais são.
+
 ## O que dá para fazer
 
 | Aba | |

@@ -1,8 +1,9 @@
 {
   "name": "easytp-platformer",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Make a platform game for Godot, Pygame or the web from a short description",
   "repository": "github:goncalo-floro/easytp-platformer",
+  "homepage": "https://goncalo-floro.github.io/easytp-platformer/",
   "bin": { "easytp-platformer": "game.mjs" },
   "engines": { "node": ">=20" }
 }

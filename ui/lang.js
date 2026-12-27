@@ -48,7 +48,6 @@ globalThis.TEXTS = {
   "Voltar a editar": ["Volver a editar", "Revenir à l'édition", "Zurück zum Bearbeiten"],
   "Recomeçar": ["Reiniciar", "Recommencer", "Neu starten"],
   "O que tens agora é substituído. Se ainda o quiseres, exporta-o primeiro para Godot ou Pygame: fica lá um platformer.json que podes abrir aqui.": ["Se sustituye lo que tienes ahora. Si aún lo quieres, expórtalo antes a Godot o Pygame: incluyen un platformer.json que puedes abrir aquí.", "Ce que tu as maintenant sera remplacé. Si tu veux le garder, exporte-le d'abord vers Godot ou Pygame : tu y trouveras un platformer.json à rouvrir ici.", "Was du gerade hast, wird ersetzt. Wenn du es behalten willst, exportiere es zuerst für Godot oder Pygame: Dort liegt eine platformer.json, die du hier öffnen kannst."],
-  "Abrir um platformer.json": ["Abrir un platformer.json", "Ouvrir un platformer.json", "Eine platformer.json öffnen"],
   "Começar do exemplo": ["Empezar desde el ejemplo", "Partir de l'exemple", "Mit dem Beispiel beginnen"],
   "Esse ficheiro não é um jogo desta ferramenta.": ["Ese archivo no es un juego de esta herramienta.", "Ce fichier n'est pas un jeu de cet outil.", "Diese Datei ist kein Spiel aus diesem Werkzeug."],
   "O boneco pode ter até 6 movimentos.": ["El personaje puede tener hasta 6 movimientos.", "Le personnage peut avoir jusqu'à 6 mouvements.", "Die Figur kann bis zu 6 Bewegungen haben."],
@@ -442,7 +441,16 @@ globalThis.TEXTS = {
   "Só aparece quando um boss vê o boneco.": ["Solo aparece cuando un jefe ve al personaje.", "N'apparaît que quand un boss voit le personnage.", "Erscheint nur, wenn ein Boss die Figur sieht."],
   "Boss muda de fase": ["El jefe cambia de fase", "Le boss change de phase", "Boss wechselt die Phase"],
   "Ou um boss": ["O un jefe", "Ou un boss", "Oder ein Boss"],
-  "Marca “É um boss” para ele ter barra de vida, fases, e fechar a saída até morrer.": ["Marca “Es un jefe” para darle barra de vida y fases, y cerrar la salida hasta que muera.", "Coche “C'est un boss” pour lui donner une barre de vie et des phases, et fermer la sortie jusqu'à sa mort.", "Hake „Ist ein Boss“ an: Er bekommt Lebensbalken und Phasen, und der Ausgang bleibt zu, bis er besiegt ist."]
+  "Marca “É um boss” para ele ter barra de vida, fases, e fechar a saída até morrer.": ["Marca “Es un jefe” para darle barra de vida y fases, y cerrar la salida hasta que muera.", "Coche “C'est un boss” pour lui donner une barre de vie et des phases, et fermer la sortie jusqu'à sa mort.", "Hake „Ist ein Boss“ an: Er bekommt Lebensbalken und Phasen, und der Ausgang bleibt zu, bis er besiegt ist."],
+  "O texto do jogo": ["El texto del juego", "Le texte du jeu", "Der Text des Spiels"],
+  "Abrir um ficheiro": ["Abrir un archivo", "Ouvrir un fichier", "Eine Datei öffnen"],
+  "Uma IA escreveu-te o jogo? Abre o ficheiro que ela te deu, ou cola aqui o texto.": ["¿Una IA te escribió el juego? Abre el archivo que te dio o pega aquí el texto.", "Une IA a écrit ton jeu ? Ouvre le fichier qu'elle t'a donné, ou colle le texte ici.", "Hat eine KI dein Spiel geschrieben? Öffne die Datei oder füg den Text hier ein."],
+  "Abrir o texto colado": ["Abrir el texto pegado", "Ouvrir le texte collé", "Eingefügten Text öffnen"],
+  "Isto não é um JSON certo": ["Esto no es un JSON válido", "Ce n'est pas un JSON valide", "Das ist kein gültiges JSON"],
+  "Copiar para a IA corrigir": ["Copiar para que la IA lo corrija", "Copier pour que l'IA corrige", "Für die KI zum Korrigieren kopieren"],
+  "Copiado": ["Copiado", "Copié", "Kopiert"],
+  "O que está mal": ["Lo que está mal", "Ce qui ne va pas", "Was nicht stimmt"],
+  "Este ficheiro tem erros": ["Este archivo tiene errores", "Ce fichier a des erreurs", "Diese Datei hat Fehler"]
 };
 /** O texto na língua pedida. vars troca {n} e {name} pelo que valem. */
 globalThis.textIn = (lang, pt, en, vars) => {

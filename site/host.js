@@ -168,7 +168,7 @@ globalThis.SITE = true; // só o site traz os programas de Windows: a versão qu
   }
   const NEXT = { godot: say("Abre essa pasta no Godot.", "Open that folder in Godot."), pygame: say("O README.md diz como o correr.", "README.md says how to run it."), ready: say("Está pronto a jogar.", "It's ready to play.") };
   function askCreate(request) {
-    const name = make("input", { type: "text", maxLength: 120, autocomplete: "off", placeholder: say("O meu jogo", "My game") }), error = make("p", { className: "error" }), done = make("p", { className: "done" });
+    const name = make("input", { type: "text", maxLength: 120, autocomplete: "off", value: String(request.name ?? "").replace(/[<>:"/\\|?*\x00-\x1f]|^\.+|[. ]+$/g, ""), placeholder: say("O meu jogo", "My game") }), error = make("p", { className: "error" }), done = make("p", { className: "done" });
     const go = async asZip => {
       error.textContent = done.textContent = "";
       const buttons = [...dialog.querySelectorAll("button")];
