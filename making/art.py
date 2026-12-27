@@ -332,6 +332,62 @@ def flag(wave):
     return image
 
 
+def crystal(state):
+    """O ponto de controlo: uma pedra com um cristal apagado (0) ou aceso (1 e 2)."""
+    image = Image.new("RGBA", (T, 24))
+    draw = ImageDraw.Draw(image)
+    dark, light, shine = ("#5c5270", "#7d7391", "#9b92ac") if not state else ("#1f9c8d", "#4fd6bf", "#d8fff4")
+    if state:
+        for r, alpha in ((8, 38 + 14 * state), (6, 60 + 20 * state)):
+            glow = Image.new("RGBA", image.size)
+            ImageDraw.Draw(glow).ellipse((8 - r, 8 - r, 7 + r, 7 + r), fill=(*rgb("#7ff0dc")[:3], alpha))
+            image.alpha_composite(glow)
+    draw.polygon([(7, 1), (8, 1), (12, 7), (12, 9), (8, 15), (7, 15), (3, 9), (3, 7)], fill=rgb("#2b2238"))
+    draw.polygon([(7, 3), (8, 3), (11, 7), (11, 8), (8, 13), (7, 13), (4, 8), (4, 7)], fill=rgb(dark))
+    draw.polygon([(7, 3), (7, 13), (4, 8), (4, 7)], fill=rgb(light))
+    draw.line((6, 5 + state % 2, 5, 7 + state % 2), fill=rgb(shine))
+    draw.rectangle((3, 17, 12, 23), fill=rgb("#2b2238"))
+    draw.rectangle((4, 18, 11, 22), fill=rgb("#8a7f99"))
+    draw.rectangle((4, 18, 11, 18), fill=rgb("#b6adc2"))
+    draw.rectangle((9, 19, 11, 22), fill=rgb("#6d6280"))
+    return image
+
+
+def king(step):
+    """O rei dos escaravelhos, a olhar para a esquerda."""
+    image = Image.new("RGBA", (44, 38))
+    draw = ImageDraw.Draw(image)
+    line, shell, light, dark = rgb("#2b2238"), rgb("#8a4fa3"), rgb("#c78be0"), rgb("#6a3a82")
+    for i, x in enumerate((9, 18, 27, 34)):  # patas
+        up = (i + step) % 2
+        draw.rectangle((x, 30, x + 4, 37 - up * 2), fill=line)
+        draw.rectangle((x + 1, 30, x + 3, 36 - up * 2), fill=rgb("#6b4a3a"))
+    draw.ellipse((5, 9 + step, 42, 40 + step), fill=line)
+    draw.ellipse((6, 10 + step, 41, 39 + step), fill=shell)
+    draw.ellipse((9, 11 + step, 32, 27 + step), fill=light)
+    draw.ellipse((10, 13 + step, 36, 34 + step), fill=shell)
+    for x, y, r in ((17, 19, 3), (28, 17, 3), (34, 24, 2), (23, 25, 2)):
+        draw.ellipse((x - r, y - r + step, x + r, y + r + step), fill=dark)
+    draw.rectangle((5, 31 + step, 42, 40), fill=(0, 0, 0, 0))
+    draw.rectangle((7, 31 + step, 40, 32 + step), fill=line)
+    draw.ellipse((0, 17 + step, 15, 32 + step), fill=line)  # cabeça
+    draw.ellipse((1, 18 + step, 14, 31 + step), fill=rgb("#e9c39a"))
+    draw.rectangle((4, 22 + step, 6, 25 + step), fill=rgb("#ffffff"))
+    draw.rectangle((4, 23 + step, 5, 25 + step), fill=rgb("#c4313f"))
+    draw.line((3, 20 + step, 8, 22 + step), fill=line)
+    draw.line((2, 28 + step, 7, 28 + step), fill=line)
+    draw.point((3, 29 + step), fill=rgb("#ffffff"))
+    crown = [(2, 17), (2, 9), (5, 13), (8, 7), (11, 13), (14, 9), (14, 17)]
+    draw.polygon([(x, y + step) for x, y in crown], fill=rgb("#f6c945"), outline=line)
+    draw.line((3, 16 + step, 13, 16 + step), fill=rgb("#d99a2b"))
+    draw.point((8, 12 + step), fill=rgb("#e4485a"))
+    for i, x in enumerate((9, 18, 27, 34)):
+        up = (i + step) % 2
+        draw.rectangle((x, 33, x + 4, 37 - up * 2), fill=line)
+        draw.rectangle((x + 1, 33, x + 3, 36 - up * 2), fill=rgb("#6b4a3a"))
+    return image
+
+
 HEART = [
     "................",
     "................",
@@ -507,6 +563,7 @@ def main():
         "heart_empty": paint(HEART, {"o": "#2b2238", "r": "#5c5270", "d": "#474059", "w": "#5c5270"}).crop((0, 1, 14, 14)),
         "spikes": paint(SPIKES, SPIKE_COLORS).crop((0, 8, 16, 16)), "saw": sheet([saw(i) for i in range(2)]), "mud": sheet([mud(i) for i in range(2)]),
         "bear_trap": sheet([paint(f, BEAR_COLORS) for f in BEAR]), "electric": sheet([electric(i) for i in range(4)]),
+        "checkpoint": sheet([crystal(i) for i in range(3)]), "king": sheet([king(i) for i in range(2)]),
         "crate": crate(), "lift": sheet([lift(i) for i in range(2)]), "torch": sheet([torch(i) for i in range(3)]), "bird": sheet([bird(i) for i in range(2)]),
         "spark": sheet([shot("#ffd65c", "#ffffff", i) for i in range(2)]), "seed": sheet([shot("#d95f8a", "#ffc4da", i) for i in range(2)]),
     }

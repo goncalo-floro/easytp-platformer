@@ -103,6 +103,7 @@ class Trap(Thing):
 
 
 class Coin(Thing):
+    number = 0  # qual é, na lista de objetos do nível
     _taken = None  # segundos desde que foi apanhada
 
     def update(self, delta):
@@ -113,6 +114,7 @@ class Coin(Thing):
         elif not player.dead and Rect.around(self.x, self.y - 8, 10, 11).touches(player.rect):
             self._taken = 0.0
             self.level.game.coins += 1
+            self.level.game.taken.append(self.number)
             self.level.sound.play("coin")
 
     def draw(self, view):
@@ -120,8 +122,27 @@ class Coin(Thing):
         self.sprite.draw(view, self.x, self.y - self.height / 2 - 14.0 * part, self.size, center=True, alpha=max(0.0, 1.0 - part))
 
 
+class Checkpoint(Thing):
+    """Um ponto de controlo. Depois de lhe tocar, é daqui que se volta a tentar."""
+    number, on = 0, False
+
+    def light(self):
+        """Acende-se este e apagam-se os outros."""
+        for thing in self.level.things:
+            if isinstance(thing, Checkpoint):
+                thing.on = thing is self
+
+    def update(self, delta):
+        player = self.level.player
+        if not self.on and not player.dead and Rect.around(self.x, self.y - 14, 12, 28).touches(player.rect):
+            self.light()
+            self.level.sound.play("checkpoint")
+            self.level.game.reach_checkpoint(self.number)
+        self.sprite.show(*(("idle",) if self.on else ("off", "idle")))
+
+
 class Exit(Thing):
-    """Acaba o nível. to é -1 para o nível seguinte, 0 para o fim do jogo, ou o número de um nível."""
+    """Acaba o nível. Com um boss vivo, fica fechada. to é -1 para o nível seguinte, 0 para o fim do jogo, ou o número de um nível."""
 
     def __init__(self, level, info, x, y, to=-1):
         super().__init__(level, info, x, y)
@@ -129,10 +150,19 @@ class Exit(Thing):
 
     def update(self, delta):
         player = self.level.player
+        if self.closed:
+            return
         if not player.finished and not player.dead and Rect.around(self.x, self.y - 15, 8, 30).touches(player.rect):
             player.win()
             self.level.sound.play("exit")
             self.level.after(1.2, lambda: self.level.game.leave_level(self.to))
+
+    @property
+    def closed(self):
+        return any(enemy.info["boss"] and not enemy.dead for enemy in self.level.enemies)
+
+    def draw(self, view):
+        self.sprite.draw(view, self.x, self.y - self.height / 2, self.size, center=True, alpha=0.35 if self.closed else 1.0)
 
 
 class Projectile(Thing):

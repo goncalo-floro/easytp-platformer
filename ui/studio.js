@@ -18,7 +18,7 @@ function studio(root, groups) {
     if (character()) return move(thing)?.anim ?? thing.anims[S.part] ?? (S.part === "general" ? thing.anims.idle : null);
     return S.part === "off" ? thing.off : thing.anim;
   }
-  const scale = thing => (S.kind === "coin" || S.kind === "exit" ? thing.size : thing.size ?? 1);
+  const scale = thing => (thing.size ?? 1);
 
   // ---------- à esquerda ----------
   function drawSide() {
@@ -41,6 +41,8 @@ function studio(root, groups) {
       }, "small", { disabled: S.kind === "player" && thing.moves.length >= 6, title: L("Novo movimento", "New move"), "aria-label": L("Novo movimento", "New move") })),
       thing.moves.length ? picker(thing.moves.map(m => ({ id: m.id, name: m.name })), S.part, go) : el("p", { className: "hint" }, L("Sem ataques.", "No attacks."))));
   }
+
+  const smoothField = () => Field.check(L("Imagens suaves, para desenhos que não são pixel art", "Smooth images, for art that isn't pixel art"), M(), "smooth", { hint: L("Vale para o jogo todo", "Applies to the whole game") });
 
   // ---------- quadros ----------
   function drawStrip() {
@@ -75,7 +77,7 @@ function studio(root, groups) {
         parts.push(el("p", { className: "hint" }, L("Esta animação não existe. Enquanto não a fizeres, aparece a mais parecida.", "This animation doesn't exist. Until you make it, the closest one is shown.")), button(L("Criar esta animação", "Create this animation"), () => { thing.anims[S.part] = Model.make.anim([], 8); touch(); refresh(); }, "main"));
       } else if (!m) parts.push(speedOf(), S.part !== "idle" && button(L("Apagar esta animação", "Delete this animation"), () => { delete thing.anims[S.part]; touch(); refresh(); }, "danger"));
       else {
-        parts.push(Field.text(L("Nome", "Name"), m, "name", renamed), S.kind === "player" ? Field.select(L("Tecla", "Key"), m, "key", KEYS) : Field.number(L("Começa a quantos quadrados do boneco", "Starts how many tiles from the player"), m, "range", { min: 0.5, max: 40, step: 0.5 }),
+        parts.push(Field.text(L("Nome", "Name"), m, "name", renamed), S.kind === "player" ? Field.select(L("Tecla", "Key"), m, "key", KEYS) : Field.number(L("Começa a quantos quadrados do boneco", "Starts how many tiles from the player"), m, "range", { min: 0.5, max: 40, step: 0.5 }), thing.boss && thing.phases > 1 && Field.number(L("Só a partir da fase", "Only from phase"), m, "phase", { min: 1, max: thing.phases }),
           pair(Field.select(L("Onde", "Where"), m, "where", [[0, L("Em todo o lado", "Anywhere")], [1, L("Só no chão", "Ground only")], [2, L("Só no ar", "Air only")]]), Field.number(L("Espera entre usos (s)", "Cooldown (s)"), m, "cooldown", { min: 0, max: 60, step: 0.1 })), speedOf(),
           S.kind === "player" && Field.check(L("Pode andar e saltar enquanto o faz", "Can walk and jump while doing it"), m, "canMove"));
         const e = m.effects[S.frame];
@@ -95,7 +97,7 @@ function studio(root, groups) {
     if (thing.size !== undefined) parts.push(Field.range(L("Tamanho do desenho", "Drawing size"), thing, "size", { min: 0.25, max: 6, step: 0.25 }));
     if (S.kind === "player") parts.push(
       el("div", {}, el("h2", {}, L("Desenho", "Look")), picker(HEROES().map(([id, name]) => ({ id, name, draw: thumb({ image: "player", i: 0, n: 17 }) })).map(h => ({ ...h, draw: c => { const img = Assets.image(Assets.hero(h.id)); if (Assets.ready(img)) c.drawImage(img, 8, 8, 16, 16, 0, 0, 32, 32); } })), M().hero, id => { M().hero = id; Assets.use(M()); touch(); refresh(); }, "cards"),
-        el("p", { className: "hint" }, L("Para usares desenhos teus, escolhe cada animação à esquerda e troca as imagens.", "To use your own drawings, choose each animation on the left and replace its images."))),
+        smoothField(), el("p", { className: "hint" }, L("Para usares desenhos teus, escolhe cada animação à esquerda e troca as imagens.", "To use your own drawings, choose each animation on the left and replace its images."))),
       group(L("Corpo", "Body"), pair(Field.number(L("Corações", "Hearts"), thing, "health", { min: 1, max: 20 }), Field.number(L("Velocidade", "Speed"), thing, "speed", { min: 0, max: 40, step: 0.5, hint: L("Quadrados por segundo", "Tiles per second") })), Field.number(L("Segundos protegido depois de levar dano", "Seconds safe after being hurt"), thing, "safeTime", { min: 0, max: 10, step: 0.1 })),
       group(L("Saltos", "Jumps"), Field.range(L("Altura do salto, em quadrados", "Jump height, in tiles"), thing, "jump", { min: 1, max: 12, step: 0.25 }), Field.range(L("Segundos até ao ponto mais alto", "Seconds to the highest point"), thing, "jumpTime", { min: 0.15, max: 1, step: 0.01 }),
         Field.number(L("Saltos extra no ar (1 é salto duplo)", "Extra jumps in the air (1 is a double jump)"), thing, "extraJumps", { min: 0, max: 10 }), Field.check(L("Saltar nas paredes", "Wall jump"), thing, "wallJump", { after: again }), thing.wallJump && Field.range(L("Velocidade a escorregar na parede", "Wall sliding speed"), thing, "wallSlide", { min: 0, max: 12, step: 0.5 })));
@@ -104,6 +106,8 @@ function studio(root, groups) {
         pair(Field.number(L("Vida", "Health"), thing, "health", { min: 1, max: 99 }), Field.number(L("Velocidade", "Speed"), thing, "speed", { min: 0, max: 40, step: 0.25 })),
         thing.behaviour > 1 && Field.number(L("Vê o boneco a quantos quadrados", "Sees the player from how many tiles"), thing, "sight", { min: 1, max: 60 }), thing.behaviour === 1 && Field.number(L("Quanto sobe e desce", "How much it bobs"), thing, "wave", { min: 0, max: 100 }),
         Field.check(L("Leva dano se lhe saltarem em cima", "Takes damage when jumped on"), thing, "stompable"), el("p", { className: "hint" }, L("Por onde anda define-se em cada nível, na aba Níveis.", "Where it travels is set in each level, in the Levels tab."))),
+      group(Field.check(L("É um boss", "It's a boss"), thing, "boss", { after: again }), thing.boss && [el("p", { className: "hint" }, L("Tem barra de vida, ninguém o empurra nem atordoa, e a saída do nível só abre quando ele morre.", "It has a health bar, can't be pushed or stunned, and the level's exit only opens when it dies.")),
+        pair(Field.number(L("Fases", "Phases"), thing, "phases", { min: 1, max: 9, hint: L("A vida divide-se por elas", "Its health is split between them") }), Field.number(L("Mais rápido em cada fase", "Faster each phase"), thing, "rage", { min: 1, max: 3, step: 0.05, hint: L("1 é igual, 2 é o dobro", "1 is the same, 2 is twice as fast") }))]),
       group(Field.check(L("Magoa quem lhe toca", "Hurts whoever touches it"), { get on() { return Boolean(thing.contact); }, set on(v) { thing.contact = v ? Model.make.impact() : null; } }, "on", { after: again }), thing.contact && impactFields(thing.contact)),
       group(L("Sons", "Sounds"), Field.sound(L("Magoado", "Hurt"), thing, "hurtSound"), Field.sound(L("Morrer", "Die"), thing, "dieSound")));
     if (S.kind === "projectile") parts.push(speedOf(),
@@ -116,7 +120,9 @@ function studio(root, groups) {
       group(L("Quando", "When"), pair(Field.number(L("Ligada (s)", "On (s)"), thing, "timeOn", { min: 0, max: 60, step: 0.1, hint: L("0 é sempre ligada", "0 is always on") }), Field.number(L("Desligada (s)", "Off (s)"), thing, "timeOff", { min: 0.1, max: 60, step: 0.1 })), Field.check(L("Fecha quando apanha alguém", "Closes when it catches someone"), thing, "closes", { after: again }), thing.closes && Field.number(L("Abre outra vez ao fim de (s)", "Opens again after (s)"), thing, "reopens", { min: 0.1, max: 600, step: 0.5 })),
       group(Field.check(L("Mexe-se", "Moves"), thing, "moves", { after: again }), thing.moves && Field.number(L("Velocidade", "Speed"), thing, "speed", { min: 0.1, max: 40, step: 0.5 })));
     if (S.kind === "coin" || S.kind === "exit") parts.push(speedOf());
-    if (S.kind === "world") parts.push(el("p", { className: "hint" }, L("O céu tem 320 por 180. Os montes repetem-se para o lado. Os azulejos têm 64 por 96: descarrega os de um jogo criado para veres a ordem.", "The sky is 320 by 180. The hills repeat sideways. The tiles are 64 by 96: see a created game for the layout.")),
+    if (S.kind === "exit") parts.push(el("p", { className: "hint" }, L("Num nível com um boss, só abre quando ele morre.", "In a level with a boss, it only opens when the boss dies.")));
+    if (S.kind === "checkpoint") parts.push(el("p", { className: "hint" }, L("Quem lhe toca volta aqui quando perde, e o jogo fica guardado.", "Whoever touches it comes back here after losing, and the game is saved.")), el("div", { className: "tabs2" }, picker([{ id: "general", name: L("Aceso", "Lit") }, { id: "off", name: L("Apagado", "Unlit") }], S.part, id => { S.part = id; S.frame = 0; refresh(); }, "chips")), speedOf());
+    if (S.kind === "world") parts.push(smoothField(), el("p", { className: "hint" }, L("O céu tem 320 por 180. Os montes repetem-se para o lado. Os azulejos têm 64 por 96: descarrega os de um jogo criado para veres a ordem.", "The sky is 320 by 180. The hills repeat sideways. The tiles are 64 by 96: see a created game for the layout.")),
       ...[["sky", L("Céu", "Sky")], ["far", L("Montes ao longe", "Far hills")], ["near", L("Montes ao perto", "Near hills")], ["tiles", L("Azulejos", "Tiles")]].map(([key, label]) => el("div", { className: "row" }, el("span", {}, label), button(L("Trocar imagem", "Replace image"), async () => {
         const [file] = await pickFiles("image"), id = file && await addFile(file, "image", () => {});
         if (!id) return;
@@ -136,7 +142,7 @@ function studio(root, groups) {
   function draw() {
     const [thing] = found(), g = canvas.getContext("2d");
     canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight;
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = M().smooth;
     redrawThumbs(side); redrawThumbs(strip); redrawThumbs(panel);
     if (!thing) return;
     if (S.kind === "world") {
@@ -175,6 +181,6 @@ function studio(root, groups) {
   canvas.addEventListener("pointermove", event => { if (!S.drag) return; const [thing] = found(), k = zoom * scale(thing), [ox, oy] = origin(), [mx, my] = mouse(event, canvas); S.drag((mx - ox) / k, (my - oy) / k); touch(); });
   for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { if (S.drag) { S.drag = null; drawPanel(); } });
 
-  function refresh() { const [thing] = found(); if (character() && S.part !== "general" && !STATES()[S.part] && !move(thing)) S.part = "general"; if (!character() && S.kind !== "trap") S.part = "general"; drawSide(); drawStrip(); drawPanel(); }
+  function refresh() { const [thing] = found(); if (character() && S.part !== "general" && !STATES()[S.part] && !move(thing)) S.part = "general"; if (!character() && !["trap", "checkpoint"].includes(S.kind)) S.part = "general"; drawSide(); drawStrip(); drawPanel(); }
   return { refresh, draw, state: S };
 }

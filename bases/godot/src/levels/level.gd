@@ -26,10 +26,25 @@ func _ready() -> void:
 	camera.limit_right = maxi(size.x * 16, 320)
 	camera.limit_bottom = size.y * 16
 	camera.limit_top = mini(0, size.y * 16 - 180)
+	_go_to_checkpoint()
 	camera.reset_smoothing()
+
+
+## Quem volta a tentar começa no último ponto de controlo, sem as moedas que já tinha apanhado.
+func _go_to_checkpoint() -> void:
+	for coin in Game.taken:
+		if $Coins.has_node(NodePath(coin)):
+			$Coins.get_node(NodePath(coin)).queue_free()
+	if has_node("Checkpoints") and $Checkpoints.has_node(NodePath(Game.checkpoint)):
+		var point: Checkpoint = $Checkpoints.get_node(NodePath(Game.checkpoint))
+		point.light()
+		_player.start_at(point.global_position)
 
 
 func _physics_process(_delta: float) -> void:
 	_player.position.x = clampf(_player.position.x, 6.0, size.x * 16.0 - 6.0)
+	for boss: Enemy in get_tree().get_nodes_in_group("bosses"): # uma investida não o pode tirar do nível
+		var half: float = boss.get_node("Shape").shape.size.x / 2.0
+		boss.position.x = clampf(boss.position.x, half, size.x * 16.0 - half)
 	if _player.position.y > size.y * 16.0 + 24.0:
 		_player.fall()

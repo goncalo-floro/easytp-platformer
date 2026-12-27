@@ -421,7 +421,28 @@ globalThis.TEXTS = {
   "Tutorial": ["Tutorial", "Tutoriel", "Einführung"],
   "Tutorial desligado. Liga-o outra vez quando quiseres.": ["Tutorial desactivado. Actívalo otra vez cuando quieras.", "Tutoriel désactivé. Réactive-le quand tu veux.", "Einführung ausgeschaltet. Schalte sie jederzeit wieder ein."],
   "Língua": ["Idioma", "Langue", "Sprache"],
-  "Automática": ["Automático", "Automatique", "Automatisch"]
+  "Automática": ["Automático", "Automatique", "Automatisch"],
+  "Num nível com um boss, só abre quando ele morre.": ["En un nivel con jefe, solo se abre cuando este muere.", "Dans un niveau avec un boss, elle ne s'ouvre que quand il meurt.", "In einem Level mit Boss öffnet er sich erst, wenn der Boss besiegt ist."],
+  "Quem lhe toca volta aqui quando perde, e o jogo fica guardado.": ["Quien lo toca vuelve aquí al perder, y la partida se guarda.", "Qui le touche revient ici après avoir perdu, et la partie est sauvegardée.", "Wer ihn berührt, kommt nach einer Niederlage hierher zurück, und das Spiel wird gespeichert."],
+  "Aceso": ["Encendido", "Allumé", "An"],
+  "Apagado": ["Apagado", "Éteint", "Aus"],
+  "Imagens suaves, para desenhos que não são pixel art": ["Imágenes suaves, para dibujos que no son pixel art", "Images lisses, pour les dessins qui ne sont pas du pixel art", "Weiche Bilder, für Zeichnungen ohne Pixel-Art"],
+  "Vale para o jogo todo": ["Vale para todo el juego", "Vaut pour tout le jeu", "Gilt für das ganze Spiel"],
+  "É um boss": ["Es un jefe", "C'est un boss", "Ist ein Boss"],
+  "Tem barra de vida, ninguém o empurra nem atordoa, e a saída do nível só abre quando ele morre.": ["Tiene barra de vida, nadie lo empuja ni lo aturde, y la salida del nivel solo se abre cuando muere.", "Il a une barre de vie, personne ne peut le pousser ni l'étourdir, et la sortie du niveau ne s'ouvre qu'à sa mort.", "Er hat einen Lebensbalken, lässt sich nicht stoßen oder betäuben, und der Ausgang öffnet sich erst, wenn er besiegt ist."],
+  "Fases": ["Fases", "Phases", "Phasen"],
+  "A vida divide-se por elas": ["La vida se reparte entre ellas", "La vie se partage entre elles", "Das Leben wird darauf aufgeteilt"],
+  "Mais rápido em cada fase": ["Más rápido en cada fase", "Plus rapide à chaque phase", "Schneller pro Phase"],
+  "1 é igual, 2 é o dobro": ["1 es igual, 2 es el doble", "1 : pareil, 2 : le double", "1 ist gleich, 2 ist doppelt"],
+  "Só a partir da fase": ["Solo a partir de la fase", "Seulement à partir de la phase", "Erst ab Phase"],
+  "Ponto de controlo": ["Punto de control", "Point de contrôle", "Kontrollpunkt"],
+  "Continuar o jogo guardado": ["Continuar la partida guardada", "Continuer la partie sauvegardée", "Gespeichertes Spiel fortsetzen"],
+  "Tentar do último ponto de controlo": ["Reintentar desde el último punto de control", "Réessayer depuis le dernier point de contrôle", "Ab dem letzten Kontrollpunkt versuchen"],
+  "Vida do boss": ["Vida del jefe", "Vie du boss", "Boss-Leben"],
+  "Só aparece quando um boss vê o boneco.": ["Solo aparece cuando un jefe ve al personaje.", "N'apparaît que quand un boss voit le personnage.", "Erscheint nur, wenn ein Boss die Figur sieht."],
+  "Boss muda de fase": ["El jefe cambia de fase", "Le boss change de phase", "Boss wechselt die Phase"],
+  "Ou um boss": ["O un jefe", "Ou un boss", "Oder ein Boss"],
+  "Marca “É um boss” para ele ter barra de vida, fases, e fechar a saída até morrer.": ["Marca “Es un jefe” para darle barra de vida y fases, y cerrar la salida hasta que muera.", "Coche “C'est un boss” pour lui donner une barre de vie et des phases, et fermer la sortie jusqu'à sa mort.", "Hake „Ist ein Boss“ an: Er bekommt Lebensbalken und Phasen, und der Ausgang bleibt zu, bis er besiegt ist."]
 };
 /** O texto na língua pedida. vars troca {n} e {name} pelo que valem. */
 globalThis.textIn = (lang, pt, en, vars) => {

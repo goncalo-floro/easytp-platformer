@@ -4,3 +4,4 @@ extends Resource
 ## Cada um é {"action": nome, "label": texto, "key": tecla}. O nome existe em Projeto > Mapa de entradas.
 
 @export var actions: Array = []
+@export var smooth := false ## Imagens suaves, para desenhos que não são pixel art.

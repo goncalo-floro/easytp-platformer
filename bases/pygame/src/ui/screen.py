@@ -2,7 +2,7 @@
 import pygame
 
 from .. import data
-from .widgets import Button, Fullscreen, KeyRow, Volume
+from .widgets import BossBar, Button, Fullscreen, KeyRow, Volume
 
 
 class Screen:
@@ -12,6 +12,7 @@ class Screen:
         back = self.info["background"]
         self._world = data.load(f"worlds/{back['world']}.json") if back["kind"] == "world" else None
         self.widgets = []
+        self._boss = BossBar()
         self.scroll = 0.0  # da lista de controlos
         self._held = None  # o volume que se está a arrastar
         for item in self.info["elements"]:
@@ -24,7 +25,7 @@ class Screen:
             elif item["type"] == "keys":
                 actions = game.settings.actions
                 self.widgets += [KeyRow(self, item, action, i, len(actions)) for i, action in enumerate(actions)]
-        self.chosen = self.widgets[0] if self.widgets else None
+        self.chosen = next((w for w in self.widgets if w.enabled), None)
         if self.info["music"] and music:
             game.sound.play_music(self.info["music"])
         if self.info["sound"]:
@@ -41,15 +42,16 @@ class Screen:
             self.game.sound.play("button_focus")
 
     def _step(self, side):
-        if self.widgets:
-            self.choose(self.widgets[(self.widgets.index(self.chosen) + side) % len(self.widgets)])
+        if self.chosen:
+            able = [w for w in self.widgets if w.enabled]
+            self.choose(able[(able.index(self.chosen) + side) % len(able)])
             if isinstance(self.chosen, KeyRow):
                 self.chosen.scroll_to()
 
     def _under(self, position):
         view = self.game.view
         for widget in self.widgets:
-            if view.pixels(*widget.rect).collidepoint(position):
+            if widget.enabled and view.pixels(*widget.rect).collidepoint(position):
                 if not isinstance(widget, KeyRow) or view.pixels(widget.x, widget.y, widget.w, widget.h).collidepoint(position):
                     return widget
         return None
@@ -123,5 +125,7 @@ class Screen:
                     width = view.size(frame)[0]
                     view.stretch(frame, x, item["y"], width, item["h"])
                     x += width
+            elif item["type"] == "boss" and self.game.level:
+                self._boss.draw(view, item, self.game.level.boss)
         for widget in self.widgets:
             widget.draw(view)

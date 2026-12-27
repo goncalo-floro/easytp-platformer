@@ -4,7 +4,7 @@ function soundEditor(root) {
   const EVENTS = () => ({
     ui: [["button_focus", L("Passar por um botão", "Move to a button")], ["button_press", L("Carregar num botão", "Press a button")], ["pause", L("Pausa", "Pause")]],
     player: [["jump", L("Saltar", "Jump")], ["double_jump", L("Saltar no ar", "Jump in the air")], ["wall_jump", L("Saltar da parede", "Wall jump")], ["land", L("Aterrar", "Land")], ["hurt", L("Levar dano", "Get hurt")], ["die", L("Perder", "Lose")]],
-    fight: [["hit", L("Acertar num golpe", "Land a hit")], ["stomp", L("Saltar em cima", "Stomp")], ["enemy_hurt", L("Inimigo magoado", "Enemy hurt")], ["enemy_die", L("Inimigo derrotado", "Enemy defeated")], ["trap", L("Cair numa armadilha", "Trap triggered")], ["coin", L("Apanhar moeda", "Collect a coin")], ["exit", L("Chegar à saída", "Reach the exit")]]
+    fight: [["hit", L("Acertar num golpe", "Land a hit")], ["stomp", L("Saltar em cima", "Stomp")], ["enemy_hurt", L("Inimigo magoado", "Enemy hurt")], ["enemy_die", L("Inimigo derrotado", "Enemy defeated")], ["trap", L("Cair numa armadilha", "Trap triggered")], ["boss_phase", L("Boss muda de fase", "Boss changes phase")], ["checkpoint", L("Ponto de controlo", "Checkpoint")], ["coin", L("Apanhar moeda", "Collect a coin")], ["exit", L("Chegar à saída", "Reach the exit")]]
   });
   function refresh() {
     const m = M(), v = m.volumes, percent = { min: 0, max: 1, step: 0.05 }, lists = EVENTS(), events = (list, track) => list.map(([id, name]) => Field.sound(name, m.sounds, id, { track })), music = { track: "music" };

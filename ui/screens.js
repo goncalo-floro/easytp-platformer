@@ -1,8 +1,8 @@
 "use strict";
 // O editor dos ecrãs do jogo: menu, opções, controlos, pausa, corações, vitória e derrota.
 const SCREENS = () => ({ main: L("Menu", "Main menu"), options: L("Opções", "Options"), controls: L("Controlos", "Controls"), pause: L("Pausa", "Pause"), hud: L("Durante o jogo", "During the game"), won: L("Vitória", "Victory"), lost: L("Derrota", "Defeat") });
-const ACTIONS = () => [["play", L("Jogar do início", "Play from the start")], ["retry", L("Repetir o nível", "Restart the level")], ["resume", L("Continuar", "Resume")], ["options", L("Abrir as opções", "Open the options")], ["controls", L("Abrir os controlos", "Open the controls")], ["menu", L("Ir para o menu", "Go to the menu")], ["back", L("Voltar atrás", "Go back")], ["quit", L("Sair do jogo", "Quit the game")]];
-const KINDS = () => ({ text: L("Texto", "Text"), button: L("Botão", "Button"), image: L("Imagem", "Image"), hearts: L("Corações", "Hearts"), volume: L("Volume", "Volume"), fullscreen: L("Ecrã inteiro", "Full screen"), keys: L("Lista de controlos", "List of controls") });
+const ACTIONS = () => [["play", L("Jogar do início", "Play from the start")], ["continue", L("Continuar o jogo guardado", "Continue the saved game")], ["retry", L("Tentar do último ponto de controlo", "Try from the last checkpoint")], ["restart", L("Repetir o nível", "Restart the level")], ["resume", L("Continuar", "Resume")], ["options", L("Abrir as opções", "Open the options")], ["controls", L("Abrir os controlos", "Open the controls")], ["menu", L("Ir para o menu", "Go to the menu")], ["back", L("Voltar atrás", "Go back")], ["quit", L("Sair do jogo", "Quit the game")]];
+const KINDS = () => ({ text: L("Texto", "Text"), button: L("Botão", "Button"), image: L("Imagem", "Image"), hearts: L("Corações", "Hearts"), boss: L("Vida do boss", "Boss health"), volume: L("Volume", "Volume"), fullscreen: L("Ecrã inteiro", "Full screen"), keys: L("Lista de controlos", "List of controls") });
 
 function screenEditor(root) {
   const S = { screen: "main", i: -1, drag: null };
@@ -13,7 +13,7 @@ function screenEditor(root) {
 
   function draw() {
     const scale = Math.max(2, Math.ceil(canvas.clientWidth / 320 * (devicePixelRatio || 1))), g = canvas.getContext("2d"), s = screen(), b = s.background, style = M().style;
-    canvas.width = 320 * scale; canvas.height = 180 * scale; g.scale(scale, scale); g.imageSmoothingEnabled = false;
+    canvas.width = 320 * scale; canvas.height = 180 * scale; g.scale(scale, scale); g.imageSmoothingEnabled = M().smooth;
     if (b.kind === "color") { g.fillStyle = b.color; g.fillRect(0, 0, 320, 180); } else if (b.kind === "image" && Assets.ready(Assets.image(b.image))) { const img = Assets.image(b.image), k = Math.max(320 / img.naturalWidth, 180 / img.naturalHeight); g.drawImage(img, 160 - img.naturalWidth * k / 2, 90 - img.naturalHeight * k / 2, img.naturalWidth * k, img.naturalHeight * k); } else {
       const world = Scenery.world(b.kind === "world" ? b.world : M().levels[0].world); Scenery.background(g, world, 0, 0, 320, 180, App.clock * (b.kind === "world" ? 0 : 10));
       if (b.kind === "none") for (let x = 0; x < 320; x += 16) { Scenery.tile(g, world, 2, 2, x, 148); Scenery.tile(g, world, 3, 3, x, 164); }
@@ -27,6 +27,7 @@ function screenEditor(root) {
       if (e.type === "button") { box(e.x, e.y, e.w, e.h, e === first ? style.chosen : style.button); write(e.text, e.x, e.y, e.w, e.h, e.size, style.text, 1); }
       if (e.type === "image") { const [w, h] = Assets.size(e.image); Assets.draw(g, e.image, e.x + e.w / 2, e.y + e.h / 2, { center: true, scale: Math.min(e.w / w, e.h / h) }); }
       if (e.type === "hearts") { const [w, h] = Assets.size(e.full); for (let n = 0; n < M().player.health; n++) Assets.draw(g, n && n === M().player.health - 1 ? e.empty : e.full, e.x + w / 2 + n * w, e.y + h); }
+      if (e.type === "boss") { const boss = M().enemies.find(x => x.boss), high = e.h * 0.4, top = e.y + e.h - high; write(boss?.name ?? KINDS().boss, e.x, e.y, e.w, e.h - high, e.h * 0.5, "#ffffff", 1, "#2b2238"); g.fillStyle = "#2b2238"; g.fillRect(e.x, top, e.w, high); g.fillStyle = e.color; g.fillRect(e.x + 1, top + 1, (e.w - 2) * 0.7, high - 2); }
       if (e.type === "volume") { g.fillStyle = style.border; g.fillRect(e.x, e.y + e.h / 2 - 2, e.w, 4); g.fillStyle = style.chosen; g.fillRect(e.x, e.y + e.h / 2 - 2, e.w * 0.6, 4); g.fillStyle = "#fff"; g.beginPath(); g.arc(e.x + e.w * 0.6, e.y + e.h / 2, 5, 0, 7); g.fill(); }
       if (e.type === "fullscreen") { box(e.x, e.y, e.w, e.h, style.button); g.fillStyle = "#8d8679"; g.beginPath(); g.roundRect(e.x + 6, e.y + e.h / 2 - 5, 22, 10, 5); g.fill(); }
       if (e.type === "keys") { const n = M().controlNames, rows = [[n.left, "Left"], [n.right, "Right"], [n.jump, "Space"], ...M().player.moves.map(m => [m.name, m.key]), [n.pause, "Escape"]]; g.save(); g.beginPath(); g.rect(e.x, e.y, e.w, e.h); g.clip(); rows.forEach(([name, key], r) => { write(name, e.x, e.y + r * 22, e.w, 18, 10, "#fff", 0); box(e.x + e.w - 78, e.y + r * 22, 70, 18, style.button); write(key, e.x + e.w - 78, e.y + r * 22, 70, 18, 10, style.text, 1); }); g.restore(); }
@@ -59,6 +60,7 @@ function screenEditor(root) {
       if (e.type === "button") parts.push(Field.select(L("O que faz", "What it does"), e, "action", ACTIONS()), Field.number(L("Tamanho do texto", "Text size"), e, "size", { min: 5, max: 40 }));
       if (e.type === "image") parts.push(imageField(KINDS().image, e, "image"));
       if (e.type === "hearts") parts.push(imageField(L("Cheio", "Full"), e, "full"), imageField(L("Vazio", "Empty"), e, "empty"));
+      if (e.type === "boss") parts.push(el("p", { className: "hint" }, L("Só aparece quando um boss vê o boneco.", "Only shows when a boss sees the character.")), Field.color(L("Cor", "Color"), e, "color"));
       if (e.type === "volume") parts.push(Field.select(L("De quê", "Of what"), e, "bus", [["Master", L("Tudo", "Everything")], ["Music", L("Música", "Music")], ["SFX", L("Efeitos", "Effects")], ["UI", L("Botões", "Buttons")]]));
       parts.push(pair(Field.number("X", e, "x", { min: -320, max: 640 }), Field.number("Y", e, "y", { min: -180, max: 360 })), pair(Field.number(L("Largura", "Width"), e, "w", { min: 4, max: 640 }), Field.number(L("Altura", "Height"), e, "h", { min: 4, max: 360 })), button(L("Apagar", "Delete"), () => { s.elements.splice(S.i, 1); S.i = -1; touch(); refresh(); }, "danger"));
     } else {
@@ -75,7 +77,7 @@ function screenEditor(root) {
   function refresh() {
     side.replaceChildren(el("section", {}, el("h2", {}, L("Ecrãs", "Screens")), picker(Object.entries(SCREENS()).map(([id, name]) => ({ id, name })), S.screen, id => { S.screen = id; S.i = -1; refresh(); })),
       el("section", {}, el("h2", {}, L("O que tem", "Contents")), picker([{ id: -1, name: L("Fundo e estilo", "Background and style") }, ...screen().elements.map((e, id) => ({ id, name: label(e) }))], S.i, id => { S.i = id; refresh(); })));
-    const extra = { options: ["volume", "fullscreen"], hud: ["hearts"], controls: ["keys"] }[S.screen] ?? [], make = { text: () => Model.make.text(L("Texto", "Text"), 76, 12), button: () => Model.make.button(L("Botão", "Button"), S.screen === "options" || S.screen === "controls" ? "back" : "play", 80), image: () => ({ type: "image", image: { image: "coin", i: 0, n: 4 }, x: 144, y: 74, w: 32, h: 32 }), hearts: () => structuredClone(Model.create().screens.hud.elements[0]), volume: () => ({ type: "volume", bus: "Master", x: 105, y: 80, w: 110, h: 14 }), fullscreen: () => ({ type: "fullscreen", x: 140, y: 80, w: 40, h: 20 }), keys: () => ({ type: "keys", text: "...", x: 60, y: 32, w: 200, h: 114 }) };
+    const extra = { options: ["volume", "fullscreen"], hud: ["hearts", "boss"], controls: ["keys"] }[S.screen] ?? [], make = { text: () => Model.make.text(L("Texto", "Text"), 76, 12), button: () => Model.make.button(L("Botão", "Button"), S.screen === "options" || S.screen === "controls" ? "back" : "play", 80), image: () => ({ type: "image", image: { image: "coin", i: 0, n: 4 }, x: 144, y: 74, w: 32, h: 32 }), hearts: () => structuredClone(Model.create().screens.hud.elements[0]), boss: () => structuredClone(Model.create().screens.hud.elements.at(-1)), volume: () => ({ type: "volume", bus: "Master", x: 105, y: 80, w: 110, h: 14 }), fullscreen: () => ({ type: "fullscreen", x: 140, y: 80, w: 40, h: 20 }), keys: () => ({ type: "keys", text: "...", x: 60, y: 32, w: 200, h: 114 }) };
     adders.replaceChildren(...["text", ...(S.screen === "hud" ? [] : ["button"]), "image", ...extra].map(type => button(`+ ${KINDS()[type]}`, () => { S.i = screen().elements.push(make[type]()) - 1; touch(); refresh(); })));
     $("screen-hint").textContent = L("Arrasta para mover, e puxa o canto azul para mudar o tamanho.", "Drag to move, and pull the blue corner to resize.");
     drawPanel();

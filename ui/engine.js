@@ -29,9 +29,24 @@ globalThis.Engine2D = (() => {
   }
 
   // ---------- imagens e sons da pessoa, como recursos que o Godot lê sem os importar ----------
-  async function texture(asset) {
-    const data = base64(await Assets.pixels(asset));
-    return `[gd_resource type="ImageTexture" load_steps=2 format=4]\n\n[sub_resource type="Image" id="1"]\ndata = {\n"data": PackedByteArray("${data}"),\n"format": "RGBA8",\n"height": ${asset.h},\n"mipmaps": false,\n"width": ${asset.w}\n}\n\n[resource]\nimage = SubResource("1")\n`;
+  /** A imagem seguida de cópias cada vez mais pequenas, para as grandes não ficarem aos bocadinhos. */
+  function shrink(pixels, w, h) {
+    const all = [pixels];
+    while (w > 1 || h > 1) {
+      const from = all.at(-1), nw = Math.max(1, w >> 1), nh = Math.max(1, h >> 1), to = new Uint8Array(nw * nh * 4);
+      for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+        const right = Math.min(x * 2 + 1, w - 1), low = Math.min(y * 2 + 1, h - 1), spots = [(y * 2 * w + x * 2) * 4, (y * 2 * w + right) * 4, (low * w + x * 2) * 4, (low * w + right) * 4], at = (y * nw + x) * 4;
+        for (let c = 0; c < 4; c++) to[at + c] = (from[spots[0] + c] + from[spots[1] + c] + from[spots[2] + c] + from[spots[3] + c] + 2) >> 2;
+      }
+      all.push(to); w = nw; h = nh;
+    }
+    const out = new Uint8Array(all.reduce((n, a) => n + a.length, 0));
+    all.reduce((at, a) => { out.set(a, at); return at + a.length; }, 0);
+    return out;
+  }
+  async function texture(asset, smooth) {
+    const pixels = await Assets.pixels(asset), data = base64(smooth ? shrink(pixels, asset.w, asset.h) : pixels);
+    return `[gd_resource type="ImageTexture" load_steps=2 format=4]\n\n[sub_resource type="Image" id="1"]\ndata = {\n"data": PackedByteArray("${data}"),\n"format": "RGBA8",\n"height": ${asset.h},\n"mipmaps": ${Boolean(smooth)},\n"width": ${asset.w}\n}\n\n[resource]\nimage = SubResource("1")\n`;
   }
   async function audio(asset) {
     if (asset.path.endsWith(".mp3")) return `[gd_resource type="AudioStreamMP3" format=4]\n\n[resource]\ndata = PackedByteArray("${base64(await Assets.bytes(asset))}")\n`;
@@ -43,7 +58,7 @@ globalThis.Engine2D = (() => {
   async function pack(model) {
     const files = Godot.build(model, { preview: true }), used = Object.values(files).join("\n");
     const list = [...Object.values(model.assets), ...(model.hero === "sprout" ? [] : [Assets.hero(model.hero)])];
-    for (const asset of list) if (used.includes(`${asset.path}.tres`)) files[`${asset.path}.tres`] = await (asset.kind === "image" ? texture(asset) : audio(asset));
+    for (const asset of list) if (used.includes(`${asset.path}.tres`)) files[`${asset.path}.tres`] = await (asset.kind === "image" ? texture(asset, model.smooth) : audio(asset));
     return zip(files);
   }
 

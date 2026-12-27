@@ -10,7 +10,8 @@ WHITE = (1.0, 1.0, 1.0)
 
 
 class View:
-    def __init__(self, window):
+    def __init__(self, window, smooth=False):
+        self.smooth = smooth  # imagens suaves, para desenhos que não são pixel art
         self.x = self.y = 0.0  # o canto de cima à esquerda do que se vê do nível
         self._images = {}
         self._ready = {}  # imagens já no tamanho, cor e lado certos
@@ -53,12 +54,12 @@ class View:
             w, h = self.size(frame)
             ready = self.image(frame[0]).subsurface((frame[1] * w, 0, w, h))
             # Aumentar mantém os quadradinhos. Diminuir uma imagem grande fica melhor suave.
-            smaller = width < w or height < h
-            ready = (pygame.transform.smoothscale if smaller else pygame.transform.scale)(ready, (max(1, width), max(1, height)))
+            soft = self.smooth or width < w or height < h
+            ready = _smooth(ready, max(1, width), max(1, height)) if soft else pygame.transform.scale(ready, (max(1, width), max(1, height)))
             if flip or upside_down:
                 ready = pygame.transform.flip(ready, flip, upside_down)
             if turn:
-                ready = pygame.transform.rotate(ready, -turn)
+                ready = pygame.transform.rotozoom(ready, -turn, 1.0) if self.smooth else pygame.transform.rotate(ready, -turn)
             if tint != WHITE:
                 ready = _tinted(ready, tint)
             self._ready[key] = ready
@@ -91,7 +92,8 @@ class View:
         key = (path, column, row)
         ready = self._ready.get(key)
         if ready is None:
-            ready = self._ready[key] = pygame.transform.scale(self.image(path).subsurface((column * 16, row * 16, 16, 16)), (side, side))
+            ready = self.image(path).subsurface((column * 16, row * 16, 16, 16))
+            ready = self._ready[key] = _smooth(ready, side, side) if self.smooth else pygame.transform.scale(ready, (side, side))
         s = self.scale
         self.window.blit(ready, (self.left + round(x * 16 * s) - round(self.x * s), self.top + round(y * 16 * s) - round(self.y * s)))
 
@@ -185,6 +187,22 @@ class View:
         if size not in self._fonts:
             self._fonts[size] = pygame.font.Font(None, max(6, round(size * 1.45)))  # a letra do pygame é mais pequena do que o número que se pede
         return self._fonts[size]
+
+
+def _smooth(image, width, height):
+    """Muda o tamanho com suavidade. Antes, a cor das bordas passa para os pontos transparentes, senão ficava um risco escuro à volta."""
+    colors = image.copy()
+    for far in (1, 2, 4, 8):
+        wider = colors.copy()
+        for x, y in ((far, 0), (-far, 0), (0, far), (0, -far)):
+            wider.blit(colors, (x, y))
+        wider.blit(colors, (0, 0))
+        colors = wider
+    colors.fill((0, 0, 0, 255), special_flags=pygame.BLEND_RGBA_MAX)
+    shape = image.copy()
+    shape.fill((255, 255, 255, 0), special_flags=pygame.BLEND_RGBA_MAX)
+    colors.blit(shape, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    return pygame.transform.smoothscale(colors, (width, height))
 
 
 def _tinted(image, tint):

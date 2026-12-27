@@ -21,6 +21,7 @@ function tutorialSteps() {
     enemies: [
       [section(0), L("Os inimigos do jogo", "The game's enemies"), L("Escolhe um para o mudar, ou carrega no + para criar outro.", "Choose one to change it, or press + to make another."), pick(0)],
       [one(".panel"), L("O que ele faz", "What it does"), L("Anda, voa, fica parado ou persegue. Aqui também dizes o que acontece a quem lhe toca.", "It walks, flies, stays still or chases. Here you also say what happens to whoever touches it.")],
+      [() => main().querySelectorAll(".panel fieldset")[1], L("Ou um boss", "Or a boss"), L("Marca “É um boss” para ele ter barra de vida, fases, e fechar a saída até morrer.", "Tick “It's a boss” to give it a health bar and phases, and lock the exit until it dies.")],
       [section(3), L("Também atacam", "They attack too"), L("Os movimentos funcionam como os do boneco.", "Moves work like the character's.")],
       [top("tab-levels"), L("Falta pô-los no nível", "Now put them in a level"), L("É na aba Níveis que escolhes onde aparecem.", "You choose where they appear in the Levels tab.")]
     ],

@@ -50,7 +50,7 @@ text = "Opções"
 script = ExtResource("3_choice_gd")
 action = "options"
 
-[node name="Retry" type="Button" parent="."]
+[node name="Restart" type="Button" parent="."]
 offset_left = 110
 offset_top = 108
 offset_right = 210
@@ -59,7 +59,7 @@ theme = ExtResource("1_theme_tres")
 theme_override_font_sizes/font_size = 10
 text = "Repetir nível"
 script = ExtResource("3_choice_gd")
-action = "retry"
+action = "restart"
 
 [node name="Menu" type="Button" parent="."]
 offset_left = 110

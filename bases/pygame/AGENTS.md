@@ -28,7 +28,8 @@ O formato está no `RECIPE.md` de https://github.com/goncalo-floro/easytp-platfo
 | Como o boneco anda e salta | `src/characters/player.py` |
 | Como os inimigos pensam | `src/characters/enemy.py` |
 | Golpes, dano, estados | `src/characters/actor.py` |
-| Armadilhas, objetos, moedas, saídas, projéteis | `src/world/things.py` |
+| Armadilhas, objetos, moedas, pontos de controlo, saídas, projéteis | `src/world/things.py` |
+| Passar de nível, guardar o progresso | `src/game.py` |
 | Nível, câmara, zonas | `src/world/level.py` |
 | Botões e ecrãs | `src/ui/` |
 
@@ -36,6 +37,7 @@ Não costuma ser preciso ler `src/view.py` (desenhar), `src/world/physics.py` (c
 
 ## Regras
 
+- Um boss é um inimigo com `"boss": true`. Enquanto houver um vivo, a saída está fechada.
 - Posições em quadrados de 16 pontos em `data/`, e em pontos em `src/`. O ecrã tem 320 por 180. `(x, y)` de uma personagem são os pés, e y cresce para baixo.
 - O jogo anda a passos fixos de 1/60 s, em `Level.update`. Nada de `time.sleep` nem relógios à parte: para daqui a pouco, `level.after(segundos, função)`.
 - Uma imagem é `["assets/sprites/x.png", qual, quantas há na tira]`.

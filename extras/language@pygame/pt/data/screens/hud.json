@@ -13,6 +13,7 @@
       "h": 14
     },
     {"type": "image", "image": ["assets/sprites/coin.png", 0, 4], "x": 276, "y": 3, "w": 16, "h": 16},
-    {"type": "text", "text": "{coins}", "x": 292, "y": 3, "w": 26, "h": 18, "size": 10, "color": "#ffffff", "outline": "#2b2238", "align": 0}
+    {"type": "text", "text": "{coins}", "x": 292, "y": 3, "w": 26, "h": 18, "size": 10, "color": "#ffffff", "outline": "#2b2238", "align": 0},
+    {"type": "boss", "color": "#e4485a", "x": 60, "y": 154, "w": 200, "h": 20}
   ]
 }

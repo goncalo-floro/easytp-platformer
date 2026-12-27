@@ -48,7 +48,7 @@ globalThis.Godot = (() => {
       if (frame.n === 1) return image(f, frame.image);
       const key = `${frame.image}/${frame.i}/${frame.n}`, width = Math.floor(a.w / frame.n);
       f.atlas ??= {};
-      return f.atlas[key] ??= f.sub("AtlasTexture", { atlas: image(f, frame.image), region: `Rect2(${frame.i * width}, 0, ${width}, ${a.h})` });
+      return f.atlas[key] ??= f.sub("AtlasTexture", { atlas: image(f, frame.image), region: `Rect2(${frame.i * width}, 0, ${width}, ${a.h})`, filter_clip: model.smooth || undefined });
     };
     /** Animações num SpriteFrames, que se abre no editor de animações do Godot. */
     const spriteFrames = (path, anims) => {
@@ -68,7 +68,7 @@ globalThis.Godot = (() => {
         const effects = m.effects.slice(0, m.anim.frames.length).map((e, frame) => idle(e) ? "" : f.sub("Resource", {
           script: f.script("core/frame_effect.gd"), frame, hits: e.hits, hitbox: `Rect2(${e.x}, ${e.y}, ${e.w}, ${e.h})`, projectile: e.projectile ? f.ext("PackedScene", `src/projectiles/${e.projectile}.tscn`) : undefined, projectile_position: vec(e.px, e.py),
           moves: e.moves, velocity: vec(e.vx, e.vy), sound: stream(f, e.sound), volume: e.sound?.volume ?? 1, ...impact(e) })).filter(Boolean);
-        return f.sub("Resource", { script: f.script("core/move.gd"), resource_name: str(m.name), animation: `&${str(m.id)}`, action: isPlayer ? `&"action_${i + 1}"` : undefined, where: m.where, cooldown: m.cooldown, can_move: m.canMove, attack_range: m.range,
+        return f.sub("Resource", { script: f.script("core/move.gd"), resource_name: str(m.name), animation: `&${str(m.id)}`, phase: isPlayer || m.phase < 2 ? undefined : m.phase, action: isPlayer ? `&"action_${i + 1}"` : undefined, where: m.where, cooldown: m.cooldown, can_move: m.canMove, attack_range: m.range,
           effects: effects.length ? `Array[${f.script("core/frame_effect.gd")}]([${effects.join(", ")}])` : undefined });
       });
       return list.length ? `Array[${f.script("core/move.gd")}]([${list.join(", ")}])` : undefined;
@@ -92,7 +92,7 @@ globalThis.Godot = (() => {
     for (const e of model.enemies) {
       const folder = `src/characters/enemies/${e.id}`, f = new File(), frames = spriteFrames(`${folder}/${e.id}_frames.tres`, anims(e));
       f.node(name(e.id), "CharacterBody2D", undefined, { z_index: 1, collision_layer: 4, script: f.script("characters/enemies/enemy.gd"), behaviour: e.behaviour, sight: e.sight, wave: e.wave, can_be_stomped: e.stompable, contact: e.contact ? impactOf(f, e.contact) : undefined,
-        hurt_sound: stream(f, e.hurtSound), die_sound: stream(f, e.dieSound), max_health: e.health, speed: e.speed, size: e.size, faces_left: e.facesLeft, moves: moves(f, e, false), targets: '"player"', target_layer: 2 }, { groups: ["enemies"] });
+        hurt_sound: stream(f, e.hurtSound), die_sound: stream(f, e.dieSound), max_health: e.health, speed: e.speed, size: e.size, faces_left: e.facesLeft, moves: moves(f, e, false), targets: '"player"', target_layer: 2, ...(e.boss && { boss: true, title: str(e.name), phases: e.phases, rage: e.rage }) }, { groups: ["enemies"] });
       sprite(f, frames);
       box(f, e.body.w, e.body.h, 0, -e.body.h / 2);
       f.node("Hitbox", "Area2D", ".", { collision_layer: 0, collision_mask: 2 });
@@ -124,8 +124,8 @@ globalThis.Godot = (() => {
       box(f, t.body.w, t.body.h, 0, t.moves ? -size(t.anim)[1] * t.size / 2 : -t.body.h / 2);
       files[`src/world/traps/${t.id}.tscn`] = f.toString();
     }
-    for (const [id, thing, w, h] of [["coin", model.coin, 10, 11], ["exit", model.exit, 8, 30]]) {
-      const f = new File(), frames = spriteFrames(`src/world/${id}_frames.tres`, { idle: { ...thing.anim, loop: true } });
+    for (const [id, thing, w, h] of [["coin", model.coin, 10, 11], ["exit", model.exit, 8, 30], ["checkpoint", model.checkpoint, 12, 28]]) {
+      const f = new File(), frames = spriteFrames(`src/world/${id}_frames.tres`, { idle: { ...thing.anim, loop: true }, ...(thing.off && { off: { ...thing.off, loop: true } }) });
       f.node(name(id), "Area2D", undefined, { collision_layer: 8, collision_mask: 2, script: f.script(`world/${id}.gd`) });
       grounded(f, frames, thing);
       box(f, w, h, 0, id === "coin" ? -8 : -h / 2);
@@ -138,20 +138,20 @@ globalThis.Godot = (() => {
       files[`src/levels/${w.id}_tiles.tres`] = TILESET.replace(/res:\/\/TILES|TILES/, [...f.outside.values()][0]?.path.replace(/^/, "res://") ?? "");
     }
     const bytes = list => list.flatMap(([x, y, column, row]) => [x, y, 0, column, row, 0].flatMap(n => [n & 255, n >> 8 & 255]));
-    const PATHS = { player: () => "src/characters/player/player.tscn", coin: () => "src/world/coin.tscn", exit: () => "src/world/exit.tscn", enemy: r => `src/characters/enemies/${r}/${r}.tscn`, prop: r => `src/world/props/${r}.tscn`, trap: r => `src/world/traps/${r}.tscn` };
+    const PATHS = { player: () => "src/characters/player/player.tscn", coin: () => "src/world/coin.tscn", exit: () => "src/world/exit.tscn", checkpoint: () => "src/world/checkpoint.tscn", enemy: r => `src/characters/enemies/${r}/${r}.tscn`, prop: r => `src/world/props/${r}.tscn`, trap: r => `src/world/traps/${r}.tscn` };
     const background = (f, w, parent = ".") => f.node("Background", "", parent, { sky: image(f, w.sky), far: image(f, w.far), near: image(f, w.near) }, { instance: f.ext("PackedScene", "src/world/background.tscn") });
     model.levels.forEach((l, index) => {
       const f = new File(), w = model.worlds.find(x => x.id === l.world) ?? model.worlds[0], { ground, decoration } = Model.cells(l);
       f.node(`Level${index + 1}`, "Node2D", undefined, { script: f.script("levels/level.gd"), title: str(l.title), size: `Vector2i(${l.tiles[0].length}, ${l.tiles.length})`, settings: settings(f, l.env), music: stream(f, l.music), music_volume: l.music.volume });
       background(f, w);
       for (const [title, list, z] of [["Decoration", decoration, -2], ["Ground", ground, undefined]]) f.node(title, "TileMapLayer", ".", { z_index: z, tile_map_data: `PackedByteArray(${[0, 0, ...bytes(list)].join(", ")})`, tile_set: f.ext("TileSet", `src/levels/${w.id}_tiles.tres`) });
-      for (const group of ["Zones", "Props", "Traps", "Coins", "Exits", "Enemies"]) f.node(group, "Node2D", ".");
+      for (const group of ["Zones", "Props", "Traps", "Coins", "Checkpoints", "Exits", "Enemies"]) f.node(group, "Node2D", ".");
       for (const z of l.zones) {
         const own = f.node(name(z.name || "Zone"), "Area2D", "Zones", { position: vec((z.x + z.w / 2) * 16, (z.y + z.h / 2) * 16), collision_layer: 0, collision_mask: 6, script: f.script("world/zone.gd"), settings: settings(f, z.env) });
         box(f, z.w * 16, z.h * 16, 0, 0, `Zones/${own}`);
       }
-      const GROUPS = { player: ".", coin: "Coins", exit: "Exits", enemy: "Enemies", prop: "Props", trap: "Traps" }, KNOWN = { enemy: model.enemies, prop: model.props, trap: model.traps };
-      for (const type of ["prop", "trap", "coin", "exit", "enemy", "player"]) for (const o of l.objects) {
+      const GROUPS = { player: ".", coin: "Coins", exit: "Exits", checkpoint: "Checkpoints", enemy: "Enemies", prop: "Props", trap: "Traps" }, KNOWN = { enemy: model.enemies, prop: model.props, trap: model.traps };
+      for (const type of ["prop", "trap", "coin", "checkpoint", "exit", "enemy", "player"]) for (const o of l.objects) {
         if (o.type !== type || (KNOWN[type] && !KNOWN[type].some(k => k.id === o.ref))) continue;
         const at = vec(o.x * 16 + 8, (o.y + 1) * 16), travels = o.dx || o.dy ? vec(o.dx * 16, o.dy * 16) : undefined;
         f.node(name(o.ref || type), "", GROUPS[type], { position: at, travel: KNOWN[type] ? travels : undefined, destination: type === "exit" && o.to >= 0 ? o.to : undefined, delay: type === "trap" && o.delay ? o.delay : undefined }, { instance: f.ext("PackedScene", PATHS[type](o.ref)) });
@@ -167,7 +167,8 @@ globalThis.Godot = (() => {
       const flat = c => f.sub("StyleBoxFlat", { ...pad, bg_color: color(c), ...edges(s.borderWidth, s.borderWidth ? s.borderWidth + 1 : 0), border_color: color(s.border), ...corners });
       const normal = flat(s.button), chosen = flat(s.chosen), empty = f.sub("StyleBoxEmpty", {}), values = { default_font_size: 10 };
       for (const kind of ["", "_focus", "_hover", "_pressed", "_hover_pressed"]) values[`Button/colors/font${kind}_color`] = color(s.text);
-      Object.assign(values, { "Button/styles/focus": empty, "Button/styles/hover": chosen, "Button/styles/normal": normal, "Button/styles/pressed": chosen, "Label/colors/font_color": color("#ffffff"), "Label/colors/font_outline_color": color(s.border), "Label/constants/outline_size": 4,
+      values["Button/colors/font_disabled_color"] = color(s.text, 0.45);
+      Object.assign(values, { "Button/styles/disabled": f.sub("StyleBoxFlat", { ...pad, bg_color: color(s.button, 0.35), ...edges(s.borderWidth, s.borderWidth ? s.borderWidth + 1 : 0), border_color: color(s.border, 0.5), ...corners }), "Button/styles/focus": empty, "Button/styles/hover": chosen, "Button/styles/normal": normal, "Button/styles/pressed": chosen, "Label/colors/font_color": color("#ffffff"), "Label/colors/font_outline_color": color(s.border), "Label/constants/outline_size": 4,
         "HSlider/styles/slider": f.sub("StyleBoxFlat", { content_margin_top: 2, content_margin_bottom: 2, bg_color: color(s.border), ...edges(1), border_color: color(s.button) }), "HSlider/styles/grabber_area": f.sub("StyleBoxFlat", { content_margin_top: 2, content_margin_bottom: 2, bg_color: color(s.chosen) }) });
       files["src/ui/theme.tres"] = f.toString("Theme", values);
     }
@@ -188,6 +189,7 @@ globalThis.Godot = (() => {
         if (e.type === "button") f.node(name(e.action), "Button", ".", { ...place, "theme_override_font_sizes/font_size": e.size, text: str(e.text), script: f.script("ui/choice.gd"), action: str(e.action) });
         if (e.type === "image") f.node("Image", "TextureRect", ".", { ...place, theme: undefined, texture: texture(f, e.image), expand_mode: 1, stretch_mode: 5 });
         if (e.type === "hearts") f.node("Hearts", "HBoxContainer", ".", { ...place, theme: undefined, "theme_override_constants/separation": 0, script: f.script("ui/hearts.gd"), full: texture(f, e.full), empty: texture(f, e.empty) });
+        if (e.type === "boss") f.node("Boss", "Control", ".", { ...place, script: f.script("ui/boss.gd"), color: color(e.color), back: color(model.style.border) });
         if (e.type === "volume") f.node(e.bus, "HSlider", ".", { ...place, script: f.script("ui/volume.gd"), bus: str(e.bus) });
         if (e.type === "fullscreen") f.node("Fullscreen", "CheckButton", ".", { ...place, script: f.script("ui/fullscreen.gd") });
         if (e.type === "keys") f.node("Keys", "ScrollContainer", ".", { ...place, script: f.script("ui/keys.gd"), waiting_text: str(e.text) });
@@ -198,7 +200,7 @@ globalThis.Godot = (() => {
     {
       const f = new File(), n = model.controlNames, k = model.keys, dict = o => `{\n${Object.entries(o).map(([a, b]) => `${str(a)}: ${b}`).join(",\n")}\n}`;
       const list = [["move_left", n.left, k.left], ["move_right", n.right, k.right], ["jump", n.jump, k.jump], ...model.player.moves.map((m, i) => [`action_${i + 1}`, m.name, m.key]), ["pause", n.pause, k.pause]];
-      files["src/core/controls.tres"] = (f.script("core/controls.gd"), f.toString("Resource", { class: "Controls", script: f.script("core/controls.gd"), actions: `[${list.map(([action, label, key]) => dict({ action: str(action), label: str(label), key: str(key) })).join(", ")}]` }));
+      files["src/core/controls.tres"] = (f.script("core/controls.gd"), f.toString("Resource", { class: "Controls", script: f.script("core/controls.gd"), actions: `[${list.map(([action, label, key]) => dict({ action: str(action), label: str(label), key: str(key) })).join(", ")}]`, smooth: model.smooth || undefined }));
       const g = new File(), sounds = Object.entries(model.sounds).filter(([, s]) => s.id && asset(s.id)).map(([event, s]) => `${str(event)}: ${dict({ stream: stream(g, s), volume: s.volume, bus: str(Model.EVENTS[event] ?? "SFX") })}`);
       files["src/core/sounds.tres"] = g.toString("Resource", { class: "SoundBank", script: g.script("core/sound_bank.gd"), sounds: `{\n${sounds.join(",\n")}\n}`, ...model.volumes });
     }

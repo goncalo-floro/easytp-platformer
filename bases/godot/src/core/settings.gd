@@ -10,6 +10,10 @@ var volumes := {}
 
 
 func _ready() -> void:
+	if controls.smooth:
+		var root := get_tree().root
+		root.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		root.snap_2d_transforms_to_pixel = false
 	var bank: SoundBank = load("res://src/core/sounds.tres")
 	var saved := ConfigFile.new()
 	saved.load(FILE)

@@ -8,7 +8,7 @@ function levelEditor(root) {
   const level = () => M().levels[S.index = Math.min(S.index, M().levels.length - 1)];
   const chosen = () => S.chosen?.kind === "object" ? level().objects[S.chosen.i] : S.chosen?.kind === "zone" ? level().zones[S.chosen.i] : null;
   const LISTS = () => ({ enemy: M().enemies, prop: M().props, trap: M().traps });
-  const thing = o => LISTS()[o.type]?.find(t => t.id === o.ref) ?? { player: { ...M().player, anim: M().player.anims.idle }, coin: M().coin, exit: M().exit }[o.type];
+  const thing = o => LISTS()[o.type]?.find(t => t.id === o.ref) ?? { player: { ...M().player, anim: M().player.anims.idle }, coin: M().coin, exit: M().exit, checkpoint: M().checkpoint }[o.type];
   const anim = o => { const t = thing(o); return t?.anims?.idle ?? t?.anim; };
   const travels = o => o.type === "enemy" ? thing(o)?.behaviour !== 2 : Boolean(thing(o)?.moves);
   const half = v => Math.round(v * 2) / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -35,7 +35,7 @@ function levelEditor(root) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     canvas.style.width = `${w * S.zoom}px`; canvas.style.height = `${h * S.zoom}px`;
     const left = view.scrollLeft / S.zoom, top = view.scrollTop / S.zoom, vw = Math.min(w, view.clientWidth / S.zoom), vh = Math.min(h, view.clientHeight / S.zoom);
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = M().smooth;
     Scenery.background(g, Scenery.world(l.world), left, top, vw, vh);
     g.fillStyle = "rgba(43,34,56,.13)";
     for (let x = Math.floor(left / 16); x <= (left + vw) / 16; x++) g.fillRect(x * 16, top, 1, vh);
@@ -54,7 +54,7 @@ function levelEditor(root) {
         drawObject(g, { ...o, x: o.x + o.dx, y: o.y + o.dy }, 0.35);
       }
     }
-    for (const type of ["prop", "trap", "coin", "exit", "enemy", "player"]) for (const o of l.objects) if (o.type === type) drawObject(g, o);
+    for (const type of ["prop", "trap", "coin", "checkpoint", "exit", "enemy", "player"]) for (const o of l.objects) if (o.type === type) drawObject(g, o);
     const o = S.chosen?.kind === "object" && chosen();
     if (o) {
       const [x, y, ow, oh] = bounds(o); g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(x, y, ow, oh);
@@ -146,7 +146,7 @@ function levelEditor(root) {
     const symbol = (text, color = "#2b2238") => g => { g.font = "22px system-ui"; g.fillStyle = color; g.textAlign = "center"; g.fillText(text, 16, 24); };
     tools.replaceChildren(...[
       make(L("Desenhar", "Draw"), [[{ kind: "select" }, L("Mexer", "Select"), symbol("➤")], [{ kind: "tile", key: "#" }, L("Chão", "Ground"), g => { g.scale(2, 2); Scenery.tile(g, world, 0, 0, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); }], [{ kind: "tile", key: "=" }, L("Prancha", "Plank"), g => { g.scale(2, 2); Scenery.tile(g, world, 0, 4, 0, 4); g.setTransform(1, 0, 0, 1, 0, 0); }], [{ kind: "erase" }, L("Borracha", "Eraser"), symbol("✕", "#c4313f")], [{ kind: "zone" }, L("Zona", "Zone"), g => { g.fillStyle = "rgba(79,123,208,.4)"; g.fillRect(4, 6, 24, 20); g.strokeStyle = "#2f62c4"; g.strokeRect(4.5, 6.5, 23, 19); }]]),
-      make(L("Pontos", "Points"), [object("player", "", L("Começo", "Start")), object("exit", "", L("Saída", "Exit")), object("coin", "", L("Moeda", "Coin"))]),
+      make(L("Pontos", "Points"), [object("player", "", L("Começo", "Start")), object("exit", "", L("Saída", "Exit")), object("checkpoint", "", L("Ponto de controlo", "Checkpoint")), object("coin", "", L("Moeda", "Coin"))]),
       make(L("Inimigos", "Enemies"), M().enemies.map(e => object("enemy", e.id, e.name))), make(L("Armadilhas", "Traps"), M().traps.map(t => object("trap", t.id, t.name))), make(L("Objetos", "Props"), M().props.map(p => object("prop", p.id, p.name)))].filter(Boolean));
     hint.textContent = { select: L("Carrega numa coisa para a mudar, e arrasta para a mover. A bola amarela define até onde ela vai.", "Click something to change it, and drag to move it. The yellow ball sets how far it travels."), zone: L("Arrasta para marcar uma zona com ambiente próprio, como água, gelo ou vento.", "Drag to mark a zone with its own environment, like water, ice or wind.") }[S.tool.kind] ?? L("Carrega ou arrasta para pôr. O botão direito apaga.", "Click or drag to place. Right-click erases.");
   }
@@ -166,7 +166,7 @@ function levelEditor(root) {
   function drawPanel() {
     const l = level(), o = chosen(), parts = [];
     if (S.chosen?.kind === "object" && o) {
-      const t = thing(o), names = { player: L("Começo", "Start"), exit: L("Saída", "Exit"), coin: L("Moeda", "Coin") };
+      const t = thing(o), names = { player: L("Começo", "Start"), exit: L("Saída", "Exit"), coin: L("Moeda", "Coin"), checkpoint: L("Ponto de controlo", "Checkpoint") };
       parts.push(el("h2", {}, names[o.type] ?? t.name), pair(Field.number("X", o, "x", { min: 0, max: l.tiles[0].length - 1, step: 0.5 }), Field.number("Y", o, "y", { min: 0, max: l.tiles.length - 1, step: 0.5 })));
       if (travels(o)) parts.push(group(L("Percurso, em quadrados", "Path, in tiles"), pair(Field.number(L("Para o lado", "Sideways"), o, "dx", { min: -200, max: 200, step: 0.5 }), (o.type !== "enemy" || t.behaviour === 1) && Field.number(L("Para baixo", "Down"), o, "dy", { min: -200, max: 200, step: 0.5 })), el("p", { className: "hint" }, o.type === "enemy" && t.behaviour !== 1 ? L("Com 0, anda até às paredes e às bordas.", "With 0, it walks until walls and edges.") : L("Também podes arrastar a bola amarela.", "You can also drag the yellow ball."))));
       if (o.type === "enemy" && t.behaviour === 2) parts.push(el("p", { className: "hint" }, L("Este inimigo fica parado. Muda isso na aba Inimigos.", "This enemy stays still. Change that in the Enemies tab.")));

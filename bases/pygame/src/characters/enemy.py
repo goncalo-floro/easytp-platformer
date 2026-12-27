@@ -17,6 +17,7 @@ class Enemy(Actor):
     def __init__(self, level, info, x, y, travel=(0.0, 0.0)):
         super().__init__(level, info, x, y)
         self.home, self.travel = (x, y), travel
+        self.phase = 1  # dos bosses: a vida divide-se por phases
         self._clock = self._path_time = self._flash = 0.0
         self.face(travel[0] or -1.0)
 
@@ -30,6 +31,8 @@ class Enemy(Actor):
             return
         player, behaviour = self.level.player, self.info["behaviour"]
         away = (math.inf, math.inf) if player.dead else (player.x - self.x, player.y - self.y)
+        if self.info["boss"] and abs(away[0]) < self.info["sight"] * TILE:
+            self.level.boss = self
         if self.stunned <= 0.0 and not self.current:
             self._try_attack(away)
         moved = self.run_move() if self.current else False
@@ -96,10 +99,40 @@ class Enemy(Actor):
         if abs(self.x - before) > 0.01:
             self.face(self.x - before)
 
+    # ---------- bosses: têm fases, não são empurrados nem atordoados, e a saída só abre quando morrem ----------
+    @property
+    def anger(self):
+        """Quantas vezes mais rápido está, por causa da fase."""
+        return self.info["rage"] ** (self.phase - 1)
+
+    def walk_speed(self):
+        return super().walk_speed() * self.anger
+
+    def cooldown_of(self, move):
+        return super().cooldown_of(move) / self.anger
+
+    def can_start(self, move):
+        return move["phase"] <= self.phase and super().can_start(move)
+
+    def receive(self, impact, from_x):
+        if self.info["boss"]:
+            impact = {**impact, "knockback": [0, 0], "stun": 0.0, "root": 0.0}
+        return super().receive(impact, from_x)
+
+    def _next_phase(self):
+        phases, most = self.info["phases"], self.info["health"]
+        now = min(phases, 1 + (most - self.health) * phases // most)
+        if now > self.phase:
+            self.phase = now
+            self.stop_move()
+            self._cooldowns.clear()
+            self._flash = 0.7
+            self.level.sound.play("boss_phase")
+
     def _touch(self, player):
         if self.dead or player.dead or not self.rect.touches(player.rect):
             return
-        if self.info["stompable"] and player.is_stomping(self.y):
+        if self.info["stompable"] and player.is_stomping(self.y) and (self.height < 20 or player.y < self.y - self.height / 2):
             player.bounce()
             self.level.sound.play("stomp")
             self.receive({"knockback": [0, 0]}, player.x)
@@ -109,6 +142,7 @@ class Enemy(Actor):
     def hurt(self):
         self._flash = 0.2
         if self.health > 0:
+            self._next_phase()
             self._sound("hurt_sound", "enemy_hurt")
 
     def die(self):
@@ -128,4 +162,4 @@ class Enemy(Actor):
 
     def draw(self, view):
         fallen = self.dead and not self.sprite.has("die")
-        super().draw(view, tint=(3.0, 3.0, 3.0) if self._flash > 0.12 else None, upside_down=fallen)
+        super().draw(view, tint=(3.0, 3.0, 3.0) if self._flash % 0.2 > 0.12 else None, upside_down=fallen)

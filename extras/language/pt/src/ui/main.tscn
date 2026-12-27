@@ -46,11 +46,22 @@ texture = SubResource("AtlasTexture_1")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="Continue" type="Button" parent="."]
+offset_left = 110
+offset_top = 95
+offset_right = 210
+offset_bottom = 113
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Continuar"
+script = ExtResource("9_choice_gd")
+action = "continue"
+
 [node name="Play" type="Button" parent="."]
 offset_left = 110
-offset_top = 98
+offset_top = 115
 offset_right = 210
-offset_bottom = 118
+offset_bottom = 133
 theme = ExtResource("1_theme_tres")
 theme_override_font_sizes/font_size = 10
 text = "Jogar"
@@ -59,9 +70,9 @@ action = "play"
 
 [node name="Options" type="Button" parent="."]
 offset_left = 110
-offset_top = 122
+offset_top = 135
 offset_right = 210
-offset_bottom = 142
+offset_bottom = 153
 theme = ExtResource("1_theme_tres")
 theme_override_font_sizes/font_size = 10
 text = "Opções"
@@ -70,9 +81,9 @@ action = "options"
 
 [node name="Quit" type="Button" parent="."]
 offset_left = 110
-offset_top = 146
+offset_top = 155
 offset_right = 210
-offset_bottom = 166
+offset_bottom = 173
 theme = ExtResource("1_theme_tres")
 theme_override_font_sizes/font_size = 10
 text = "Sair"

@@ -31,8 +31,11 @@ func release() -> void:
 
 func shot(shot_name: String) -> void:
 	if shots:
-		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = true # só se desenha o que se fotografa
+		for i in 3:
+			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(shots + "/" + shot_name + ".png")
+		RenderingServer.render_loop_enabled = false
 
 
 func scene() -> Node:
@@ -52,10 +55,12 @@ func player() -> Player:
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	RenderingServer.render_loop_enabled = shots.is_empty()
 	Engine.time_scale = float(OS.get_environment("FAST")) if OS.get_environment("FAST") else 1.0
 	await frames(5)
 	if ResourceLoader.exists("res://src/world/traps/bear_trap.tscn") and not OS.has_environment("SIMPLE"):
 		await rules()
+		await progress()
 	await levels()
 	await menus()
 	print("FALHOU" if failed else "OK")
@@ -252,6 +257,92 @@ func rules() -> void:
 	check(scene().name == "Level1" and Game.health == Game.max_health, "tentar outra vez volta ao nível com os corações todos")
 
 
+func tell_boss_bar() -> Control:
+	return scene().find_child("Boss", true, false)
+
+
+## Pontos de controlo, continuar e bosses.
+func progress() -> void:
+	DirAccess.remove_absolute(Game.SAVE)
+	Game.do("menu")
+	await frames(6)
+	check(scene().get_node("Continue").disabled and scene().get_node("Play").has_focus(), "sem nada guardado não se pode continuar")
+	Game.do("play")
+	await frames(8)
+	check(not FileAccess.file_exists(Game.SAVE), "começar de novo não guarda nada")
+	var hero := player()
+	hero.global_position = scene().get_node("Coins").get_child(0).global_position + Vector2(0, -2)
+	await frames(30)
+	var point: Checkpoint = scene().get_node("Checkpoints").get_child(0)
+	var place := point.global_position
+	hero.global_position = place + Vector2(0, -2)
+	await frames(6)
+	check(point.get_node("Sprite").animation == &"idle" and FileAccess.file_exists(Game.SAVE) and Game.coins == 1, "o ponto de controlo acende-se e guarda")
+	await shot("checkpoint")
+	var left := scene().get_node("Coins").get_child_count()
+	hero.global_position = scene().get_node("Coins").get_child(0).global_position + Vector2(0, -2)
+	await frames(4)
+	check(Game.coins == 2, "apanha outra moeda depois")
+	Game.do("retry")
+	await frames(8)
+	check(absf(player().global_position.x - place.x) < 4.0 and Game.coins == 1 and scene().get_node("Coins").get_child_count() == left, "tentar outra vez começa lá, só com as moedas de então")
+	Game.coins = 0
+	Game.checkpoint = ""
+	Game.taken.clear()
+	Game._at_checkpoint = {} # como se se tivesse fechado e aberto o jogo
+	Game.do("menu")
+	await frames(6)
+	check(scene().get_node("Continue").has_focus(), "e o menu começa em continuar")
+	scene().get_node("Continue").pressed.emit()
+	await frames(8)
+	check(scene().name == "Level1" and absf(player().global_position.x - place.x) < 4.0 and Game.coins == 1, "continuar volta ao mesmo sítio")
+	Game.do("restart")
+	await frames(8)
+	check(player().global_position.x < 100.0 and Game.coins == 0 and scene().get_node("Checkpoints").get_child(0).get_node("Sprite").animation == &"off", "repetir o nível começa do princípio")
+
+	await open("res://src/levels/level_3.tscn")
+	hero = player()
+	var boss: Enemy = scene().get_node("Enemies").get_child(0)
+	var way: Node2D = scene().get_node("Exits").get_child(0)
+	hero.global_position = way.global_position
+	await frames(6)
+	check(not hero.finished, "com o boss vivo, a saída está fechada")
+	hero.global_position.x = boss.global_position.x - 100.0
+	await frames(4)
+	check(Game.boss == boss and tell_boss_bar().visible, "o boss vê o boneco e aparece a barra")
+	var slow := boss.walk_speed()
+	boss.velocity = Vector2.ZERO
+	var impact := Impact.new()
+	impact.damage = 3
+	impact.stun = 2.0
+	impact.knockback = Vector2(300, -300)
+	boss.receive(impact, hero.global_position)
+	check(boss.phase == 2 and boss.stunned == 0.0 and boss.velocity.y >= 0.0 and boss.walk_speed() > slow, "muda de fase, fica mais rápido, e não é empurrado nem atordoado")
+	await frames(40)
+	await shot("boss")
+	impact.damage = 9
+	boss.receive(impact, hero.global_position)
+	hero.global_position = way.global_position
+	await frames(6)
+	check(boss.dead and hero.finished, "morto o boss, a saída abre")
+	await get_tree().create_timer(1.6).timeout
+
+
+## Contra um boss: dispara de longe, foge quando ele chega perto e salta por cima.
+func fight(hero: Player, boss: Enemy, time: int) -> void:
+	var away := boss.global_position.x - hero.global_position.x
+	var far := 110.0 if Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right") else 70.0 # quem já vai a fugir, foge mais um bocado
+	var corner: bool = hero.global_position.x < 40.0 if away > 0.0 else hero.global_position.x > scene().size.x * 16.0 - 40.0
+	var side: int = 0 if absf(away) > far else 1 if (away < 0.0) != corner else -1
+	if side == 0:
+		hero.face(away)
+	press("move_left", side < 0)
+	press("move_right", side > 0)
+	var shots := scene().get_children().filter(func(node: Node) -> bool: return node is Projectile and node._targets == "player" and absf(node.global_position.x - hero.global_position.x) < 40.0)
+	press("jump", absf(away) < 55.0 or not shots.is_empty())
+	press("action_2", side == 0 and time % 20 < 3)
+
+
 ## Salta com o botão carregado durante tantos quadros, e devolve quantos quadrados subiu.
 func jump(held: int, from := INF) -> float:
 	var hero := player()
@@ -307,6 +398,8 @@ func levels() -> void:
 	Game.do("play")
 	await frames(8)
 	var number := 1
+	var tries := 0
+	var fought := false
 	while Game.has_level(number):
 		var won := false
 		var hero := player()
@@ -325,6 +418,13 @@ func levels() -> void:
 				var away: Vector2 = thing.global_position - hero.global_position
 				if (thing is Enemy and not thing.dead or thing is Trap and thing.impact.damage > 0) and away.x > 0.0 and away.x < 34.0 and absf(away.y) < 24.0:
 					danger = true
+			var bosses := get_tree().get_nodes_in_group("bosses")
+			if bosses and absf(bosses[0].global_position.x - hero.global_position.x) < 170.0:
+				fought = true
+				fight(hero, bosses[0], time)
+				await frames(1)
+				continue
+			press("move_left", false)
 			press("move_right")
 			if hero.is_on_floor() and (gap or wall or danger):
 				held = held + 1 if Input.is_action_pressed("jump") else 0
@@ -340,7 +440,14 @@ func levels() -> void:
 				break
 			await frames(1)
 		release()
-		check(won, "o nível %d passa-se do princípio ao fim (%d s, %d vidas)" % [number, time / 60, Game.health])
+		if not won and fought and tries < 3: # como uma pessoa, tenta outra vez a partir do ponto de controlo
+			tries += 1
+			fought = false
+			await get_tree().create_timer(1.8).timeout
+			Game.do("retry")
+			await frames(8)
+			continue
+		check(won, "o nível %d passa-se do princípio ao fim (%d s, %d vidas, %d derrotas)" % [number, time / 60, Game.health, tries])
 		if not won:
 			return
 		await get_tree().create_timer(1.6).timeout

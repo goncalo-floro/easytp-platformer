@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="1_theme_tres"]
 [ext_resource type="Script" path="res://src/ui/hearts.gd" id="2_hearts_gd"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/heart_empty.png" id="4_heart_empty_png"]
 [ext_resource type="Texture2D" path="res://assets/sprites/coin.png" id="5_coin_png"]
 [ext_resource type="Script" path="res://src/ui/counter.gd" id="6_counter_gd"]
+[ext_resource type="Script" path="res://src/ui/boss.gd" id="7_boss_gd"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
 atlas = ExtResource("5_coin_png")
@@ -46,3 +47,13 @@ text = "{coins}"
 horizontal_alignment = 0
 vertical_alignment = 1
 script = ExtResource("6_counter_gd")
+
+[node name="Boss" type="Control" parent="."]
+offset_left = 60
+offset_top = 154
+offset_right = 260
+offset_bottom = 174
+theme = ExtResource("1_theme_tres")
+script = ExtResource("7_boss_gd")
+color = Color(0.8941, 0.2824, 0.3529, 1)
+back = Color(0.1686, 0.1333, 0.2196, 1)

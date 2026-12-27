@@ -18,6 +18,14 @@ enum Behaviour {
 @export var hurt_sound: AudioStream
 @export var die_sound: AudioStream
 
+@export_group("Boss")
+@export var boss := false ## Tem barra de vida, não é empurrado nem atordoado, e a saída só abre quando morre.
+@export var title := ""
+@export_range(1, 9) var phases := 1 ## A vida divide-se por elas.
+@export var rage := 1.3 ## Quantas vezes mais rápido fica em cada fase.
+
+var phase := 1
+
 var _clock := 0.0
 var _path_time := 0.0
 var _flash := 0.0
@@ -28,6 +36,8 @@ var _flash := 0.0
 func _ready() -> void:
 	super()
 	face(travel.x if travel.x else -1.0)
+	if boss:
+		add_to_group("bosses")
 
 
 func _physics_process(delta: float) -> void:
@@ -40,6 +50,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var player: Player = get_tree().get_first_node_in_group("player")
 	var away := player.global_position - global_position if player and not player.dead else Vector2(INF, INF)
+	if boss and absf(away.x) < sight * TILE:
+		Game.meet_boss(self)
 	if stunned <= 0.0 and not current:
 		_try_attack(away)
 	var moved := run_move() if current else false
@@ -60,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	_touch_player(player)
 	if not current:
 		show_animation([&"hurt", &"idle"] if _flash > 0.0 or stunned > 0.0 else [&"run", &"idle"] if absf(velocity.x) > 3.0 or flying else [&"idle"])
-	sprite.modulate = Color(3, 3, 3) if _flash > 0.12 else status_color()
+	sprite.modulate = Color(3, 3, 3) if fmod(_flash, 0.2) > 0.12 else status_color()
 
 
 func _try_attack(away: Vector2) -> void:
@@ -108,10 +120,42 @@ func _fly(delta: float) -> void:
 		face(position.x - before.x)
 
 
+func walk_speed() -> float:
+	return super() * pow(rage, phase - 1)
+
+
+func cooldown_of(move: Move) -> float:
+	return super(move) / pow(rage, phase - 1)
+
+
+func can_start(move: Move) -> bool:
+	return move.phase <= phase and super(move)
+
+
+func receive(impact: Impact, from: Vector2) -> bool:
+	if boss:
+		impact = impact.duplicate()
+		impact.knockback = Vector2.ZERO
+		impact.stun = 0.0
+		impact.root = 0.0
+	return super(impact, from)
+
+
+func _next_phase() -> void:
+	var now := mini(phases, 1 + (max_health - health) * phases / max_health)
+	if now > phase:
+		phase = now
+		stop_move()
+		_cooldowns.clear()
+		_flash = 0.7
+		Sound.play("boss_phase")
+
+
 func _touch_player(player: Player) -> void:
 	if not player or player not in $Hitbox.get_overlapping_bodies():
 		return
-	if can_be_stomped and player.is_stomping(global_position.y):
+	var tall: float = $Shape.shape.size.y
+	if can_be_stomped and player.is_stomping(global_position.y) and (tall < 20.0 or player.global_position.y < global_position.y - tall * 0.5):
 		player.bounce()
 		Sound.play("stomp")
 		var stomp := Impact.new()
@@ -124,6 +168,7 @@ func _touch_player(player: Player) -> void:
 func _hurt() -> void:
 	_flash = 0.2
 	if health > 0:
+		_next_phase()
 		if hurt_sound:
 			Sound.play_stream(hurt_sound)
 		else:
@@ -136,6 +181,7 @@ func _die() -> void:
 	else:
 		Sound.play("enemy_die")
 	collision_layer = 0
+	remove_from_group("bosses")
 	show_animation([&"die", &"hurt", &"idle"])
 	if not sprite.sprite_frames.has_animation(&"die"):
 		sprite.flip_v = true

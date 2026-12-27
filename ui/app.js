@@ -25,7 +25,7 @@ const TABS = () => ({
   world: [L("Mundo", "World"), root => studio(root, () => [
     listOf("prop", L("Objetos", "Props"), "props", () => Model.make.prop("", L("Objeto novo", "New prop"), "crate", 1, {}), L("Novo objeto", "New prop")), listOf("trap", L("Armadilhas", "Traps"), "traps", () => Model.make.trap("", L("Armadilha nova", "New trap"), "spikes", 1, {}), L("Nova armadilha", "New trap")),
     listOf("world", L("Cenários", "Scenery"), "worlds", () => ({ ...M().worlds[0], name: L("Cenário novo", "New scenery") }), L("Novo cenário", "New scenery")),
-    { kind: "coin", title: L("Moeda", "Coin"), fixed: true, list: () => [Object.assign(M().coin, { id: "coin", name: L("Moeda", "Coin") })] }, { kind: "exit", title: L("Saída", "Exit"), fixed: true, list: () => [Object.assign(M().exit, { id: "exit", name: L("Saída", "Exit") })] }])],
+    { kind: "coin", title: L("Moeda", "Coin"), fixed: true, list: () => [Object.assign(M().coin, { id: "coin", name: L("Moeda", "Coin") })] }, { kind: "checkpoint", title: L("Ponto de controlo", "Checkpoint"), fixed: true, list: () => [Object.assign(M().checkpoint, { id: "checkpoint", name: L("Ponto de controlo", "Checkpoint") })] }, { kind: "exit", title: L("Saída", "Exit"), fixed: true, list: () => [Object.assign(M().exit, { id: "exit", name: L("Saída", "Exit") })] }])],
   levels: [L("Níveis", "Levels"), levelEditor], screens: [L("Ecrãs", "Screens"), screenEditor], sounds: [L("Sons", "Sounds"), soundEditor]
 });
 
@@ -72,7 +72,7 @@ async function findFiles() {
 async function iconOf(side = 128) {
   const frame = M().player.anims.idle.frames[0], [w, h] = Assets.size(frame), canvas = el("canvas", { width: side, height: side }), g = canvas.getContext("2d");
   g.scale(side / 128, side / 128);
-  g.fillStyle = "#a9e0d4"; g.beginPath(); g.roundRect(0, 0, 128, 128, 24); g.fill(); g.imageSmoothingEnabled = false;
+  g.fillStyle = "#a9e0d4"; g.beginPath(); g.roundRect(0, 0, 128, 128, 24); g.fill(); g.imageSmoothingEnabled = M().smooth;
   await Assets.bitmap(Assets.get(frame.image));
   if (frame.image === "player") g.drawImage(Assets.image("player"), 8, 8, 16, 16, 16, 18, 96, 96); else Assets.draw(g, frame, 64, 64, { center: true, scale: 100 / Math.max(w, h) });
   return new Promise(resolve => canvas.toBlob(resolve, "image/png"));

@@ -192,7 +192,7 @@ def play_web(browser, folder, name):
     page.wait_for_timeout(2000)
     k = 390 / 180  # o jogo ocupa a altura toda, ao meio
     tap = lambda x, y: page.touchscreen.tap((844 - 320 * k) / 2 + x * k, y * k)  # noqa: E731
-    tap(90, 114)  # o botão Jogar, que o teste arrastou para a esquerda
+    tap(90, 130)  # o botão Jogar, que o teste arrastou para a esquerda
     page.wait_for_timeout(1500)
     if SHOTS:
         page.screenshot(path=os.path.join(SHOTS, f"{name}-phone.png"))
@@ -248,6 +248,7 @@ def main(playwright, name):
         shown().get_by_label("Tamanho do desenho").fill("1.5")
         shown().get_by_label("Saltos extra no ar").fill("1")
         shown().get_by_label("Saltar nas paredes").check()
+        shown().get_by_label("Imagens suaves").check()
         press("Andar")
         upload("Trocar todas", picture(os.path.join(home, "corrida.png"), 40, 40, 3), frames=3)
         expect(shown().locator(".frames button")).to_have_count(3)
@@ -280,6 +281,13 @@ def main(playwright, name):
         shown().get_by_label("Nome").fill("Perseguidor")
         shown().get_by_label("Comportamento").select_option("3")
         shown().get_by_role("button", name="Novo movimento").click()
+        shown().get_by_role("button", name="Geral", exact=True).click()
+        shown().get_by_label("É um boss").check()
+        shown().get_by_label("Fases").fill("2")
+        press("Movimento novo")
+        shown().get_by_label("Só a partir da fase").fill("2")
+        assert frame.evaluate("(e => [e.boss, e.phases, e.moves[0].phase])(M().enemies.at(-1))") == [True, 2, 2]
+        shown().get_by_role("button", name="Geral", exact=True).click()
         shot("enemies")
         tab("Projéteis")
         press("Semente")
@@ -292,6 +300,9 @@ def main(playwright, name):
         shown().get_by_role("button", name="Novo objeto").click()
         shown().get_by_label("Nome").fill("Nuvem")
         shown().get_by_label("Mexe-se").check()
+        shown().get_by_role("button", name="Ponto de controlo").click()
+        shown().get_by_role("button", name="Apagado").click()
+        shot("world")
         shown().get_by_role("button", name="Moeda").click()
 
         # Níveis: outro nível, com chão, objetos, percurso, zona e saída
@@ -302,7 +313,7 @@ def main(playwright, name):
 
         def at(x, y):
             b = level.bounding_box()
-            size = b["height"] / frame.evaluate("M().levels[2].tiles.length")
+            size = b["height"] / frame.evaluate("M().levels[3].tiles.length")
             return b["x"] + (x + 0.5) * size, b["y"] + (y + 0.5) * size
 
         def drag(a, b):
@@ -314,42 +325,44 @@ def main(playwright, name):
         shown().get_by_role("button", name="Borracha").click()
         drag((8, 10), (9, 10))
         drag((8, 11), (9, 11))
-        assert frame.evaluate("M().levels[2].tiles[10].slice(6, 12)") == "##..##"
+        assert frame.evaluate("M().levels[3].tiles[10].slice(6, 12)") == "##..##"
         shown().get_by_role("button", name="Moeda").click()
         page.mouse.click(*at(5, 9))
         shown().get_by_role("button", name="Perseguidor").click()
         page.mouse.click(*at(14, 9))
         shown().get_by_role("button", name="Cola").click()
         page.mouse.click(*at(6, 9))
+        shown().get_by_role("button", name="Ponto de controlo").click()
+        page.mouse.click(*at(3, 9))
         shown().get_by_role("button", name="Nuvem").click()
         page.mouse.click(*at(4, 6))
         shown().get_by_label("Para baixo").fill("-1.5")
-        assert frame.evaluate("(o => [o.dx, o.dy])(M().levels[2].objects.at(-1))") == [4, -1.5]
+        assert frame.evaluate("(o => [o.dx, o.dy])(M().levels[3].objects.at(-1))") == [4, -1.5]
         shown().get_by_role("button", name="Zona").click()
         drag((10, 4), (15, 9))
         shown().get_by_label("Gravidade").fill("0.3")
-        zone = frame.evaluate("M().levels[2].zones[0]")
+        zone = frame.evaluate("M().levels[3].zones[0]")
         assert [zone[key] for key in "xywh"] == [10, 4, 6, 6] and zone["env"]["gravity"] == 0.3, zone
         shown().get_by_role("button", name="Mexer").click()
         page.mouse.click(*at(5, 9))
         level.press("Delete")
-        assert not frame.evaluate("M().levels[2].objects.some(o => o.type === 'coin')")
+        assert not frame.evaluate("M().levels[3].objects.some(o => o.type === 'coin')")
         shot("levels")
 
         # Ecrãs e sons
         tab("Ecrãs")
         shown().get_by_role("button", name="{game}").click()
         shown().get_by_label("Texto", exact=True).fill("A minha aventura")
-        screen, x = shown().locator(".screen").bounding_box(), frame.evaluate("M().screens.main.elements[2].x")
+        screen, x = shown().locator(".screen").bounding_box(), frame.evaluate("M().screens.main.elements[3].x")
         point = lambda px, py: (screen["x"] + px / 320 * screen["width"], screen["y"] + py / 180 * screen["height"])  # noqa: E731
-        page.mouse.move(*point(120, 104))
+        page.mouse.move(*point(120, 120))
         page.mouse.down()
-        page.mouse.move(*point(50, 110), steps=5)
+        page.mouse.move(*point(50, 126), steps=5)
         page.mouse.up()
-        assert abs(frame.evaluate("M().screens.main.elements[2].x") - x + 70) <= 2
+        assert abs(frame.evaluate("M().screens.main.elements[3].x") - x + 70) <= 2
         shot("screens")
         tab("Sons")
-        for field, sound in (("Carregar num botão", "clique.wav"), ("Nível 3", "tema.wav"), ("Saltar", "boing.wav")):
+        for field, sound in (("Carregar num botão", "clique.wav"), ("Nível 4", "tema.wav"), ("Saltar", "boing.wav")):
             beep(os.path.join(home, sound))
             shown().get_by_label(field, exact=True).select_option("+")
             choose(sound)
@@ -384,7 +397,7 @@ def main(playwright, name):
         frame = page.locator("iframe.tool").element_handle().content_frame()
         expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
         saved = frame.evaluate("[M().hero, M().levels.length, M().player.moves[3].name, Object.keys(M().assets).sort().join()]")
-        assert saved == ["cat", 3, "Pontapé", "boing,clique,cola,corrida,tema"], saved
+        assert saved == ["cat", 4, "Pontapé", "boing,clique,cola,corrida,tema"], saved
 
         # Um ficheiro que mudou de sítio: a ferramenta pede-o outra vez, e procura os outros ao lado
         os.mkdir(os.path.join(home, "sons"))
@@ -403,7 +416,7 @@ def main(playwright, name):
         page.get_by_role("button", name="Criar projeto").click()
         expect(page.locator(".done")).to_contain_text("Projeto criado")
         project = os.path.join(home, "Feito na interface")
-        for path in ("src/levels/level_3.tscn", "src/characters/enemies/perseguidor/perseguidor.tscn", "src/world/traps/cola.tscn", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav", "assets/audio/ui/clique.wav", "assets/audio/music/tema.wav", "platformer.json", "assets/icon.png"):
+        for path in ("src/levels/level_4.tscn", "src/characters/enemies/perseguidor/perseguidor.tscn", "src/world/traps/cola.tscn", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav", "assets/audio/ui/clique.wav", "assets/audio/music/tema.wav", "platformer.json", "assets/icon.png"):
             assert os.path.isfile(os.path.join(project, *path.split("/"))), path
         with open(os.path.join(project, "platformer.json"), encoding="utf-8") as file:
             text = file.read()
@@ -432,7 +445,7 @@ def main(playwright, name):
         python, web = os.path.join(home, "Em Python"), os.path.join(home, "Pronto", "browser")
         assert sorted(os.listdir(python)) == [".easytp.json", ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md", "assets", "build.py", "check.py", "data", "main.py", "platformer.json", "requirements.txt", "src"], os.listdir(python)
         assert not [f for _, _, files in os.walk(python) for f in files if f.endswith((".tscn", ".gd", ".tres"))]
-        for path in ("data/levels/level_3.json", "data/enemies/perseguidor.json", "data/traps/cola.json", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
+        for path in ("data/levels/level_4.json", "data/enemies/perseguidor.json", "data/traps/cola.json", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
             assert os.path.isfile(os.path.join(python, *path.split("/"))), path
         assert sorted(os.listdir(web)) == ["GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html", "manifest.json"], os.listdir(web)
         assert sorted(os.listdir(os.path.join(home, "Pronto"))) == [".easytp.json", "browser"], "a app não leva programas"
@@ -447,7 +460,7 @@ def main(playwright, name):
         assert not errors, errors
         if os.environ.get("GODOT"):
             out = run.play(project, os.path.join(SHOTS, "game") if SHOTS else "")
-            assert "\nOK" in out and "SCRIPT ERROR" not in out, out[-3000:]
+            assert "\nOK" in out and "SCRIPT ERROR" not in out, "\n".join(line for line in out.splitlines() if not line.startswith(("ERROR: Tex", "   at:")))[-3000:]
         print(f"OK {name} {browser.version}", flush=True)
         browser.close()
         server.shutdown()
@@ -467,7 +480,7 @@ def languages(browser, address):
         with page.expect_navigation():
             choice.select_option(code)
         page.get_by_role("tab", name=tab).click()  # sem nada mudado, o exemplo também muda de língua
-        expect(page.locator("main:not([hidden]) .side").get_by_role("button", name=enemy)).to_be_visible()
+        expect(page.locator("main:not([hidden]) .side").get_by_role("button", name=enemy, exact=True)).to_be_visible()
         expect(choice).to_have_value(code)
     page.get_by_role("tab", name="Personagem").click()
     page.get_by_label("Corações", exact=True).fill("7")
@@ -590,7 +603,7 @@ def site(playwright, name, folders=False):
         if os.environ.get("GODOT"):
             os.environ["SIMPLE"] = "1"
             out = run.play(project, "")
-            assert "\nOK" in out and "SCRIPT ERROR" not in out, out[-3000:]
+            assert "\nOK" in out and "SCRIPT ERROR" not in out, "\n".join(line for line in out.splitlines() if not line.startswith(("ERROR: Tex", "   at:")))[-3000:]
         print(f"OK site em {name}", flush=True)
         browser.close()
         server.shutdown()

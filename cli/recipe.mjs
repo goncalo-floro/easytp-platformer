@@ -20,12 +20,14 @@ export function read(recipe, folder, say) {
         for (const key of Object.keys(value)) if (!known.includes(key)) bad(`${where}.${key}`, `não existe. Podes usar: ${known.join(', ')}`, `doesn't exist. You can use: ${known.join(', ')}`);
         return true;
     };
-    only('recipe', recipe, ['name', 'description', 'language', 'hero', 'texts', 'player', 'enemies', 'traps', 'props', 'projectiles', 'worlds', 'coin', 'exit', 'levels', 'world', 'screens', 'style', 'sounds', 'volumes', 'keys']);
+    only('recipe', recipe, ['name', 'description', 'language', 'hero', 'smooth', 'texts', 'player', 'enemies', 'traps', 'props', 'projectiles', 'worlds', 'coin', 'exit', 'checkpoint', 'levels', 'world', 'screens', 'style', 'sounds', 'volumes', 'keys']);
     const language = recipe.language ?? 'pt', texts = recipe.texts ?? {}, known = Object.keys(Model.create.texts('en'));
     if (!['pt', 'en', 'es', 'fr', 'de'].includes(language)) bad('language', 'tem de ser pt, en, es, fr ou de', 'must be pt, en, es, fr or de');
     only('texts', texts, known);
     const model = Model.create(language, texts);
     if (recipe.hero !== undefined) ['sprout', 'cat', 'robot'].includes(recipe.hero) ? model.hero = recipe.hero : bad('hero', 'tem de ser sprout, cat ou robot', 'must be sprout, cat or robot');
+
+    if (recipe.smooth !== undefined) typeof recipe.smooth === 'boolean' ? model.smooth = recipe.smooth : bad('smooth', 'tem de ser true ou false', 'must be true or false');
 
     // ---------- ficheiros da pessoa ----------
     function asset(where, file, kind, track = 'sfx') {
@@ -55,7 +57,7 @@ export function read(recipe, folder, say) {
         if (image === undefined) return { ...before, fps, loop };
         const found = asset(where, image, 'image');
         if (!found) return before;
-        const count = value.frames ?? (found.builtin ? { player: 17, coin: 4, electric: 4, torch: 3, heart: 1, heart_empty: 1, spikes: 1, crate: 1 }[found.id] ?? (found.kind === 'image' && /_(tiles|sky|far|near)$/.test(found.id) ? 1 : 2) : frames), last = value.to ?? count - 1;
+        const count = value.frames ?? (found.builtin ? { player: 17, coin: 4, checkpoint: 3, electric: 4, torch: 3, heart: 1, heart_empty: 1, spikes: 1, crate: 1 }[found.id] ?? (found.kind === 'image' && /_(tiles|sky|far|near)$/.test(found.id) ? 1 : 2) : frames), last = value.to ?? count - 1;
         if (!(from >= 0 && last < count && from <= last)) return bad(where, `from e to têm de estar entre 0 e ${count - 1}`, `from and to must be between 0 and ${count - 1}`), before;
         return Model.make.anim(Model.make.strip(found.id, count, from, last + 1), fps, loop);
     }
@@ -99,12 +101,13 @@ export function read(recipe, folder, say) {
         for (const [id, m] of Object.entries(value)) {
             const at = `${where}.${id}`, index = thing.moves.findIndex(x => x.id === id);
             if (m === null || m === false) { if (index >= 0) thing.moves.splice(index, 1); continue; }
-            if (!only(at, m, ['name', 'key', 'where', 'cooldown', 'can_move', 'range', 'anim', 'effects'])) continue;
+            if (!only(at, m, ['name', 'key', 'where', 'cooldown', 'can_move', 'range', 'phase', 'anim', 'effects'])) continue;
             const own = Model.slug(id), move = index >= 0 ? thing.moves[index] : Model.make.move({ id: own, name: id, key: 'JKLUIO'[thing.moves.length] ?? 'J', anim: { ...thing.anims.idle, loop: false } });
             if (Object.keys(thing.anims).includes(own) || ['idle', 'run', 'jump', 'fall', 'hurt', 'win', 'wall', 'die'].includes(own)) bad(at, 'esse nome já é o de uma animação', 'that name is already an animation');
-            simple(at, move, m, ['name', 'key', 'cooldown', 'can_move', 'range']);
+            simple(at, move, m, ['name', 'key', 'cooldown', 'can_move', 'range', 'phase']);
             if (m.key !== undefined && !isPlayer) bad(`${at}.key`, 'só o boneco usa teclas', 'only the player uses keys');
             if (m.range !== undefined && isPlayer) bad(`${at}.range`, 'só os inimigos usam range', 'only enemies use range');
+            if (m.phase !== undefined && isPlayer) bad(`${at}.phase`, 'só os bosses usam phase', 'only bosses use phase');
             if (m.where !== undefined) move.where = one(`${at}.where`, m.where, WHERE);
             if (m.anim !== undefined) move.anim = { ...anim(`${at}.anim`, m.anim, move.anim), loop: false };
             if (m.effects !== undefined && only(`${at}.effects`, m.effects, Object.keys(m.effects ?? {}))) {
@@ -143,7 +146,7 @@ export function read(recipe, folder, say) {
     }
     // ---------- inimigos, armadilhas, objetos, projéteis e mundos ----------
     const GROUPS = {
-        enemies: { simple: ['name', 'health', 'speed', 'size', 'faces_left', 'sight', 'wave', 'stompable'], more: ['behaviour', 'contact', 'hurt_sound', 'die_sound', 'anims', 'moves'] },
+        enemies: { simple: ['name', 'health', 'speed', 'size', 'faces_left', 'sight', 'wave', 'stompable', 'boss', 'phases', 'rage'], more: ['behaviour', 'contact', 'hurt_sound', 'die_sound', 'anims', 'moves'] },
         traps: { simple: ['name', 'size', 'hits_enemies', 'moves', 'speed', 'time_on', 'time_off', 'closes', 'reopens'], more: ['impact', 'off', 'sound'] },
         props: { simple: ['name', 'size', 'front', 'moves', 'speed', 'pause', 'turns'], more: ['solid'] },
         projectiles: { simple: ['name', 'size', 'speed', 'angle', 'gravity', 'lifetime', 'pierces', 'bounces', 'spin'], more: ['impact'] }
@@ -181,17 +184,19 @@ export function read(recipe, folder, say) {
         }
         model.worlds = [...model.worlds.filter(w => w.id !== id), world];
     }
-    for (const id of ['coin', 'exit']) if (recipe[id] !== undefined && only(id, recipe[id], ['image', 'frames', 'fps', 'size'])) {
-        const { size, ...rest } = recipe[id];
+    for (const id of ['coin', 'exit', 'checkpoint']) if (recipe[id] !== undefined && only(id, recipe[id], ['image', 'frames', 'fps', 'size', ...(id === 'checkpoint' ? ['off'] : [])])) {
+        const { size, off, ...rest } = recipe[id];
         if (size !== undefined) model[id].size = size;
         if (Object.keys(rest).length) model[id].anim = anim(id, rest, model[id].anim);
+        if (off !== undefined) model[id].off = anim(`${id}.off`, off, model[id].off);
+        else if (rest.image !== undefined) model[id].off = model[id].off && Model.make.anim(model[id].anim.frames.slice(0, 1));
     }
 
     // ---------- níveis ----------
     const isWorld = (where, id) => model.worlds.some(w => w.id === id) || (bad(where, `não há o mundo “${id}”. Há: ${model.worlds.map(w => w.id).join(', ')}`, `there is no world “${id}”. There are: ${model.worlds.map(w => w.id).join(', ')}`), false);
     const world = recipe.world !== undefined && isWorld('world', recipe.world) ? recipe.world : 'forest';
     model.levels.forEach(l => { l.world = world; });
-    const find = ref => { for (const [group, type] of Object.entries(KINDS)) if (model[group].some(x => x.id === ref)) return [type, ref]; return ['player', 'exit', 'coin'].includes(ref) ? [ref] : null; };
+    const find = ref => { for (const [group, type] of Object.entries(KINDS)) if (model[group].some(x => x.id === ref)) return [type, ref]; return ['player', 'exit', 'coin', 'checkpoint'].includes(ref) ? [ref] : null; };
     if (recipe.levels !== undefined) {
         if (!Array.isArray(recipe.levels) || !recipe.levels.length) bad('levels', 'tem de ser uma lista com pelo menos um nível', 'must be a list with at least one level');
         else model.levels = recipe.levels.map((l, i) => {

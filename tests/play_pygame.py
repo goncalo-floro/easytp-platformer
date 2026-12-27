@@ -218,11 +218,83 @@ def rules():
     check(game.level and game.level_number == 1 and game.health == game.max_health, "tentar outra vez volta ao nível com os corações todos")
 
 
+def progress():
+    """Pontos de controlo, continuar e bosses."""
+    saved = data.SAVES / "progress.json"
+    saved.unlink(missing_ok=True)
+    game.do("menu")
+    check(not button("continue").enabled and game.screen.chosen is button("play"), "sem nada guardado não se pode continuar")
+    shot("menu_new")
+    game.do("play")
+    frames(6)
+    check(not saved.exists(), "começar de novo não guarda nada")
+    hero = game.level.player
+    coin = thing("Coin", None)
+    hero.x, hero.y = coin.x, coin.y - 2
+    frames(4)
+    point = thing("Checkpoint", None)
+    hero.x, hero.y = point.x, point.y - 2
+    frames(6)
+    check(point.on and saved.exists() and game.coins == 1, "o ponto de controlo acende-se e guarda")
+    shot("checkpoint")
+    frames(20)
+    coins = lambda: [t for t in game.level.things if type(t).__name__ == "Coin"]  # noqa: E731
+    left, other = len(coins()), coins()[0]
+    hero.x, hero.y = other.x, other.y - 2
+    frames(4)
+    check(game.coins == 2, "apanha outra moeda depois")
+    game.do("retry")
+    frames(6)
+    hero = game.level.player
+    check(abs(hero.x - point.x) < 4 and thing("Checkpoint", None).on and game.coins == 1 and len(coins()) == left, "tentar outra vez começa lá, só com as moedas de então")
+    again = main.Game(main.NAME)  # como se se tivesse fechado e aberto o jogo
+    again.do("continue")
+    check(again.level and again.level_number == 1 and abs(again.level.player.x - point.x) < 4 and again.coins == 1, "continuar volta ao mesmo sítio")
+    game.do("restart")
+    frames(6)
+    check(game.level.player.x < 100 and game.coins == 0 and not thing("Checkpoint", None).on, "repetir o nível começa do princípio")
+
+    hero = open_level(3)
+    boss, way = game.level.enemies[0], next(t for t in game.level.things if type(t).__name__ == "Exit")
+    hero.x, hero.y = way.x, way.y
+    frames(5)
+    check(way.closed and not hero.finished, "com o boss vivo, a saída está fechada")
+    hero.x = boss.x - 100
+    frames(4)
+    check(game.level.boss is boss, "o boss vê o boneco e aparece a barra")
+    slow = boss.walk_speed()
+    boss.vx = 0
+    boss.receive({"damage": 3, "stun": 2, "knockback": [300, -300]}, hero.x)
+    check(boss.phase == 2 and boss.stunned == 0 and boss.vy >= 0 and boss.walk_speed() > slow, "muda de fase, fica mais rápido, e não é empurrado nem atordoado")
+    for _ in range(40):
+        frames(1)
+        game.draw()
+    shot("boss")
+    boss.receive({"damage": 9}, hero.x)
+    hero.x, hero.y = way.x, way.y
+    frames(5)
+    check(boss.dead and hero.finished, "morto o boss, a saída abre")
+
+
+def fight(level, hero, boss, time):
+    """Contra um boss: dispara de longe, foge quando ele chega perto e salta por cima."""
+    away = boss.x - hero.x
+    far = 110 if game.input.held("move_left") or game.input.held("move_right") else 70  # quem já vai a fugir, foge mais um bocado
+    corner = away > 0 and hero.x < 40 or away < 0 and hero.x > level.columns * 16 - 40
+    side = 0 if abs(away) > far else 1 if (away < 0) != corner else -1
+    if not side:
+        hero.face(away)
+    press("move_left", side < 0)
+    press("move_right", side > 0)
+    press("jump", abs(away) < 55 or any(abs(s.x - hero.x) < 40 and s.targets == "player" for s in level.shots))
+    press("action_2", not side and time % 20 < 3)
+
+
 def levels():
     """Um jogador simples: anda para a direita e salta quando há um buraco, uma parede ou perigo à frente."""
     game.do("play")
     frames(8)
-    number = 1
+    number, tries, fought = 1, 0, False
     while game.has_level(number):
         level, held, won, time = game.level, 0, False, 0
         hero = level.player
@@ -233,6 +305,15 @@ def levels():
             gap = hero.on_floor and not any(ground(x + 1, y + down) for down in range(1, 5))
             things = [e for e in level.enemies if not e.dead] + [t for t in level.things if t.info.get("impact", {}).get("damage")]
             danger = any(0 < t.x - hero.x < 34 and abs(t.y - hero.y) < 24 for t in things)
+            boss = next((e for e in level.enemies if e.info["boss"] and not e.dead and abs(e.x - hero.x) < 170), None)
+            if boss:
+                fought = True
+                fight(level, hero, boss, time)
+                frames(1)
+                if game.screen:
+                    break
+                continue
+            press("move_left", False)
             press("move_right")
             if hero.on_floor and (gap or ground(x + 1, y) or danger):
                 held = held + 1 if game.input.held("jump") else 0
@@ -246,7 +327,12 @@ def levels():
                 break
             frames(1)
         game.input.clear()
-        check(won, f"o nível {number} passa-se do princípio ao fim ({time // 60} s, {game.health} vidas)")
+        if not won and fought and tries < 3 and game.screen:  # como uma pessoa, tenta outra vez a partir do ponto de controlo
+            tries, fought = tries + 1, False
+            game.do("retry")
+            frames(8)
+            continue
+        check(won, f"o nível {number} passa-se do princípio ao fim ({time // 60} s, {game.health} vidas, {tries} derrotas)")
         if not won:
             return
         frames(100)
@@ -297,7 +383,8 @@ def menus():
     click(button("back"))
     check(not game.overlays and game.screen.name == "main", "e volta ao menu")
     game.screen.chosen = game.screen.widgets[-1]
-    key(pygame.K_DOWN)  # dá a volta e escolhe o primeiro
+    key(pygame.K_DOWN)  # dá a volta e escolhe o primeiro que se pode usar
+    check(game.screen.chosen.enabled, "as setas saltam o que está apagado")
     game.screen.chosen = button("play")
     key(pygame.K_RETURN)
     frames(10)
@@ -318,6 +405,7 @@ def menus():
 
 if "SIMPLE" not in os.environ:
     rules()
+    progress()
 levels()
 menus()
 print("FALHOU" if failed else "OK")

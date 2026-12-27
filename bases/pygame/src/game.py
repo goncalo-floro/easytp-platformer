@@ -1,4 +1,6 @@
 """Guarda os corações, as moedas e o nível em que se está, e muda de ecrã."""
+import json
+
 import pygame
 
 from . import data
@@ -10,6 +12,7 @@ from .world.level import Level
 
 STEP = 1 / 60  # o jogo anda sempre a este passo, seja qual for o computador
 SIZE = (1280, 720)
+PROGRESS = "progress.json"
 
 
 class Game:
@@ -22,11 +25,15 @@ class Game:
         self.settings = Settings(info)
         self.input = Input(self.settings)
         self.view = None
+        self._smooth = info["smooth"]
         self._window()
         self.sound = Sound(info["sounds"], self.settings)
         self.health = self.max_health = self.coins = 0
         self.level_number = 1
         self._coins_before_level = 0
+        self.checkpoint = None  # o último ponto de controlo deste nível
+        self.taken = []  # as moedas que já se apanharam neste nível
+        self._at_checkpoint = None  # o que se tinha ao tocar no ponto de controlo
         self.level = None
         self.hud = Screen(self, "hud", music=False)
         self.screen = None  # o ecrã inteiro que se vê quando não se está num nível
@@ -43,7 +50,7 @@ class Game:
         if self.view:
             self.view.resize(window)
         else:
-            self.view = View(window)
+            self.view = View(window, self._smooth)
 
     def set_fullscreen(self, on):
         self.settings.fullscreen = on
@@ -55,10 +62,32 @@ class Game:
         return data.exists(f"levels/level_{number}.json")
 
     def go_to_level(self, number):
+        if not self.has_level(number):
+            return
         self.level_number = number
         self._coins_before_level = self.coins
+        self.checkpoint, self.taken, self._at_checkpoint = None, [], None
+        if number > 1:
+            self._save()
+        self._start_level()
+
+    def _start_level(self):
         self.screen, self.overlays = None, []
-        self.level = Level(self, number)
+        self.level = Level(self, self.level_number)
+
+    def reach_checkpoint(self, point):
+        self.checkpoint = point
+        self._at_checkpoint = {"point": point, "coins": self.coins, "taken": list(self.taken)}
+        self._save()
+
+    def _retry(self):
+        """Volta ao último ponto de controlo ou, se não houver, ao princípio do nível."""
+        if not self._at_checkpoint:
+            self.coins = self._coins_before_level
+            self.go_to_level(self.level_number)
+            return
+        self.checkpoint, self.coins, self.taken = self._at_checkpoint["point"], self._at_checkpoint["coins"], list(self._at_checkpoint["taken"])
+        self._start_level()
 
     def leave_level(self, destination):
         """destination é um nível, 0 para o fim do jogo, ou -1 para o nível seguinte."""
@@ -66,7 +95,33 @@ class Game:
         if after > 0 and self.has_level(after):
             self.go_to_level(after)
         else:
+            try:
+                (data.SAVES / PROGRESS).unlink()
+            except OSError:
+                pass
             self._open("won")
+
+    # ---------- guardar o progresso: sozinho, ao chegar a um nível novo e a cada ponto de controlo ----------
+    def _save(self):
+        progress = {"level": self.level_number, "coins": self._coins_before_level, "checkpoint": self._at_checkpoint}
+        try:
+            (data.SAVES / PROGRESS).write_text(json.dumps(progress), encoding="utf-8")
+        except OSError:
+            pass  # numa pasta em que não se pode escrever, joga-se na mesma
+
+    def progress(self):
+        """O que está guardado, ou None."""
+        try:
+            saved = json.loads((data.SAVES / PROGRESS).read_text(encoding="utf-8"))
+            return saved if self.has_level(saved["level"]) else None
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def _continue(self):
+        saved = self.progress()
+        if saved:
+            self.level_number, self._coins_before_level, self._at_checkpoint = saved["level"], saved["coins"], saved["checkpoint"]
+            self._retry()
 
     def game_over(self):
         self._open("lost")
@@ -89,7 +144,11 @@ class Game:
         if action == "play":
             self.coins = 0
             self.go_to_level(1)
+        elif action == "continue":
+            self._continue()
         elif action == "retry":
+            self._retry()
+        elif action == "restart":
             self.coins = self._coins_before_level
             self.go_to_level(self.level_number)
         elif action == "menu":

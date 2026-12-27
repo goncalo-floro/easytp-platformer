@@ -27,9 +27,9 @@ O formato está no `RECIPE.md` de https://github.com/goncalo-floro/easytp-platfo
 | Como os inimigos pensam | `src/characters/enemies/enemy.gd` |
 | Golpes, dano, estados | `src/characters/actor.gd` |
 | Números de uma personagem | a cena dela, em `src/characters/`: só a linha do primeiro nó |
-| Armadilhas, objetos, moedas, saídas, zonas | `src/world/` |
+| Armadilhas, objetos, moedas, pontos de controlo, saídas, zonas | `src/world/` |
 | Projéteis | `src/projectiles/projectile.gd` |
-| Passar de nível, corações, moedas | `src/core/game.gd` |
+| Passar de nível, corações, moedas, guardar o progresso | `src/core/game.gd` |
 | Menus | `src/ui/`; `screen.gd` abre e fecha, `choice.gd` é cada botão |
 | Botões no telemóvel | `src/ui/touch.gd` |
 | Sons e teclas | `src/core/sounds.tres` e `src/core/controls.tres` |
@@ -38,6 +38,7 @@ Não leias os `.tscn` de `src/levels/` inteiros: o mapa está em `tile_map_data`
 
 ## Regras
 
+- Um boss é um inimigo com `boss` ligado. Enquanto houver um vivo, a saída está fechada.
 - Um quadrado tem 16 pontos e o ecrã 320 por 180. A posição de uma personagem são os pés, e y cresce para baixo.
 - `Game`, `Sound` e `Settings` existem em todo o lado. Para tocar: `Sound.play("coin")`.
 - O nível seguinte ao `level_1.tscn` é o `level_2.tscn`: o jogo encontra-o sozinho.

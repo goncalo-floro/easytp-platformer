@@ -35,6 +35,12 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/handheld/orientation=4
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [input]
 
 move_left={
@@ -115,7 +121,7 @@ pause={
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
-textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 2d/snap/snap_2d_transforms_to_pixel=true

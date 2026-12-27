@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://src/levels/level.gd" id="1_level_gd"]
 [ext_resource type="Script" path="res://src/core/level_settings.gd" id="2_level_settings_gd"]
@@ -16,11 +16,12 @@
 [ext_resource type="PackedScene" path="res://src/world/traps/saw.tscn" id="14_saw_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/traps/mud.tscn" id="15_mud_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/coin.tscn" id="16_coin_tscn"]
-[ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="17_exit_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/enemies/flyer/flyer.tscn" id="18_flyer_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/enemies/walker/walker.tscn" id="19_walker_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/enemies/plant/plant.tscn" id="20_plant_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/player/player.tscn" id="21_player_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/checkpoint.tscn" id="17_checkpoint_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="18_exit_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/flyer/flyer.tscn" id="19_flyer_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/walker/walker.tscn" id="20_walker_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/plant/plant.tscn" id="21_plant_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/player/player.tscn" id="22_player_tscn"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("2_level_settings_gd")
@@ -75,6 +76,8 @@ tile_set = ExtResource("7_forest_tiles_tres")
 [node name="Traps" type="Node2D" parent="."]
 
 [node name="Coins" type="Node2D" parent="."]
+
+[node name="Checkpoints" type="Node2D" parent="."]
 
 [node name="Exits" type="Node2D" parent="."]
 
@@ -156,25 +159,28 @@ position = Vector2(1208, 144)
 [node name="Coin10" parent="Coins" instance=ExtResource("16_coin_tscn")]
 position = Vector2(1240, 144)
 
-[node name="Exit" parent="Exits" instance=ExtResource("17_exit_tscn")]
+[node name="Checkpoint" parent="Checkpoints" instance=ExtResource("17_checkpoint_tscn")]
+position = Vector2(840, 160)
+
+[node name="Exit" parent="Exits" instance=ExtResource("18_exit_tscn")]
 position = Vector2(1656, 160)
 
-[node name="Flyer" parent="Enemies" instance=ExtResource("18_flyer_tscn")]
+[node name="Flyer" parent="Enemies" instance=ExtResource("19_flyer_tscn")]
 position = Vector2(680, 96)
 travel = Vector2(40, 0)
 
-[node name="Walker" parent="Enemies" instance=ExtResource("19_walker_tscn")]
+[node name="Walker" parent="Enemies" instance=ExtResource("20_walker_tscn")]
 position = Vector2(136, 160)
 travel = Vector2(48, 0)
 
-[node name="Walker2" parent="Enemies" instance=ExtResource("19_walker_tscn")]
+[node name="Walker2" parent="Enemies" instance=ExtResource("20_walker_tscn")]
 position = Vector2(456, 160)
 
-[node name="Walker3" parent="Enemies" instance=ExtResource("19_walker_tscn")]
+[node name="Walker3" parent="Enemies" instance=ExtResource("20_walker_tscn")]
 position = Vector2(1032, 160)
 
-[node name="Plant" parent="Enemies" instance=ExtResource("20_plant_tscn")]
+[node name="Plant" parent="Enemies" instance=ExtResource("21_plant_tscn")]
 position = Vector2(1576, 128)
 
-[node name="Player" parent="." instance=ExtResource("21_player_tscn")]
+[node name="Player" parent="." instance=ExtResource("22_player_tscn")]
 position = Vector2(24, 160)

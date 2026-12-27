@@ -72,18 +72,20 @@ def main():
         # O exemplo do guia tem de funcionar, tal como está escrito.
         with open(os.path.join(run.ROOT, "RECIPE.md"), encoding="utf-8") as file:
             example = json.loads(re.search(r"```json\n(\{.*?\n\})\n```", file.read(), re.S)[1])
-        full = {"name": "Tudo", "language": "en", "hero": "robot", "texts": {"won": "Escaped!"}, "player": {"health": 5, "wall_jump": True, "size": 1.2, "anims": {"win": {"image": "arte/foto.jpg", "frames": 4, "from": 1, "to": 2}}, "moves": {
+        full = {"name": "Tudo", "smooth": True, "checkpoint": {"image": "arte/cores.png", "frames": 4}, "language": "en", "hero": "robot", "texts": {"won": "Escaped!"}, "player": {"health": 5, "wall_jump": True, "size": 1.2, "anims": {"win": {"image": "arte/foto.jpg", "frames": 4, "from": 1, "to": 2}}, "moves": {
                     "dash": None, "uppercut": {"key": "L", "where": "ground", "anim": {"image": "arte/cores.png", "frames": 4, "fps": 12}, "effects": {"1": {"hitbox": [4, -26, 18, 26], "damage": 2, "velocity": [0, -200], "sound": "arte/som.wav"}, "2": {"projectile": "bola", "at": [10, -8]}}}}},
-                "enemies": {"rato": {"image": "arte/paleta.png", "frames": 4, "behaviour": "chase", "contact": {"stun": 0.5}}, "walker": {"health": 3}},
+                "enemies": {"rato": {"image": "arte/paleta.png", "frames": 4, "behaviour": "chase", "contact": {"stun": 0.5}}, "walker": {"health": 3}, "chefe": {"from": "king", "phases": 2, "moves": {"spit": {"phase": 1}}}},
                 "projectiles": {"bola": {"from": "seed", "bounces": 2, "impact": {"slow": 1}}}, "traps": {"fogo": {"image": "arte/cores.png", "frames": 4, "time_on": 1, "impact": {"damage": 2}}}, "props": {"mesa": {"solid": "top"}},
                 "worlds": {"noite": {"from": "snow", "name": "Noite"}}, "world": "noite", "coin": {"size": 1.5}, "sounds": {"jump": {"file": "arte/som.wav", "volume": 0.5}}, "screens": {"main": {"music": "arte/som.wav"}, "won": {"color": "#224466"}}, "style": {"radius": 4}, "keys": {"jump": "W"},
-                "levels": [{"legend": {"r": "rato", "z": {"use": "fogo", "delay": 0.5}, "m": "mesa", "F": {"use": "exit", "to": "end"}}, "env": {"wind": [5, 0]}, "zones": [{"x": 2, "y": 0, "w": 3, "h": 2, "env": {"gravity": 0.5}}], "map": [".P..o..m....r...z.....F.", "#" * 24]}]}
+                "levels": [{"legend": {"r": "rato", "z": {"use": "fogo", "delay": 0.5}, "m": "mesa", "F": {"use": "exit", "to": "end"}}, "env": {"wind": [5, 0]}, "zones": [{"x": 2, "y": 0, "w": 3, "h": 2, "env": {"gravity": 0.5}}], "map": [".P..o..m....r.C.z..B..F.", "#" * 24]}]}
         for recipe in (example, full, {}):
             source = save(os.path.join(temp, "recipe.json"), recipe)
             assert "OK" in game("check", source)
             for base in ("godot", "pygame"):
                 project = game("new", source, temp, "--base", base, "--name", f"{recipe.get('name', 'Vazio')} {base}").strip()
                 check(project, base)
+                levels = os.path.join(project, "src" if base == "godot" else "data", "levels")
+                assert len([n for n in os.listdir(levels) if n.startswith("level_")]) == len(recipe.get("levels", "123")), os.listdir(levels)  # nada do exemplo
                 # Continuar a partir da cópia que ficou no projeto, noutro sítio qualquer.
                 moved = shutil.move(project, os.path.join(temp, "outro " + os.path.basename(project)))
                 with open(os.path.join(moved, "recipe.json"), encoding="utf-8") as file:
@@ -117,7 +119,7 @@ def main():
                 ui.play_web(ui.launch(playwright, "chromium"), os.path.join(ready, "browser"), "firefox")
         assert "Já existe" in game("new", source, temp, "--base", "ready", "--name", "Pronto", ok=False)
         for recipe, text in (({"hero": "cao"}, "hero"), ({"player": {"jumpp": 1}}, "player.jumpp"), ({"player": {"jump": "alto"}}, "player.jump"), ({"enemies": {"x": {"from": "y"}}}, "enemies.x.from"), ({"enemies": {"x": {"image": "nada.png"}}}, "nada.png"),
-                             ({"levels": [{"map": [".P.?", "####"]}]}, "“?” (linha 1, coluna 4)"), ({"levels": [{"map": [".P..", "####"]}]}, "falta um F"), ({"levels": [{"map": ["F...", "####"]}]}, "um P"), ({"levels": []}, "levels"), ({"texts": None}, ""), ({"player": {"moves": {"a": {"effects": {"9": {}}}}}}, "effects.9"),
+                             ({"levels": [{"map": [".P.?", "####"]}]}, "“?” (linha 1, coluna 4)"), ({"levels": [{"map": [".P..", "####"]}]}, "falta um F"), ({"levels": [{"map": ["F...", "####"]}]}, "um P"), ({"levels": []}, "levels"), ({"smooth": 1}, "smooth"), ({"player": {"moves": {"attack": {"phase": 2}}}}, "attack.phase"), ({"texts": None}, ""), ({"player": {"moves": {"a": {"effects": {"9": {}}}}}}, "effects.9"),
                              ([], "objeto"), ({"levels": [None]}, "levels[0]"), ({"levels": [{"map": [".P.F", "####"], "zones": [{}]}]}, "zones[0]")):
             out = game("check", save(os.path.join(temp, "recipe.json"), recipe), ok=recipe == {"texts": None})
             assert text in out and "at file" not in out, (recipe, out)

@@ -24,8 +24,9 @@ for (const language of ['pt', 'en']) {
     // As opções do tool.json entram onde a interface poria os números, e o mundo escolhido no lugar da floresta.
     const files = Object.entries(Godot.build(model, { wrap: option => `{{${option}}}` })).map(([name, text]) =>
         [name, /src\/(levels\/level_|ui\/(main|won|lost))/.test(name) ? text.replaceAll('worlds/forest/', 'worlds/{{theme}}/').replaceAll('levels/forest_tiles', 'levels/{{theme}}_tiles') : text]);
-    write(`language@pygame/${language}`, Object.fromEntries(Object.entries(Pygame.build(model, { wrap: option => `{{${option}}}` })).map(([name, text]) => [name, text.replace(/"(\{\{[a-z-]+\}\})"/g, '$1').replace('"world": "forest"', '"world": "{{theme}}"')])));
+    const data = Object.entries(Pygame.build(model, { wrap: option => `{{${option}}}` })).map(([name, text]) => [name, text.replace(/"(\{\{[a-z-]+\}\})"/g, '$1').replace('"world": "forest"', '"world": "{{theme}}"')]), isLevel = ([name]) => name.startsWith('data/levels/');
+    write(`language@pygame/${language}`, Object.fromEntries(data.filter(file => !isLevel(file))));
+    if (language === 'pt') write('example@pygame', Object.fromEntries(data.filter(isLevel))); // quem não quer o exemplo não fica com os níveis dele
     write(`language/${language}`, Object.fromEntries(files.filter(([name]) => perLanguage(name))));
     if (language === 'pt') write('example', Object.fromEntries(files.filter(([name]) => !perLanguage(name))));
 }
-write('example@pygame', { '.gitkeep': '' });

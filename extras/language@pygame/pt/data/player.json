@@ -33,6 +33,7 @@
     {
       "id": "attack",
       "name": "Golpe",
+      "phase": 1,
       "where": 0,
       "cooldown": 0.35,
       "can_move": true,
@@ -46,6 +47,7 @@
     {
       "id": "shoot",
       "name": "Disparo",
+      "phase": 1,
       "where": 0,
       "cooldown": 0.5,
       "can_move": true,
@@ -55,6 +57,7 @@
     {
       "id": "dash",
       "name": "Investida",
+      "phase": 1,
       "where": 0,
       "cooldown": 0.8,
       "can_move": false,

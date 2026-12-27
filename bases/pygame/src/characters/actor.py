@@ -68,9 +68,12 @@ class Actor(Body):
 
     def start(self, move):
         self.current = move
-        self._cooldowns[move["id"]] = move["cooldown"]
+        self._cooldowns[move["id"]] = self.cooldown_of(move)
         self.sprite.play(move["id"])
         self._enter_frame()
+
+    def cooldown_of(self, move):
+        return move["cooldown"]
 
     def stop_move(self):
         self.current = None

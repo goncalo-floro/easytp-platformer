@@ -9,7 +9,7 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if not body is Player:
 		return
-	Game.add_coin()
+	Game.add_coin(name)
 	Sound.play("coin")
 	$Shape.set_deferred("disabled", true)
 	var tween := create_tween().set_parallel()

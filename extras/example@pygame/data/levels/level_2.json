@@ -51,6 +51,7 @@
     {"type": "trap", "ref": "spikes", "x": 86, "y": 9},
     {"type": "prop", "ref": "torch", "x": 100, "y": 9},
     {"type": "exit", "x": 103, "y": 9},
+    {"type": "checkpoint", "x": 52, "y": 9},
     {"type": "prop", "ref": "bird", "x": 60, "y": 2, "dx": 20, "dy": 1},
     {"type": "enemy", "ref": "plant", "x": 98, "y": 7},
     {"type": "trap", "ref": "saw", "x": 26, "y": 4, "dx": 4, "dy": 0},

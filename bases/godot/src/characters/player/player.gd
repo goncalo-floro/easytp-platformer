@@ -170,6 +170,11 @@ func fall() -> void:
 	$Camera.reset_smoothing()
 
 
+func start_at(place: Vector2) -> void:
+	global_position = place
+	_safe_place = place
+
+
 func win() -> void:
 	finished = true
 	stop_move()

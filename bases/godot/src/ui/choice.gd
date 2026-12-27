@@ -1,5 +1,5 @@
 extends Button
-## Um botão de menu. O que faz está em action: play, retry, menu, options, controls, resume, back ou quit.
+## Um botão de menu. O que faz está em action: play, continue, retry, restart, menu, options, controls, resume, back ou quit.
 
 @export var action := ""
 
@@ -7,12 +7,15 @@ var _quiet := false
 
 
 func _ready() -> void:
-	mouse_entered.connect(grab_focus)
+	mouse_entered.connect(func() -> void: if not disabled: grab_focus())
 	focus_entered.connect(_on_focus)
 	focus_exited.connect(remove_theme_stylebox_override.bind("normal"))
 	pressed.connect(_on_pressed)
 	if action == "quit" and OS.has_feature("web"):
 		hide()
+	if action == "continue" and not Game.has_progress():
+		disabled = true
+		focus_mode = Control.FOCUS_NONE
 
 
 ## Fica escolhido sem fazer barulho.

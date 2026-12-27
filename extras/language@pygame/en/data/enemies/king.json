@@ -1,0 +1,50 @@
+{
+  "name": "Beetle King",
+  "health": 6,
+  "speed": 2,
+  "size": 1,
+  "body": {"w": 30, "h": 26},
+  "faces_left": true,
+  "behaviour": 3,
+  "sight": 16,
+  "wave": 6,
+  "stompable": true,
+  "contact": {"damage": 1, "knockback": [150, -150], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5},
+  "boss": true,
+  "phases": 3,
+  "rage": 1.25,
+  "hurt_sound": null,
+  "die_sound": null,
+  "anims": {
+    "idle": {"fps": 2, "loop": true, "frames": [["assets/sprites/king.png", 0, 2], ["assets/sprites/king.png", 1, 2]]},
+    "run": {"fps": 6, "loop": true, "frames": [["assets/sprites/king.png", 0, 2], ["assets/sprites/king.png", 1, 2]]}
+  },
+  "moves": [
+    {
+      "id": "charge",
+      "name": "Dash",
+      "phase": 1,
+      "where": 1,
+      "cooldown": 3.5,
+      "can_move": false,
+      "anim": {
+        "fps": 7,
+        "loop": false,
+        "frames": [["assets/sprites/king.png", 0, 2], ["assets/sprites/king.png", 1, 2], ["assets/sprites/king.png", 0, 2], ["assets/sprites/king.png", 1, 2]]
+      },
+      "effects": [{"frame": 2, "velocity": [150, 0]}, {"frame": 3, "velocity": [150, 0]}],
+      "range": 9
+    },
+    {
+      "id": "spit",
+      "name": "Spit",
+      "phase": 2,
+      "where": 0,
+      "cooldown": 2.4,
+      "can_move": false,
+      "anim": {"fps": 4, "loop": false, "frames": [["assets/sprites/king.png", 0, 2], ["assets/sprites/king.png", 1, 2]]},
+      "effects": [{"frame": 1, "projectile": "seed", "projectile_position": [20, -20]}],
+      "range": 14
+    }
+  ]
+}

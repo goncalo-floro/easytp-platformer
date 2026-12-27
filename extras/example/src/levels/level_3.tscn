@@ -1,0 +1,91 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://src/levels/level.gd" id="1_level_gd"]
+[ext_resource type="Script" path="res://src/core/level_settings.gd" id="2_level_settings_gd"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/sky.png" id="3_sky_png"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/far.png" id="4_far_png"]
+[ext_resource type="Texture2D" path="res://assets/worlds/{{theme}}/near.png" id="5_near_png"]
+[ext_resource type="PackedScene" path="res://src/world/background.tscn" id="6_background_tscn"]
+[ext_resource type="TileSet" path="res://src/levels/{{theme}}_tiles.tres" id="7_forest_tiles_tres"]
+[ext_resource type="PackedScene" path="res://src/world/props/torch.tscn" id="8_torch_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/coin.tscn" id="9_coin_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/checkpoint.tscn" id="10_checkpoint_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="11_exit_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/king/king.tscn" id="12_king_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/player/player.tscn" id="13_player_tscn"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2_level_settings_gd")
+gravity = 1
+acceleration = 1
+friction = 1
+air_control = 1
+max_fall = 1
+speed = 1
+jump = 1
+wind = Vector2(0, 0)
+
+[node name="Level3" type="Node2D"]
+script = ExtResource("1_level_gd")
+title = "3"
+size = Vector2i(46, 12)
+settings = SubResource("Resource_1")
+music_volume = 1
+
+[node name="Background" parent="." instance=ExtResource("6_background_tscn")]
+sky = ExtResource("3_sky_png")
+far = ExtResource("4_far_png")
+near = ExtResource("5_near_png")
+
+[node name="Decoration" type="TileMapLayer" parent="."]
+z_index = -2
+tile_map_data = PackedByteArray(0, 0, 3, 0, 9, 0, 0, 0, 3, 0, 5, 0, 0, 0, 9, 0, 9, 0, 0, 0, 2, 0, 5, 0, 0, 0, 10, 0, 9, 0, 0, 0, 0, 0, 5, 0, 0, 0, 14, 0, 9, 0, 0, 0, 0, 0, 5, 0, 0, 0, 15, 0, 9, 0, 0, 0, 1, 0, 5, 0, 0, 0, 20, 0, 9, 0, 0, 0, 3, 0, 5, 0, 0, 0, 21, 0, 9, 0, 0, 0, 0, 0, 5, 0, 0, 0, 26, 0, 9, 0, 0, 0, 2, 0, 5, 0, 0, 0, 27, 0, 9, 0, 0, 0, 0, 0, 5, 0, 0, 0, 31, 0, 9, 0, 0, 0, 0, 0, 5, 0, 0, 0, 32, 0, 9, 0, 0, 0, 1, 0, 5, 0, 0, 0, 37, 0, 9, 0, 0, 0, 3, 0, 5, 0, 0, 0, 38, 0, 9, 0, 0, 0, 0, 0, 5, 0, 0, 0, 44, 0, 9, 0, 0, 0, 0, 0, 5, 0, 0, 0)
+tile_set = ExtResource("7_forest_tiles_tres")
+
+[node name="Ground" type="TileMapLayer" parent="."]
+tile_map_data = PackedByteArray(0, 0, 13, 0, 7, 0, 0, 0, 1, 0, 4, 0, 0, 0, 14, 0, 7, 0, 0, 0, 2, 0, 4, 0, 0, 0, 15, 0, 7, 0, 0, 0, 2, 0, 4, 0, 0, 0, 16, 0, 7, 0, 0, 0, 2, 0, 4, 0, 0, 0, 17, 0, 7, 0, 0, 0, 3, 0, 4, 0, 0, 0, 26, 0, 7, 0, 0, 0, 1, 0, 4, 0, 0, 0, 27, 0, 7, 0, 0, 0, 2, 0, 4, 0, 0, 0, 28, 0, 7, 0, 0, 0, 2, 0, 4, 0, 0, 0, 29, 0, 7, 0, 0, 0, 2, 0, 4, 0, 0, 0, 30, 0, 7, 0, 0, 0, 3, 0, 4, 0, 0, 0, 0, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 1, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 2, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 3, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 4, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 5, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 6, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 7, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 8, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 9, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 10, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 11, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 12, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 13, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 14, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 15, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 16, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 17, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 18, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 19, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 20, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 21, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 22, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 23, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 24, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 25, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 26, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 27, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 28, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 29, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 30, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 31, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 32, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 33, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 34, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 35, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 36, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 37, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 38, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 39, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 40, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 41, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 42, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 43, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 44, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 45, 0, 10, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 1, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 2, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 3, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 4, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 5, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 6, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 7, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 8, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 9, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 10, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 11, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 12, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 13, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 14, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 15, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 16, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 17, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 18, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 19, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 20, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 21, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 22, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 23, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 24, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 25, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 26, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 27, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 28, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 29, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 30, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 31, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 32, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 33, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 34, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 35, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 36, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 37, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 38, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 39, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 40, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 41, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 42, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 43, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 44, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0, 45, 0, 11, 0, 0, 0, 3, 0, 3, 0, 0, 0)
+tile_set = ExtResource("7_forest_tiles_tres")
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Traps" type="Node2D" parent="."]
+
+[node name="Coins" type="Node2D" parent="."]
+
+[node name="Checkpoints" type="Node2D" parent="."]
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Torch" parent="Props" instance=ExtResource("8_torch_tscn")]
+position = Vector2(72, 160)
+
+[node name="Torch2" parent="Props" instance=ExtResource("8_torch_tscn")]
+position = Vector2(648, 160)
+
+[node name="Coin" parent="Coins" instance=ExtResource("9_coin_tscn")]
+position = Vector2(232, 112)
+
+[node name="Coin2" parent="Coins" instance=ExtResource("9_coin_tscn")]
+position = Vector2(264, 112)
+
+[node name="Coin3" parent="Coins" instance=ExtResource("9_coin_tscn")]
+position = Vector2(440, 112)
+
+[node name="Coin4" parent="Coins" instance=ExtResource("9_coin_tscn")]
+position = Vector2(472, 112)
+
+[node name="Checkpoint" parent="Checkpoints" instance=ExtResource("10_checkpoint_tscn")]
+position = Vector2(120, 160)
+
+[node name="Exit" parent="Exits" instance=ExtResource("11_exit_tscn")]
+position = Vector2(696, 160)
+
+[node name="King" parent="Enemies" instance=ExtResource("12_king_tscn")]
+position = Vector2(536, 160)
+
+[node name="Player" parent="." instance=ExtResource("13_player_tscn")]
+position = Vector2(24, 160)

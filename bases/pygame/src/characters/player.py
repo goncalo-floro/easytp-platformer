@@ -148,6 +148,10 @@ class Player(Actor):
         self.x, self.y = self._safe_place
         self.level.camera_jump()
 
+    def start_at(self, x, y):
+        self.x, self.y = x, y
+        self._safe_place = x, y
+
     def win(self):
         self.finished = True
         self.stop_move()

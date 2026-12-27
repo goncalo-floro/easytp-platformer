@@ -175,7 +175,7 @@ function picker(items, chosen, pick, className = "list") {
     const canvas = draw && el("canvas", { width: 32, height: 32, "aria-hidden": "true" });
     const b = button("", () => pick(id), "", { "aria-pressed": String(id === chosen) });
     b.append(...[canvas, el("span", {}, name), warn && el("i", { title: warn }, "!")].filter(Boolean));
-    if (draw) b.redraw = () => { const g = canvas.getContext("2d"); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 32, 32); draw(g); };
+    if (draw) b.redraw = () => { const g = canvas.getContext("2d"); g.imageSmoothingEnabled = Boolean(App.model?.smooth); g.clearRect(0, 0, 32, 32); draw(g); };
     return b;
   }));
   return box;

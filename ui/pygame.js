@@ -30,7 +30,7 @@ globalThis.Pygame = (() => {
     for (const x of model.projectiles) put(`projectiles/${x.id}`, rename(x, { anim: anim(x.anim), impact: impact(x.impact) }));
     for (const x of model.props) put(`props/${x.id}`, rename(x, { anim: anim(x.anim, true) }));
     for (const x of model.traps) put(`traps/${x.id}`, rename(x, { anim: anim(x.anim, true), off: anim(x.off, true), impact: impact(x.impact), sound: sound(x.sound) }));
-    for (const id of ["coin", "exit"]) put(id, { size: model[id].size, anim: anim(model[id].anim, true) });
+    for (const id of ["coin", "exit", "checkpoint"]) put(id, { size: model[id].size, anim: anim(model[id].anim, true), ...(model[id].off && { off: anim(model[id].off, true) }) });
     for (const w of model.worlds) put(`worlds/${w.id}`, { name: w.name, ...Object.fromEntries(["tiles", "sky", "far", "near"].map(part => [part, asset(w[part])?.path ?? null])) });
     const world = id => (model.worlds.find(w => w.id === id) ?? model.worlds[0]).id, KNOWN = { enemy: model.enemies, prop: model.props, trap: model.traps };
     model.levels.forEach((l, i) => put(`levels/level_${i + 1}`, { title: l.title, world: world(l.world), music: sound(l.music), env: env(l.env), tiles: l.tiles, zones: l.zones.map(z => ({ ...z, env: env(z.env) })),
@@ -38,7 +38,7 @@ globalThis.Pygame = (() => {
     for (const [id, s] of Object.entries(model.screens)) put(`screens/${id}`, { background: { ...s.background, world: world(s.background.world), image: asset(s.background.image)?.path ?? null }, music: sound(s.music), sound: s.sound || null,
       elements: s.elements.map(e => e.type === "image" ? { ...e, image: frame(e.image) } : e.type === "hearts" ? { ...e, full: frame(e.full), empty: frame(e.empty) } : e) });
     const n = model.controlNames, k = model.keys;
-    put("game", { style: env(model.style), volumes: model.volumes,
+    put("game", { smooth: model.smooth, style: env(model.style), volumes: model.volumes,
       controls: [["move_left", n.left, k.left], ["move_right", n.right, k.right], ["jump", n.jump, k.jump], ...p.moves.map((m, i) => [`action_${i + 1}`, m.name, m.key]), ["pause", n.pause, k.pause]].map(([action, label, key]) => ({ action, label, key })),
       sounds: Object.fromEntries(Object.entries(model.sounds).filter(([, s]) => sound(s)).map(([event, s]) => [event, { ...sound(s), track: (Model.EVENTS[event] ?? "SFX").toLowerCase() }])) });
     return files;

@@ -48,13 +48,15 @@ O formato está em [RECIPE.md](RECIPE.md). Precisa do Node 20 ou mais recente. C
 
 | Aba | |
 |---|---|
-| **Personagem** | Trocar qualquer imagem e tamanho, altura do salto, salto duplo, saltar nas paredes, e até 6 movimentos |
-| **Inimigos** | Andar, voar, ficar parado ou perseguir, com ataques próprios |
+| **Personagem** | Trocar qualquer imagem e tamanho, altura do salto, salto duplo, saltar nas paredes, e até 6 movimentos. Também aqui se escolhem **imagens suaves**, para arte que não é pixel art |
+| **Inimigos** | Andar, voar, ficar parado ou perseguir, com ataques próprios. Qualquer um pode ser um **boss**, com barra de vida e fases |
 | **Projéteis** | Velocidade, ângulo, peso, ressaltos e o que fazem quando acertam |
 | **Mundo** | Objetos parados ou que se mexem, armadilhas que magoam, atordoam, prendem ou tornam lento, e cenários |
-| **Níveis** | Desenhar, percursos de inimigos e objetos, zonas com gravidade ou vento próprios, e saídas para qualquer nível |
+| **Níveis** | Desenhar, percursos de inimigos e objetos, zonas com gravidade ou vento próprios, saídas para qualquer nível, e **pontos de controlo** |
 | **Ecrãs** | Menu, opções, controlos, pausa, vitória e derrota: arrastar, escrever, mudar cores e imagens |
 | **Sons** | Os teus sons e músicas, em três faixas (botões, efeitos e música) que passam pela geral, cada uma com o seu volume |
+
+O jogo **guarda-se sozinho** ao chegar a um nível novo e a cada ponto de controlo, e no menu há um botão para continuar.
 
 Num movimento, **cada quadro diz o que faz**: andar, bater numa zona que desenhas, disparar ou tocar um som.
 

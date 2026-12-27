@@ -5,7 +5,7 @@ from ..characters.player import Player
 from ..data import TILE
 from ..view import HEIGHT, WIDTH
 from .physics import Rect, Solid
-from .things import Coin, Exit, Projectile, Prop, Trap
+from .things import Checkpoint, Coin, Exit, Projectile, Prop, Trap
 
 
 class Level:
@@ -20,7 +20,8 @@ class Level:
         self.player, self.enemies, self.props, self.things, self.shots = None, [], [], [], []
         kinds = {folder: data.load_all(folder) for folder in ("enemies", "props", "traps", "projectiles")}
         self._projectiles = kinds["projectiles"]
-        for thing in info["objects"]:
+        self.boss = None  # o boss que está à vista
+        for number, thing in enumerate(info["objects"]):
             kind, x, y = thing["type"], thing["x"] * TILE + 8.0, (thing["y"] + 1) * TILE + 0.0
             travel = (thing.get("dx", 0) * TILE + 0.0, thing.get("dy", 0) * TILE + 0.0)
             if kind == "player":
@@ -32,11 +33,20 @@ class Level:
             elif kind == "trap":
                 self.things.append(Trap(self, kinds["traps"][thing["ref"]], x, y, travel, thing.get("delay", 0.0)))
             elif kind == "coin":
-                self.things.append(Coin(self, data.load("coin.json"), x, y))
+                if number not in game.taken:
+                    self.things.append(Coin(self, data.load("coin.json"), x, y))
+                    self.things[-1].number = number
+            elif kind == "checkpoint":
+                self.things.append(Checkpoint(self, data.load("checkpoint.json"), x, y))
+                self.things[-1].number = number
             elif kind == "exit":
                 self.things.append(Exit(self, data.load("exit.json"), x, y, thing.get("to", -1)))
         busy = {(round(thing["x"]), round(thing["y"])) for thing in info["objects"]}
         self._cells = [[self._cell(x, y, busy) for x in range(self.columns)] for y in range(self.rows)]
+        for thing in self.things:  # quem volta a tentar começa no último ponto de controlo
+            if isinstance(thing, Checkpoint) and thing.number == game.checkpoint:
+                thing.light()
+                self.player.start_at(thing.x, thing.y)
         self.camera_jump()
         self.sound.play_music(info["music"])
 
@@ -97,6 +107,9 @@ class Level:
         player.x = min(max(player.x, 6.0), self.columns * TILE - 6.0)
         if player.y > self.rows * TILE + 24.0:
             player.fall()
+        for enemy in self.enemies:
+            if enemy.info["boss"] and not enemy.dead:  # uma investida não o pode tirar do nível
+                enemy.x = min(max(enemy.x, enemy.width / 2), self.columns * TILE - enemy.width / 2)
         for actor in (player, *self.enemies):
             for zone in self.zones:
                 inside = Rect(zone["x"] * TILE, zone["y"] * TILE, (zone["x"] + zone["w"]) * TILE, (zone["y"] + zone["h"]) * TILE).touches(actor.rect)
