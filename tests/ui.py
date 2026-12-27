@@ -357,6 +357,43 @@ def main(playwright, name):
         server.shutdown()
 
 
+def languages(browser, address):
+    """A língua do browser, a escolhida à mão, e uma que não temos."""
+    context = browser.new_context(viewport={"width": 1366, "height": 820}, locale="es-ES")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(address)
+    choice = page.locator("#language")
+    expect(page.get_by_role("tab", name="Personaje")).to_be_visible()
+    assert page.evaluate("document.documentElement.lang") == "es"
+    for code, tab, enemy in (("de", "Gegner", "Käfer"), ("fr", "Ennemis", "Scarabée"), ("en", "Enemies", "Beetle"), ("pt", "Inimigos", "Escaravelho")):
+        with page.expect_navigation():
+            choice.select_option(code)
+        page.get_by_role("tab", name=tab).click()  # sem nada mudado, o exemplo também muda de língua
+        expect(page.locator("main:not([hidden]) .side").get_by_role("button", name=enemy)).to_be_visible()
+        expect(choice).to_have_value(code)
+    page.get_by_role("tab", name="Personagem").click()
+    page.get_by_label("Corações", exact=True).fill("7")
+    page.get_by_label("Corações", exact=True).press("Tab")
+    with page.expect_navigation():
+        choice.select_option("fr")  # logo a seguir, antes de se guardar sozinho
+    expect(page.get_by_label("Cœurs", exact=True)).to_have_value("7")
+    with page.expect_navigation():
+        choice.select_option("")
+    expect(page.get_by_role("tab", name="Personaje")).to_be_visible()
+    context.close()
+    for translator in (True, False):
+        context = browser.new_context(locale="it-IT")
+        context.add_init_script("""self.Translator = { availability: async () => "available", create: async ({ sourceLanguage: a, targetLanguage: b }) => ({ translate: async text => `${a}>${b} ${text}` }) };""" if translator else "delete self.Translator;")
+        page = context.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(address)
+        expect(page.get_by_role("tab", name="en>it Enemies" if translator else "Enemies", exact=True)).to_be_visible()
+        context.close()
+    assert not errors, errors
+
+
 def site(playwright, name, folders=False):
     """O site próprio (making/site.mjs), sem o Easy Templates. LIVE=endereço usa o que já está publicado."""
     with tempfile.TemporaryDirectory() as home:
@@ -372,6 +409,8 @@ def site(playwright, name, folders=False):
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Files)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = launch(playwright, name)
+        if not folders:
+            languages(browser, os.environ.get("LIVE") or f"http://127.0.0.1:{server.server_port}/")
         context = browser.new_context(viewport={"width": 1366, "height": 820}, locale="pt-PT", accept_downloads=True)
         context.add_init_script(FOLDER if folders else "delete window.showDirectoryPicker; delete window.showOpenFilePicker;")
         page = context.new_page()

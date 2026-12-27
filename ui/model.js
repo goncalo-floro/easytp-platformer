@@ -78,7 +78,19 @@ globalThis.Model = (() => {
     en: { play: "Play", options: "Options", controls: "Controls", quit: "Quit", back: "Back", master: "Master volume", music: "Music", sfx: "Effects", ui: "Buttons", fullscreen: "Full screen", press_key: "Press a key...", paused: "Paused", resume: "Resume", retry_level: "Restart level",
       menu: "Menu", won: "You made it!", coins: "Coins: {coins}", again: "Play again", lost: "Game over", retry: "Try again", left: "Left", right: "Right", jump: "Jump", pause: "Pause",
       attack: "Attack", shoot: "Shoot", dash: "Dash", walker: "Beetle", flyer: "Moth", plant: "Plant", spit: "Spit", spark: "Spark", seed: "Seed", torch: "Torch", crate: "Crate", lift: "Lift", bird: "Bird",
-      spikes: "Spikes", saw: "Saw", mud: "Mud", bear_trap: "Bear trap", electric: "Shock", forest: "Forest", desert: "Desert", snow: "Snow", wind: "Wind" }
+      spikes: "Spikes", saw: "Saw", mud: "Mud", bear_trap: "Bear trap", electric: "Shock", forest: "Forest", desert: "Desert", snow: "Snow", wind: "Wind" },
+    es: { play: "Jugar", options: "Opciones", controls: "Controles", quit: "Salir", back: "Volver", master: "Volumen general", music: "Música", sfx: "Efectos", ui: "Botones", fullscreen: "Pantalla completa", press_key: "Pulsa una...", paused: "Pausa", resume: "Continuar", retry_level: "Repetir nivel",
+      menu: "Menú", won: "¡Lo lograste!", coins: "Monedas: {coins}", again: "Jugar otra vez", lost: "Fin del juego", retry: "Reintentar", left: "Izquierda", right: "Derecha", jump: "Saltar", pause: "Pausa",
+      attack: "Golpe", shoot: "Disparo", dash: "Embestida", walker: "Escarabajo", flyer: "Polilla", plant: "Planta", spit: "Escupir", spark: "Chispa", seed: "Semilla", torch: "Antorcha", crate: "Caja", lift: "Elevador", bird: "Pájaro",
+      spikes: "Pinchos", saw: "Sierra", mud: "Barro", bear_trap: "Cepo", electric: "Descarga", forest: "Bosque", desert: "Desierto", snow: "Nieve", wind: "Viento" },
+    fr: { play: "Jouer", options: "Options", controls: "Commandes", quit: "Quitter", back: "Retour", master: "Volume général", music: "Musique", sfx: "Effets", ui: "Boutons", fullscreen: "Plein écran", press_key: "Appuie...", paused: "Pause", resume: "Continuer", retry_level: "Recommencer",
+      menu: "Menu", won: "Bravo !", coins: "Pièces : {coins}", again: "Rejouer", lost: "Fin de partie", retry: "Réessayer", left: "Gauche", right: "Droite", jump: "Sauter", pause: "Pause",
+      attack: "Coup", shoot: "Tir", dash: "Ruée", walker: "Scarabée", flyer: "Mite", plant: "Plante", spit: "Cracher", spark: "Étincelle", seed: "Graine", torch: "Torche", crate: "Caisse", lift: "Ascenseur", bird: "Oiseau",
+      spikes: "Pics", saw: "Scie", mud: "Boue", bear_trap: "Piège à loup", electric: "Décharge", forest: "Forêt", desert: "Désert", snow: "Neige", wind: "Vent" },
+    de: { play: "Spielen", options: "Optionen", controls: "Steuerung", quit: "Beenden", back: "Zurück", master: "Gesamt", music: "Musik", sfx: "Effekte", ui: "Knöpfe", fullscreen: "Vollbild", press_key: "Drücke...", paused: "Pause", resume: "Weiter", retry_level: "Neu starten",
+      menu: "Menü", won: "Geschafft!", coins: "Münzen: {coins}", again: "Noch einmal", lost: "Game over", retry: "Neuer Versuch", left: "Links", right: "Rechts", jump: "Springen", pause: "Pause",
+      attack: "Schlag", shoot: "Schuss", dash: "Sprint", walker: "Käfer", flyer: "Motte", plant: "Pflanze", spit: "Spucken", spark: "Funke", seed: "Samen", torch: "Fackel", crate: "Kiste", lift: "Aufzug", bird: "Vogel",
+      spikes: "Stacheln", saw: "Säge", mud: "Schlamm", bear_trap: "Bärenfalle", electric: "Schock", forest: "Wald", desert: "Wüste", snow: "Schnee", wind: "Wind" }
   };
 
   /** O jogo de exemplo, com que toda a gente começa. */

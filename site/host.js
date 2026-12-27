@@ -3,7 +3,12 @@ globalThis.SITE = true; // só o site traz os programas de Windows: a versão qu
 // O site próprio do platformer. Faz aqui o que o Easy Templates faz na app: guarda o trabalho, escolhe ficheiros e cria o projeto.
 // Fala com a interface pelas mesmas mensagens (ver ui/easytp.js), por isso ela é a mesma nos dois sítios.
 (() => {
-  const portuguese = /^pt/i.test(navigator.language), say = (pt, en) => portuguese ? pt : en, lang = portuguese ? "pt" : "en";
+  // A escolha fica guardada com o mesmo nome no Easy Templates: quem escolhe a língua num sítio já a tem no outro.
+  const NAMES = { pt: "Português", en: "English", es: "Español", fr: "Français", de: "Deutsch" };
+  const chosen = (() => { try { const code = localStorage.getItem("lang"); return Object.hasOwn(NAMES, code) ? code : ""; } catch { return ""; } })();
+  const wanted = chosen ? [chosen] : (navigator.languages?.length ? navigator.languages : [navigator.language]).map(code => code.toLowerCase().split("-")[0]);
+  const lang = wanted.find(code => NAMES[code]) ?? "en", say = (pt, en) => textIn(lang, pt, en);
+  globalThis.OTHER_LANGUAGE = wanted.some(code => NAMES[code]) ? "" : wanted[0]; // uma que não temos: fica em inglês, e o browser traduz se souber (translate.js)
   const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.flat().filter(Boolean)); return node; };
   const press = (text, onclick, className = "") => make("button", { type: "button", onclick, className }, text);
   const pickFolder = "showDirectoryPicker" in window, pickLinks = "showOpenFilePicker" in window;
@@ -197,6 +202,20 @@ globalThis.SITE = true; // só o site traz os programas de Windows: a versão qu
     done.setAttribute("role", "status"); error.setAttribute("role", "alert");
     name.focus();
   }
+
+  // ---------- língua ----------
+  addEventListener("DOMContentLoaded", () => {
+    const select = make("select", { id: "language" }, new Option(say("Automática", "Automatic"), ""), ...Object.entries(NAMES).map(([code, name]) => new Option(name, code)));
+    select.setAttribute("aria-label", say("Língua", "Language")); select.setAttribute("translate", "no");
+    select.value = chosen;
+    select.addEventListener("change", async () => {
+      try { select.value ? localStorage.setItem("lang", select.value) : localStorage.removeItem("lang"); } catch { /* só não fica lembrada */ }
+      settle();
+      if (App.past.length) await write("draft", JSON.stringify({ ...M(), assets: Assets.used(M()) })).catch(() => {}); // o que se mudou há menos de um segundo
+      location.reload();
+    });
+    document.querySelector("header .actions").prepend(select);
+  });
 
   // ---------- as mensagens da interface ----------
   addEventListener("message", async ({ source, data: m }) => {

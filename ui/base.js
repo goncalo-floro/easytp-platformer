@@ -1,5 +1,5 @@
 "use strict";
-// O que todas as abas usam: textos nas duas línguas, estado, desfazer e campos.
+// O que todas as abas usam: textos em várias línguas, estado, desfazer e campos.
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -7,8 +7,9 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children.flat(3).filter(c => c !== null && c !== undefined && c !== false));
   return node;
 };
-let portuguese = true;
-const L = (pt, en) => portuguese ? pt : en;
+let lang = "pt";
+/** Um texto da interface. As outras línguas estão em lang.js. */
+const L = (pt, en, vars) => textIn(lang, pt, en, vars);
 const button = (text, onclick, className = "", props = {}) => el("button", { type: "button", onclick, className, ...props }, text);
 
 const App = { model: null, tab: "player", clock: 0, tabs: {}, pending: null, past: [], future: [], last: "", refresh() { this.tabs[this.tab]?.refresh?.(); } };
@@ -40,9 +41,9 @@ let saving = 0;
 function save() { clearTimeout(saving); saving = setTimeout(() => easytp.save(JSON.stringify({ ...M(), assets: Assets.used(M()) })), 1200); }
 
 const PROBLEMS = {
-  one_player: v => L(`Nível ${v.n}: tem de haver um começo, e só um.`, `Level ${v.n}: there must be exactly one start.`), one_goal: v => L(`Nível ${v.n}: falta uma saída.`, `Level ${v.n}: there is no exit.`),
-  no_ground: v => L(`Nível ${v.n}: falta o chão.`, `Level ${v.n}: there is no ground.`), bad_exit: v => L(`Nível ${v.n}: uma saída leva a um nível que não existe.`, `Level ${v.n}: an exit leads to a missing level.`),
-  no_idle: v => L(`${v.name}: falta a animação de estar parado.`, `${v.name}: the idle animation is missing.`), no_frames: v => L(`${v.name}: falta uma imagem.`, `${v.name}: needs an image.`),
+  one_player: v => L("Nível {n}: tem de haver um começo, e só um.", "Level {n}: there must be exactly one start.", v), one_goal: v => L("Nível {n}: falta uma saída.", "Level {n}: there is no exit.", v),
+  no_ground: v => L("Nível {n}: falta o chão.", "Level {n}: there is no ground.", v), bad_exit: v => L("Nível {n}: uma saída leva a um nível que não existe.", "Level {n}: an exit leads to a missing level.", v),
+  no_idle: v => L("{name}: falta a animação de estar parado.", "{name}: the idle animation is missing.", v), no_frames: v => L("{name}: falta uma imagem.", "{name}: needs an image.", v),
   many_moves: () => L("O boneco pode ter até 6 movimentos.", "The character can have up to 6 moves.")
 };
 function status() {

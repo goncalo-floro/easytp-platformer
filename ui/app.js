@@ -103,7 +103,7 @@ async function create() {
   if (!await findFiles()) return;
   const target = await askTarget();
   if (!target) return;
-  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: portuguese ? "pt" : "en", example: false, windows: Boolean(globalThis.SITE) && on("windows"), web: on("web") };
+  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: lang === "pt" ? "pt" : "en", example: false, windows: Boolean(globalThis.SITE) && on("windows"), web: on("web") };
   let files = {};
   if (base === "ready") {
     notice(L("A juntar o jogo...", "Putting the game together..."), 60000);
@@ -135,8 +135,8 @@ function go(tab) {
   App.refresh();
 }
 
-easytp.ready.then(({ lang, draft }) => {
-  portuguese = lang === "pt"; document.documentElement.lang = portuguese ? "pt" : "en";
+easytp.ready.then(({ lang: wanted, draft }) => {
+  lang = ["pt", ...LANGS].includes(wanted) ? wanted : "en"; document.documentElement.lang = lang === "pt" ? "pt-PT" : lang;
   const ids = Object.keys(TABS());
   $("tabs").replaceChildren(...ids.map(id => button(TABS()[id][0], () => go(id), "", { role: "tab", id: `tab-${id}`, "aria-controls": id, onkeydown: event => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length]; go(next); $(`tab-${next}`).focus(); } } })));
   $("view-tabs").replaceChildren(...ids.map(id => el("main", { id, role: "tabpanel", "aria-labelledby": `tab-${id}`, className: id === "levels" ? "wide" : id === "sounds" ? "plain" : "studio" })));
@@ -144,7 +144,7 @@ easytp.ready.then(({ lang, draft }) => {
   for (const [id, text] of Object.entries(names)) $(id).textContent = text;
   let saved = null;
   try { saved = draft && Model.upgrade(JSON.parse(draft), lang); } catch { /* um rascunho estragado não impede de começar */ }
-  open(saved || Model.create(portuguese ? "pt" : "en"));
+  open(saved || Model.create(lang));
   if (saved) findFiles();
 
   $("undo").onclick = undo; $("redo").onclick = redo; $("create").onclick = create;
@@ -155,7 +155,7 @@ easytp.ready.then(({ lang, draft }) => {
       el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um platformer.json", "Open a platformer.json")), el("button", { value: "new" }, L("Começar do exemplo", "Start from the example")), el("button", { value: "" }, L("Cancelar", "Cancel")))));
     dialog.addEventListener("close", async () => {
       dialog.remove();
-      if (dialog.returnValue === "new") { open(Model.create(portuguese ? "pt" : "en")); save(); }
+      if (dialog.returnValue === "new") { open(Model.create(lang)); save(); }
       if (dialog.returnValue === "open") {
         const [file] = await pickFiles("game");
         if (!file) return;

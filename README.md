@@ -67,6 +67,7 @@ O teu trabalho fica guardado sozinho. Os projetos em Godot e em Pygame levam um 
 
 ```bash
 export GODOT=caminho/do/godot
+node making/lang.mjs        # confirma que ui/lang.js tem todos os textos
 node making/build.mjs       # depois de mexer em ui/model.js, ui/godot.js ou ui/pygame.js
 node making/site.mjs pronto # monta o site numa pasta
 python making/engine.py     # depois de mexer em bases/godot
@@ -74,7 +75,7 @@ python tests/run.py         # precisa do pygame-ce
 python tests/ui.py          # precisa do Playwright e do Pillow
 ```
 
-**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.5.1`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
+**Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.6.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
 
 O `engine.py` precisa dos *export templates* web do Godot 4.4.1.
 

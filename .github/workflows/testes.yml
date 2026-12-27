@@ -46,6 +46,8 @@ jobs:
       - run: python tests/run.py
       - name: O jogo de exemplo é o da interface
         run: node making/build.mjs && git diff --exit-code extras
+      - name: Os textos estão em todas as línguas
+        run: node making/lang.mjs
 
   pygame:
     name: Pygame em Windows

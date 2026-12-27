@@ -79,7 +79,7 @@ function studio(root, groups) {
           pair(Field.select(L("Onde", "Where"), m, "where", [[0, L("Em todo o lado", "Anywhere")], [1, L("Só no chão", "Ground only")], [2, L("Só no ar", "Air only")]]), Field.number(L("Espera entre usos (s)", "Cooldown (s)"), m, "cooldown", { min: 0, max: 60, step: 0.1 })), speedOf(),
           S.kind === "player" && Field.check(L("Pode andar e saltar enquanto o faz", "Can walk and jump while doing it"), m, "canMove"));
         const e = m.effects[S.frame];
-        parts.push(el("h2", {}, S.playing || !e ? L("O que faz cada quadro", "What each frame does") : L(`Quadro ${S.frame + 1}`, `Frame ${S.frame + 1}`)));
+        parts.push(el("h2", {}, S.playing || !e ? L("O que faz cada quadro", "What each frame does") : L("Quadro {n}", "Frame {n}", { n: S.frame + 1 })));
         if (S.playing || !e) parts.push(el("p", { className: "hint" }, L("Escolhe um quadro em baixo, para dizer se nele o boneco anda, bate, dispara ou faz barulho.", "Choose a frame below to say whether it moves, hits, shoots or makes a sound.")));
         else parts.push(
           group(Field.check(L("Anda sozinho", "Moves by itself"), e, "moves", { after: again }), e.moves && pair(Field.number(L("Para a frente", "Forward"), e, "vx", { min: -2000, max: 2000, step: 10, hint: L("Pontos por segundo. Um quadrado tem 16", "Points per second. A tile is 16") }), Field.number(L("Para cima", "Up"), { get up() { return -e.vy; }, set up(v) { e.vy = -v; } }, "up", { min: -2000, max: 2000, step: 10 }))),

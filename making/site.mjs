@@ -17,7 +17,7 @@ const policy = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline
 const page = readFileSync(path.join(root, 'ui', 'index.html'), 'utf8')
     .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${policy}">\n  <base href="ui/">\n  <meta name="description" content="${tool.description.pt}">\n  <link rel="icon" href="../common/assets/sprites/coin.png">`)
     .replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css">\n  <link rel="stylesheet" href="../site/host.css">')
-    .replace('<script src="easytp.js">', '<script src="../site/host.js"></script>\n  <script src="easytp.js">');
+    .replace('<script src="easytp.js">', '<script src="../site/host.js"></script>\n  <script src="../site/translate.js" defer></script>\n  <script src="easytp.js">');
 if (!page.includes('host.js') || !page.includes('<base')) throw new Error('O ui/index.html mudou e já não encaixa aqui.');
 writeFileSync(path.join(out, 'index.html'), page);
 console.log(`${files.length} ficheiros em ${out}`);

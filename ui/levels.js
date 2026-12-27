@@ -152,7 +152,7 @@ function levelEditor(root) {
   }
   function drawList() {
     const go = i => { S.index = i; S.chosen = null; view.scrollLeft = 0; view.scrollTop = 1e6; refresh(); };
-    list.replaceChildren(...M().levels.map((l, i) => button(L(`Nível ${i + 1}`, `Level ${i + 1}`), () => go(i), "", { "aria-pressed": String(i === S.index) })), button("+ " + L("Novo nível", "New level"), () => {
+    list.replaceChildren(...M().levels.map((l, i) => button(L("Nível {n}", "Level {n}", { n: i + 1 }), () => go(i), "", { "aria-pressed": String(i === S.index) })), button("+ " + L("Novo nível", "New level"), () => {
       const width = 40, tiles = Array.from({ length: 12 }, (_, y) => (y > 9 ? "#" : ".").repeat(width)), before = level();
       M().levels.push({ title: String(M().levels.length + 1), world: before.world, music: { ...before.music }, tiles, zones: [], env: { ...before.env }, objects: [{ type: "player", ref: "", x: 2, y: 9, dx: 0, dy: 0, to: -1 }, { type: "exit", ref: "", x: 36, y: 9, dx: 0, dy: 0, to: -1 }] });
       touch(); go(M().levels.length - 1);
@@ -170,7 +170,7 @@ function levelEditor(root) {
       parts.push(el("h2", {}, names[o.type] ?? t.name), pair(Field.number("X", o, "x", { min: 0, max: l.tiles[0].length - 1, step: 0.5 }), Field.number("Y", o, "y", { min: 0, max: l.tiles.length - 1, step: 0.5 })));
       if (travels(o)) parts.push(group(L("Percurso, em quadrados", "Path, in tiles"), pair(Field.number(L("Para o lado", "Sideways"), o, "dx", { min: -200, max: 200, step: 0.5 }), (o.type !== "enemy" || t.behaviour === 1) && Field.number(L("Para baixo", "Down"), o, "dy", { min: -200, max: 200, step: 0.5 })), el("p", { className: "hint" }, o.type === "enemy" && t.behaviour !== 1 ? L("Com 0, anda até às paredes e às bordas.", "With 0, it walks until walls and edges.") : L("Também podes arrastar a bola amarela.", "You can also drag the yellow ball."))));
       if (o.type === "enemy" && t.behaviour === 2) parts.push(el("p", { className: "hint" }, L("Este inimigo fica parado. Muda isso na aba Inimigos.", "This enemy stays still. Change that in the Enemies tab.")));
-      if (o.type === "exit") parts.push(Field.select(L("Leva a", "Leads to"), o, "to", [[-1, L("Nível seguinte", "Next level")], ...M().levels.map((_, i) => [i + 1, L(`Nível ${i + 1}`, `Level ${i + 1}`)]), [0, L("Fim do jogo", "End of the game")]]));
+      if (o.type === "exit") parts.push(Field.select(L("Leva a", "Leads to"), o, "to", [[-1, L("Nível seguinte", "Next level")], ...M().levels.map((_, i) => [i + 1, L("Nível {n}", "Level {n}", { n: i + 1 })]), [0, L("Fim do jogo", "End of the game")]]));
       if (o.type === "trap" && t.timeOn > 0) { o.delay ??= 0; parts.push(Field.number(L("Atraso (s)", "Delay (s)"), o, "delay", { min: 0, max: 60, step: 0.1 })); }
       parts.push(button(L("Apagar", "Delete"), removeChosen, "danger"));
     } else if (S.chosen?.kind === "zone" && o) {
@@ -178,7 +178,7 @@ function levelEditor(root) {
     } else {
       const size = { get w() { return l.tiles[0].length; }, set w(v) { resize(Math.round(v), l.tiles.length); }, get h() { return l.tiles.length; }, set h(v) { resize(l.tiles[0].length, Math.round(v)); } }, many = M().levels.length;
       const swap = by => { const a = M().levels, i = S.index; [a[i], a[i + by]] = [a[i + by], a[i]]; S.index += by; touch(); refresh(); };
-      parts.push(el("h2", {}, L(`Nível ${S.index + 1}`, `Level ${S.index + 1}`)), Field.text(L("Nome", "Name"), l, "title"), Field.select(L("Mundo", "World"), l, "world", M().worlds.map(w => [w.id, w.name]), { after: drawTools }), Field.sound(L("Música", "Music"), l, "music", { track: "music" }),
+      parts.push(el("h2", {}, L("Nível {n}", "Level {n}", { n: S.index + 1 })), Field.text(L("Nome", "Name"), l, "title"), Field.select(L("Mundo", "World"), l, "world", M().worlds.map(w => [w.id, w.name]), { after: drawTools }), Field.sound(L("Música", "Music"), l, "music", { track: "music" }),
         pair(Field.number(L("Largura", "Width"), size, "w", { min: 20, max: 400 }), Field.number(L("Altura", "Height"), size, "h", { min: 12, max: 100 })), group(L("Ambiente", "Environment"), environmentFields(l.env)),
         el("div", { className: "bar" }, button("←", () => swap(-1), "small", { disabled: S.index === 0, "aria-label": L("Pôr antes", "Move earlier") }), button("→", () => swap(1), "small", { disabled: S.index >= many - 1, "aria-label": L("Pôr depois", "Move later") }), button(L("Duplicar", "Duplicate"), () => { M().levels.splice(S.index + 1, 0, structuredClone(l)); S.index++; touch(); refresh(); }),
           button(L("Apagar nível", "Delete level"), event => { if (!event.target.dataset.sure) { event.target.dataset.sure = 1; event.target.textContent = L("Apagar mesmo?", "Really delete?"); return; } M().levels.splice(S.index, 1); S.chosen = null; touch(); refresh(); }, "danger", { disabled: many < 2 })));
