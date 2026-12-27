@@ -418,10 +418,8 @@ globalThis.TEXTS = {
   "Uma para o menu e uma para cada nível.": ["Una para el menú y una para cada nivel.", "Une pour le menu et une pour chaque niveau.", "Eine für das Menü und eine für jedes Level."],
   "Os teus sons": ["Tus sonidos", "Tes sons", "Deine Töne"],
   "O jogo começa em silêncio. Em cada momento, escolhe “Juntar um ficheiro...”.": ["El juego empieza en silencio. En cada momento, elige «Añadir un archivo...».", "Le jeu commence en silence. Pour chaque moment, choisis « Ajouter un fichier... ».", "Das Spiel beginnt stumm. Wähle bei jedem Moment „Datei hinzufügen...“."],
-  "{n} de {m}": ["{n} de {m}", "{n} sur {m}", "{n} von {m}"],
-  "Mantém carregado para saltar tudo": ["Mantén pulsado para saltar todo", "Maintiens pour tout passer", "Gedrückt halten, um alles zu überspringen"],
-  "Clica para continuar": ["Pulsa para continuar", "Clique pour continuer", "Klicke, um weiterzugehen"],
   "Tutorial": ["Tutorial", "Tutoriel", "Einführung"],
+  "Tutorial desligado. Liga-o outra vez quando quiseres.": ["Tutorial desactivado. Actívalo otra vez cuando quieras.", "Tutoriel désactivé. Réactive-le quand tu veux.", "Einführung ausgeschaltet. Schalte sie jederzeit wieder ein."],
   "Língua": ["Idioma", "Langue", "Sprache"],
   "Automática": ["Automático", "Automatique", "Automatisch"]
 };

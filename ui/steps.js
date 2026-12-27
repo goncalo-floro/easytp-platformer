@@ -1,0 +1,57 @@
+"use strict";
+// Os passos do tutorial de cada aba: [onde está a luz, título, texto, o que fazer antes]. Quem os mostra é tutorial.js.
+function tutorialSteps() {
+  const main = () => $(App.tab), one = selector => () => main().querySelector(selector), top = id => () => $(id);
+  const section = n => () => main().querySelectorAll(".side section")[n];
+  /** Escolhe uma coisa da lista da esquerda, para se ver o que ela tem. Não muda nada no jogo. */
+  const pick = (group, n = 0) => () => section(group)()?.querySelectorAll(".list button")[n]?.click();
+
+  return {
+    player: [
+      [top("tabs"), L("Olá! Vamos fazer um jogo", "Hi! Let's make a game"), L("Cada aba é uma parte dele. Já tens um exemplo pronto: muda o que quiseres.", "Each tab is one part of it. There's a ready example: change whatever you like."), pick(1)],
+      [one(".stage"), L("Este é o teu boneco", "This is your character"), L("O retângulo branco é a parte que toca nas coisas.", "The white rectangle is the part that touches things.")],
+      [one(".panel"), L("Como ele é", "What it's like"), L("Escolhe o desenho e muda a vida, a velocidade e os saltos.", "Choose the look and change health, speed and jumps.")],
+      [section(2), L("Animações", "Animations"), L("Uma para cada coisa que ele faz: andar, saltar, cair...", "One for each thing it does: run, jump, fall..."), pick(2, 1)],
+      [one(".strip"), L("Os quadros da animação", "The frames of the animation"), L("Aqui trocas os desenhos pelos teus.", "Replace the drawings with your own here."), pick(2, 1)],
+      [section(3), L("Movimentos", "Moves"), L("Golpes, disparos e investidas. O + cria um novo.", "Attacks, shots and dashes. The + makes a new one."), pick(3)],
+      [one(".panel"), L("Cada quadro faz uma coisa", "Each frame does something"), L("Escolhe um quadro e diz se ele bate, dispara, anda ou faz barulho.", "Choose a frame and say whether it hits, shoots, moves or makes a sound."), pick(3)],
+      [top("try"), L("Experimentar", "Try it"), L("Joga logo aqui, sempre que quiseres ver como está.", "Play right here, whenever you want to see how it feels.")],
+      [top("create"), L("Exportar", "Export"), L("Quando gostares, leva o jogo pronto a jogar, ou para Godot ou Pygame. O teu trabalho guarda-se sozinho.", "When you like it, take the game ready to play, or to Godot or Pygame. Your work saves itself."), pick(1)]
+    ],
+    enemies: [
+      [section(0), L("Os inimigos do jogo", "The game's enemies"), L("Escolhe um para o mudar, ou carrega no + para criar outro.", "Choose one to change it, or press + to make another."), pick(0)],
+      [one(".panel"), L("O que ele faz", "What it does"), L("Anda, voa, fica parado ou persegue. Aqui também dizes o que acontece a quem lhe toca.", "It walks, flies, stays still or chases. Here you also say what happens to whoever touches it.")],
+      [section(3), L("Também atacam", "They attack too"), L("Os movimentos funcionam como os do boneco.", "Moves work like the character's.")],
+      [top("tab-levels"), L("Falta pô-los no nível", "Now put them in a level"), L("É na aba Níveis que escolhes onde aparecem.", "You choose where they appear in the Levels tab.")]
+    ],
+    projectiles: [
+      [section(0), L("O que se dispara", "What gets shot"), L("Faíscas, sementes, bolas de fogo... Escolhe um ou cria outro com o +.", "Sparks, seeds, fireballs... Choose one or make another with +."), pick(0)],
+      [one(".panel"), L("Como voa", "How it flies"), L("Velocidade, ângulo, peso e ressaltos. E o que faz a quem acerta.", "Speed, angle, weight and bounces. And what it does to whoever it hits.")],
+      [top("tab-player"), L("Quem o dispara", "Who shoots it"), L("Num movimento do boneco ou de um inimigo, escolhe o quadro em que ele sai.", "In a move of the character or an enemy, choose the frame where it comes out.")]
+    ],
+    world: [
+      [section(0), L("Objetos", "Props"), L("Enfeites, caixas e plataformas. Podem mexer-se e levar o boneco.", "Decorations, crates and platforms. They can move and carry the character."), pick(0)],
+      [section(1), L("Armadilhas", "Traps"), L("Magoam, atordoam, prendem ou tornam lento. Podem ligar e desligar.", "They hurt, stun, root or slow. They can turn on and off."), pick(1)],
+      [section(2), L("Cenários", "Scenery"), L("O céu, os montes e o chão. Usa os que vêm ou as tuas imagens.", "The sky, the hills and the ground. Use the ones included or your own images."), pick(2)],
+      [one(".panel"), L("Os pormenores", "The details"), L("O que escolheres à esquerda muda-se aqui.", "Whatever you choose on the left is changed here."), pick(0)]
+    ],
+    levels: [
+      [one(".chips"), L("Os teus níveis", "Your levels"), L("Passa-se de um para o outro por esta ordem. Junta os que quiseres.", "They are played in this order. Add as many as you like.")],
+      [one(".tools"), L("Escolhe o que vais pôr", "Choose what to place"), L("Chão, moedas, inimigos, armadilhas... tudo o que criaste está aqui.", "Ground, coins, enemies, traps... everything you made is here.")],
+      [one(".view"), L("E desenha no mapa", "And draw on the map"), L("Carrega ou arrasta para pôr. O botão direito apaga. Com Mexer, arrastas o que já lá está.", "Click or drag to place. Right-click erases. With Select, you drag what's already there.")],
+      [one(".panel"), L("O ambiente do nível", "The level's environment"), L("Mundo, música, gravidade, vento e gelo.", "World, music, gravity, wind and ice.")],
+      [top("try"), L("Experimenta este nível", "Try this level"), L("Aqui, o Experimentar começa no nível que está aberto.", "Here, Try it starts at the open level.")]
+    ],
+    screens: [
+      [section(0), L("Os ecrãs do jogo", "The game's screens"), L("O menu, as opções, a pausa, a vitória e a derrota.", "The menu, options, pause, victory and defeat."), pick(0)],
+      [one(".screen"), L("Arruma como quiseres", "Arrange it your way"), L("Arrasta para mover, e puxa o canto azul para mudar o tamanho.", "Drag to move, and pull the blue corner to resize.")],
+      [one(".center .bar"), L("Junta coisas", "Add things"), L("Textos, botões e imagens.", "Text, buttons and images.")],
+      [one(".panel"), L("Cores, fundo e música", "Colors, background and music"), L("O estilo dos botões vale para todos os ecrãs.", "The button style applies to every screen.")]
+    ],
+    sounds: [
+      [one("fieldset"), L("Os volumes", "The volumes"), L("Como começam. Quem joga pode mudá-los nas opções.", "How they start. Players can change them in the options.")],
+      [() => main().querySelectorAll("fieldset")[1], L("A música", "The music"), L("Uma para o menu e uma para cada nível.", "One for the menu and one for each level.")],
+      [() => main().querySelectorAll("fieldset")[3], L("Os teus sons", "Your sounds"), L("O jogo começa em silêncio. Em cada momento, escolhe “Juntar um ficheiro...”.", "The game starts silent. For each moment, choose “Add a file...”.")]
+    ]
+  };
+}

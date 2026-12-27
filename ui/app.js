@@ -133,7 +133,7 @@ function go(tab) {
   App.tab = tab;
   for (const t of document.querySelectorAll("[role=tab]")) { const on = t.id === `tab-${tab}`; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; $(t.id.slice(4)).hidden = !on; }
   App.refresh();
-  if (document.body.classList.contains("ready")) Tutorial.visit();
+  if (go.ready) Tutorial.visit();
 }
 
 easytp.ready.then(({ lang: wanted, draft }) => {
@@ -142,13 +142,20 @@ easytp.ready.then(({ lang: wanted, draft }) => {
   $("tabs").replaceChildren(...ids.map(id => button(TABS()[id][0], () => go(id), "", { role: "tab", id: `tab-${id}`, "aria-controls": id, onkeydown: event => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length]; go(next); $(`tab-${next}`).focus(); } } })));
   $("view-tabs").replaceChildren(...ids.map(id => el("main", { id, role: "tabpanel", "aria-labelledby": `tab-${id}`, className: id === "levels" ? "wide" : id === "sounds" ? "plain" : "studio" })));
   const names = { undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), help: L("Tutorial", "Tutorial"), try: L("Experimentar", "Try it"), create: L("Exportar", "Export"), "game-stop": L("Voltar a editar", "Back to editing"), "game-again": L("Recomeçar", "Restart") };
-  for (const [id, text] of Object.entries(names)) $(id).textContent = text;
-  let saved = null;
-  try { saved = draft && Model.upgrade(JSON.parse(draft), lang); Tutorial.load(saved?.seen); if (saved) delete saved.seen; } catch { /* um rascunho estragado não impede de começar */ }
+  for (const [id, text] of Object.entries(names)) $(id).append(text);
+  let saved = null, seen;
+  try { saved = draft && Model.upgrade(JSON.parse(draft), lang); if (saved) { seen = saved.seen; delete saved.seen; } } catch { /* um rascunho estragado não impede de começar */ }
   open(saved || Model.create(lang));
-  (saved ? findFiles() : Promise.resolve()).then(Tutorial.visit);
+  let looking = Boolean(saved);
+  if (saved) findFiles().finally(() => { looking = false; });
+  go.ready = true;
+  Tutorial.setup({ button: $("help"), lang, key: "platformer-tutorial", page: () => App.tab, steps: tutorialSteps, seen, save, blocked: () => looking || !$("game").hidden,
+    changed: on => { if (!on) notice(L("Tutorial desligado. Liga-o outra vez quando quiseres.", "Tutorial off. Turn it on again whenever you like.")); },
+    face(g, step) { // quem fala é o boneco da pessoa
+      const { idle, win } = M().player.anims, frame = Assets.frameAt(step % 2 || !win?.frames.length ? idle : win, App.clock);
+      if (frame) Assets.draw(g, frame, 12, 24, { scale: Math.min(1, 24 / Math.max(...Assets.size(frame))) });
+    } });
 
-  $("help").onclick = Tutorial.again;
   $("undo").onclick = undo; $("redo").onclick = redo; $("create").onclick = create;
   $("try").onclick = () => play(App.tab === "levels" ? [`--level=${App.tabs.levels.state.index + 1}`] : App.tab === "screens" ? [] : ["--level=1"]);
   $("game-stop").onclick = stopPlaying; $("game-again").onclick = $("try").onclick;
