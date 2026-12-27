@@ -13,7 +13,7 @@ Write only what differs from the example game. Menus, physics, options, controls
   "player": { "extra_jumps": 1 },
   "enemies": { "ghost": { "from": "flyer", "speed": 3, "health": 2, "stompable": false } },
   "levels": [
-    { "title": "The lake", "env": { "friction": 0.15 }, "legend": { "h": { "use": "ghost", "dx": 6 } }, "map": [
+    { "title": "The lake", "physics": { "friction": 0.15 }, "legend": { "h": { "use": "ghost", "dx": 6 } }, "map": [
       "...............o.o..........",
       "..............=====.....h...",
       ".P...o.o..w.........^^....F.",
@@ -43,15 +43,15 @@ Each letter of `map` is one square of 16 points. Short rows are filled with empt
 | `t` | torch, decoration | `v` | bird, decoration |
 
 - `legend` adds letters or changes the ones above: `"g": "ghost"`, or `{ "use": "lift", "dx": 0, "dy": -3 }`. `dx` and `dy` say how far it moves, in squares. An exit accepts `"to"`: `"next"`, `"end"` or a level number. A trap accepts `delay`, in seconds.
-- `env` holds `gravity`, `acceleration`, `friction` (near 0 is ice), `air_control`, `max_fall`, `speed` and `jump`, which are all 1 normally, and `wind`, written `[x, y]`.
-- `zones` changes `env` in part of a level: `[{ "x": 10, "y": 2, "w": 5, "h": 4, "env": { "gravity": 0.4 } }]`, counted from the top left corner of your map.
+- `physics` holds `gravity`, `acceleration`, `friction` (near 0 is ice), `air_control`, `max_fall`, `speed` and `jump`, which are all 1 normally, and `wind`, written `[x, y]`.
+- `zones` changes `physics` in part of a level: `[{ "x": 10, "y": 2, "w": 5, "h": 4, "physics": { "gravity": 0.4 } }]`, counted from the top left corner of your map.
 - A level also has `title` and its own `world`.
 
 **Reach:** with normal values the character climbs 3 squares and crosses gaps of 4. Each extra jump adds about 2.5 up and 5 across. The screen shows 20 by 11 squares. Check every gap and ledge against this before you hand the file over.
 
 ## Character, enemies and the rest
 
-Write only what changes. In `enemies`, `traps`, `props` and `projectiles` each key is a name, and `from` says which one it starts from. Using a name that already exists changes that one.
+Write only what changes. In `enemies`, `traps`, `props` and `projectiles` each entry has a name, and `from` says which one it starts from. Using a name that already exists changes that one.
 
 | Part | Fields |
 |---|---|
@@ -66,14 +66,15 @@ Write only what changes. In `enemies`, `traps`, `props` and `projectiles` each k
 
 ## Moves
 
-The character has `attack` (J), `shoot` (K) and `dash` (L), and can have up to 6. `null` removes one, as in `"moves": { "dash": null }` inside `player`. A move has `key`, `cooldown` and `where` (`any`, `ground` or `air`). For enemies, `range` says how many squares away it starts, and `"phase": 2` keeps it for that phase of a boss.
+The character has `attack` (J), `shoot` (K) and `dash` (L), and can have up to 6. `null` removes one, as in `"moves": { "dash": null }` inside `player`. A move has `cooldown` and `where` (`any`, `ground` or `air`). For enemies, `range` says how many squares away it starts, and `"phase": 2` keeps it for that phase of a boss.
 
 ## Screens and texts
 
 - `texts` changes a text: `{ "won": "You escaped!", "play": "Start" }`.
 - `screens` changes `main`, `options`, `controls`, `pause`, `hud`, `won` or `lost`, as in `{ "main": { "world": "snow", "dim": 0.2 } }`. Instead of `world` it can have a `color`.
 - `style` holds `button`, `chosen`, `text` and `border` (colors such as `"#22aa88"`), `border_width` and `radius`.
-- `keys` changes a key, as in `{ "jump": "Space" }`.
+
+The person can change the keyboard controls in the editor.
 
 ## Pictures and sounds
 

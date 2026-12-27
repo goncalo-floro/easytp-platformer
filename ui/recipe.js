@@ -196,9 +196,9 @@ function read(recipe, locate, say) {
         if (!Array.isArray(recipe.levels) || !recipe.levels.length) bad('levels', 'tem de ser uma lista com pelo menos um nível', 'must be a list with at least one level');
         else model.levels = recipe.levels.map((l, i) => {
             const where = `levels[${i}]`, out = { title: String(l?.title ?? i + 1), world, music: Model.make.sound(), tiles: [], objects: [], zones: [], env: Model.make.environment() };
-            if (!only(where, l, ['title', 'world', 'map', 'legend', 'env', 'zones', 'music'])) return out;
+            if (!only(where, l, ['title', 'world', 'map', 'legend', 'physics', 'env', 'zones', 'music'])) return out;
             if (l.world !== undefined && isWorld(`${where}.world`, l.world)) out.world = l.world;
-            if (l.env !== undefined) out.env = env(`${where}.env`, l.env);
+            for (const key of ['env', 'physics']) if (l[key] !== undefined) out.env = env(`${where}.${key}`, l[key]); // é o mesmo: env é o nome antigo
             if (l.music !== undefined) out.music = sound(`${where}.music`, l.music, 'music');
             if (!Array.isArray(l.map) || !l.map.length || !l.map.every(r => typeof r === 'string')) { bad(`${where}.map`, 'tem de ser uma lista de linhas de texto', 'must be a list of text rows'); return out; }
             const width = Math.max(20, ...l.map.map(r => r.length)), above = Math.max(0, 12 - l.map.length), rows = [...Array(above).fill(''), ...l.map].map(r => r.replaceAll(' ', '.').padEnd(width, '.')), legend = {};
@@ -220,8 +220,8 @@ function read(recipe, locate, say) {
             }));
             out.zones = (l.zones ?? []).map((z, n) => {
                 const spot = `${where}.zones[${n}]`;
-                if (!only(spot, z, ['name', 'x', 'y', 'w', 'h', 'env']) || !['x', 'y', 'w', 'h'].every(k => Number.isFinite(z[k]))) { bad(spot, 'precisa de x, y, w e h, em quadrados do mapa', 'needs x, y, w and h, in map tiles'); return null; }
-                return { name: z.name ?? `Zone ${n + 1}`, x: z.x, y: z.y + above, w: z.w, h: z.h, env: env(`${spot}.env`, z.env) };
+                if (!only(spot, z, ['name', 'x', 'y', 'w', 'h', 'physics', 'env']) || !['x', 'y', 'w', 'h'].every(k => Number.isFinite(z[k]))) { bad(spot, 'precisa de x, y, w e h, em quadrados do mapa', 'needs x, y, w and h, in map tiles'); return null; }
+                return { name: z.name ?? `Zone ${n + 1}`, x: z.x, y: z.y + above, w: z.w, h: z.h, env: z.physics !== undefined ? env(`${spot}.physics`, z.physics) : env(`${spot}.env`, z.env) };
             }).filter(Boolean);
             return out;
         });

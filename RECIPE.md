@@ -20,7 +20,7 @@ node game.mjs update recipe.json "pasta/O meu jogo"    # volta a escrever nívei
   "player": { "extra_jumps": 1 },
   "enemies": { "fantasma": { "from": "flyer", "speed": 3, "health": 2, "stompable": false } },
   "levels": [
-    { "title": "O lago", "env": { "friction": 0.15 }, "legend": { "h": { "use": "fantasma", "dx": 6 } }, "map": [
+    { "title": "O lago", "physics": { "friction": 0.15 }, "legend": { "h": { "use": "fantasma", "dx": 6 } }, "map": [
       "...............o.o..........",
       "..............=====.....h...",
       ".P...o.o..w.........^^....F.",
@@ -43,8 +43,8 @@ Cada letra do `map` é um quadrado de 16 pontos. As linhas curtas enchem-se com 
 | `t` tocha, enfeite | `v` pássaro, enfeite | `C` ponto de controlo | `B` boss |
 
 - `legend` junta letras ou muda as de cima: `"g": "guarda"`, ou `{ "use": "lift", "dx": 0, "dy": -3 }`. `dx` e `dy` são até onde vai, em quadrados. Uma saída aceita `"to": "next"`, `"end"` ou o número de um nível. Uma armadilha aceita `delay`, em segundos.
-- `env`: `gravity`, `acceleration`, `friction` (perto de 0 é gelo), `air_control`, `max_fall`, `speed`, `jump`, que são 1 no normal, e `wind: [x, y]`.
-- `zones`: `[{ "x": 10, "y": 2, "w": 5, "h": 4, "env": { "gravity": 0.4 } }]`, a contar do canto do teu mapa.
+- `physics`: `gravity`, `acceleration`, `friction` (perto de 0 é gelo), `air_control`, `max_fall`, `speed`, `jump`, que são 1 no normal, e `wind: [x, y]`.
+- `zones`: `[{ "x": 10, "y": 2, "w": 5, "h": 4, "physics": { "gravity": 0.4 } }]`, a contar do canto do teu mapa.
 - Mais: `title`, `world` (`forest`, `desert`, `snow`), `music`.
 
 **Medidas:** com os valores normais, o boneco sobe 3 quadrados e passa buracos de 4. Cada salto extra dá mais uns 2,5 para cima e 5 para o lado. O ecrã mostra 20 por 11 quadrados.
