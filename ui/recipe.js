@@ -80,7 +80,7 @@ function read(recipe, locate, say) {
         const out = Model.make.environment();
         if (!only(where, value, [...ENV, 'wind'])) return out;
         simple(where, out, value, ENV);
-        if (value.wind !== undefined && pair(`${where}.wind`, value.wind)) [out.windX, out.windY] = value.wind;
+        if (value.wind !== undefined && pair(`${where}.wind`, value.wind)) [out.windX, out.windY] = value.wind.map(v => Math.abs(v) < 10 ? v * 16 : v); // até 10 são quadrados por segundo, como as outras medidas: em pontos não se notava
         return out;
     }
     function body(where, thing, value, frame) {

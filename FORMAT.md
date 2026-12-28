@@ -43,7 +43,7 @@ Each letter of `map` is one square of 16 points. Short rows are filled with empt
 | `t` | torch, decoration | `v` | bird, decoration |
 
 - `legend` adds letters or changes the ones above: `"g": "ghost"`, or `{ "use": "lift", "dx": 0, "dy": -3 }`. `dx` and `dy` say how far it moves, in squares. An exit accepts `"to"`: `"next"`, `"end"` or a level number. A trap accepts `delay`, in seconds.
-- `physics` holds `gravity`, `acceleration`, `friction` (near 0 is ice), `air_control`, `max_fall`, `speed` and `jump`, which are all 1 normally, and `wind`, written `[x, y]`.
+- `physics` holds `gravity`, `acceleration`, `friction` (near 0 is ice), `air_control`, `max_fall`, `speed` and `jump`, which are all 1 normally, and `wind`, written `[x, y]` in squares per second: `[-3, 0]` pushes to the left, and the character walks at 7.
 - `zones` changes `physics` in part of a level: `[{ "x": 10, "y": 2, "w": 5, "h": 4, "physics": { "gravity": 0.4 } }]`, counted from the top left corner of your map.
 - A level also has `title` and its own `world`.
 

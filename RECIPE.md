@@ -43,7 +43,7 @@ Cada letra do `map` é um quadrado de 16 pontos. As linhas curtas enchem-se com 
 | `t` tocha, enfeite | `v` pássaro, enfeite | `C` ponto de controlo | `B` boss |
 
 - `legend` junta letras ou muda as de cima: `"g": "guarda"`, ou `{ "use": "lift", "dx": 0, "dy": -3 }`. `dx` e `dy` são até onde vai, em quadrados. Uma saída aceita `"to": "next"`, `"end"` ou o número de um nível. Uma armadilha aceita `delay`, em segundos.
-- `physics`: `gravity`, `acceleration`, `friction` (perto de 0 é gelo), `air_control`, `max_fall`, `speed`, `jump`, que são 1 no normal, e `wind: [x, y]`.
+- `physics`: `gravity`, `acceleration`, `friction` (perto de 0 é gelo), `air_control`, `max_fall`, `speed`, `jump`, que são 1 no normal, e `wind: [x, y]`, em quadrados por segundo (o boneco anda a 7).
 - `zones`: `[{ "x": 10, "y": 2, "w": 5, "h": 4, "physics": { "gravity": 0.4 } }]`, a contar do canto do teu mapa.
 - Mais: `title`, `world` (`forest`, `desert`, `snow`), `music`.
 
