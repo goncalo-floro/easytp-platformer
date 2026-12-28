@@ -90,7 +90,7 @@ def tutorial(playwright, name, address, find=lambda page: page):
     page.wait_for_timeout(1500)
     page.keyboard.press("Escape")
     expect(box).to_have_count(0)
-    page.wait_for_timeout(1800)
+    page.wait_for_timeout(4000)  # grava sozinho pouco depois, e o CI é lento
     page.goto("about:blank")
     page.goto(address)
     expect(ui.get_by_role("tab", name="Personagem")).to_be_visible()
@@ -108,7 +108,7 @@ def tutorial(playwright, name, address, find=lambda page: page):
     switch.click()
     expect(switch).to_have_attribute("aria-checked", "false")
     ui.get_by_role("tab", name="Mundo").click()  # desligado, não aparece nem numa aba nova
-    page.wait_for_timeout(1800)
+    page.wait_for_timeout(4000)  # grava sozinho pouco depois, e o CI é lento
     expect(box).to_have_count(0)
     page.goto("about:blank")
     page.goto(address)
@@ -409,7 +409,7 @@ def main(playwright, name):
         press("Voltar a editar")
 
         # Fica guardado sozinho
-        page.wait_for_timeout(1800)
+        page.wait_for_timeout(4000)  # grava sozinho pouco depois, e o CI é lento
         page.goto("about:blank")
         page.goto(address)
         frame = page.locator("iframe.tool").element_handle().content_frame()
@@ -575,7 +575,7 @@ def site(playwright, name, folders=False):
             if SHOTS:
                 page.screenshot(path=os.path.join(SHOTS, f"{name}-site.png"))
             ui.get_by_role("button", name="Voltar a editar").click()
-        page.wait_for_timeout(1800)
+        page.wait_for_timeout(4000)  # grava sozinho pouco depois, e o CI é lento
         page.reload()
         ui.get_by_role("tab", name="Sons").click()
         expect(ui.get_by_label("Saltar", exact=True)).to_have_value("boing")
@@ -631,7 +631,7 @@ def site(playwright, name, folders=False):
         expect(ui.locator("dialog")).to_have_count(0)
         ui.get_by_role("tab", name="Níveis").click()
         expect(ui.locator("#levels").get_by_label("Nome", exact=True)).to_have_value("The lake")
-        page.wait_for_timeout(1800)
+        page.wait_for_timeout(4000)  # grava sozinho pouco depois, e o CI é lento
         page.reload()  # o nome também fica guardado
         ui.get_by_role("button", name="Exportar").click()
         export(ui, "Godot", ["Windows"])
