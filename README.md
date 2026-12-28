@@ -6,8 +6,11 @@ Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_tem
 
 Fazes tudo numa interface e experimentas logo ali, com o jogo a sério. No fim ficas com um projeto teu, com o código em `src/` e as imagens e os sons em `assets/`, pronto para lhe acrescentares o que quiseres.
 
+![O jogo de exemplo a ser jogado](https://raw.githubusercontent.com/goncalo-floro/goncalo-floro/main/platformer/jogo.gif)
+
 ![O editor de níveis](demo/interface.png)
 ![Um movimento, com a zona onde o golpe acerta](demo/moves.png)
+![As partículas e os momentos em que aparecem](demo/particles.png)
 
 ## Usar
 
