@@ -141,6 +141,9 @@ def main():
             page = os.path.join(made, "browser", "game.data.js")
             os.rename(page, page + "x")
             assert "Falta o game.data.js" in game("try", made, ok=False)
+        # O motor não pode trazer níveis do exemplo: a saída do último nível da pessoa ia lá parar
+        with open(os.path.join(run.ROOT, "ui", "engine", "godot.pck"), "rb") as file:
+            assert b"level_2" not in file.read()
         # O plugin não leva os ficheiros grandes do motor: descarrega-os, e só aceita os certos
         with open(os.path.join(run.ROOT, "ui", "engine", "sha256.json"), encoding="utf-8") as file:
             for name, wanted in json.load(file).items():

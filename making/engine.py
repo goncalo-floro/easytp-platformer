@@ -45,6 +45,9 @@ def main():
         text += "\n[editor]\n\nexport/convert_text_resources_to_binary=false\n"  # para o jogo da pessoa poder ficar por cima
         with open(path, "w", encoding="utf-8") as file:
             file.write(text)
+        for level in pathlib.Path(project, "src", "levels").glob("level_*.tscn"):  # senão, a saída do último nível da pessoa ia parar a um do exemplo
+            if level.stem != "level_1":
+                level.unlink()
         with open(os.path.join(project, "export_presets.cfg"), "w", encoding="utf-8") as file:
             file.write(PRESET)
         os.mkdir(os.path.join(project, "out"))
