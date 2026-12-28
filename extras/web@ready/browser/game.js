@@ -23,7 +23,7 @@ if (location.protocol.startsWith("http")) document.head.append(Object.assign(doc
   AudioWorklet.prototype.addModule = function (url, ...rest) { const name = find(url); return realModule.call(this, name ? "data:text/javascript;base64," + btoa(new TextDecoder().decode(data[name])) : url, ...rest); };
   delete Navigator.prototype.serviceWorker; // não faz falta, e o motor queixa-se quando não o pode usar
 
-  const engine = new Engine({ canvas, executable: "godot", mainPack: "godot.pck", args: ["--", `--name=${NAME}`], canvasResizePolicy: 2, focusCanvas: true, fileSizes: {}, gdextensionLibs: [], onExit: () => location.reload() });
+  const engine = new Engine({ canvas, executable: "godot", mainPack: "godot.pck", args: ["--", `--name=${NAME}`, ...(/^#level=\d+$/.test(location.hash) ? [`--${location.hash.slice(1)}`] : [])], canvasResizePolicy: 2, focusCanvas: true, fileSizes: {}, gdextensionLibs: [], onExit: () => location.reload() });
   await engine.init("godot");
   engine.copyToFS("/game.zip", data["game.zip"]);
   await engine.startGame();

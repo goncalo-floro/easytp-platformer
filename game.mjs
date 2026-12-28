@@ -96,7 +96,7 @@ async function main() {
         if (floor) console.error(say('aviso  o chão não tinha nome: usei a forma comprida que está por baixo', 'warning  the ground had no name: I used the long shape at the bottom'));
         if (odd.length) console.error(say(`aviso  não sei o que são: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Diz com --names "${odd[0][0]}=inimigo"`, `warning  I don't know what these are: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Say it with --names "${odd[0][0]}=enemy"`));
         if (doubts.length) console.error(say(`aviso  li mal: ${doubts.join(', ')}`, `warning  not sure I read: ${doubts.join(', ')}`));
-        load(to); return;
+        const { model } = load(to), { unreachable } = await import('./cli/recipe.mjs'); if (!unreachable(model, model.levels[0], true)) console.log(say('Dá para apanhar tudo e chegar à saída.', 'Everything can be collected, and the exit can be reached.')); return;
     }
     if (command === 'check') { const { model } = load(file); return console.log(`OK: ${model.levels.length} ${say('níveis', 'levels')}`); }
     if (command === 'new') {
@@ -116,6 +116,13 @@ async function main() {
         write(target, { ...files, ...made });
         return console.log(target);
     }
+    if (command === 'try') {
+        const page = [file, path.join(file ?? '', 'browser', 'index.html'), path.join(file ?? '', 'index.html')].find(p => p && existsSync(p) && /\.html$/.test(p)); if (!page) stop(say('Diz qual é a pasta de um jogo feito com --base ready', 'Say which folder has a game made with --base ready'));
+        const { attempt } = await import('./cli/try.mjs'), picture = path.join(path.dirname(page), '..', 'try.jpg'); let r; try { r = await attempt(path.resolve(page), picture); } catch (e) { r = { problems: [e.message] }; }
+        if (!r) stop(say('Para isto é preciso Node 22 e o Chrome ou o Edge. O jogo abre-se com dois cliques no index.html.', 'This needs Node 22 and Chrome or Edge. The game opens with a double click on index.html.'));
+        if (r.problems.length) stop(r.problems.map(t => `${say('erro', 'error')}  ${t}`).join('\n'));
+        return console.log(say(`OK: abre, começa o nível 1 e o personagem anda. Imagem: ${path.normalize(picture)}`, `OK: it opens, level 1 starts and the character moves. Picture: ${path.normalize(picture)}`));
+    }
     if (command === 'update') {
         const { recipe, model, folder } = load(file), target = path.resolve(where ?? folder);
         let mark;
@@ -129,6 +136,6 @@ async function main() {
         write(target, { ...made, '.easytp.json': Buffer.from(JSON.stringify({ ...mark, generated: [...new Set([...mark.generated.filter(f => !old.includes(f)), ...Object.keys(made)])] }, null, 2) + '\n') });
         return console.log(`${target}: ${Object.keys(made).length} ${say('ficheiros escritos', 'files written')}, ${old.length} ${say('apagados', 'deleted')}`);
     }
-    stop(say(`Não conheço “${command}”. Há draw, new, update, check e help.`, `Unknown “${command}”. There are draw, new, update, check and help.`));
+    stop(say(`Não conheço “${command}”. Há draw, new, try, update, check e help.`, `Unknown “${command}”. There are draw, new, try, update, check and help.`));
 }
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

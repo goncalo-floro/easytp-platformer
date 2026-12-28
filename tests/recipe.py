@@ -134,7 +134,13 @@ def main():
             rows = "".join(json.load(file)["levels"][0]["map"])
         assert [rows.count(c) for c in "PFow^"] == [1, 1, 5, 2, 1] and "aviso" not in out, out
         assert "Já existe" in game("draw", os.path.join(here, "desenho.jpg"), drawn, ok=False)
-        assert os.path.isfile(os.path.join(game("new", drawn, temp, "--base", "ready").strip(), "browser", "index.html"))
+        made = game("new", drawn, temp, "--base", "ready").strip()
+        assert "Dá para apanhar tudo" in out, out
+        if os.environ.get("CHROMIUM"):
+            assert game("try", made).startswith("OK"), made
+            page = os.path.join(made, "browser", "game.data.js")
+            os.rename(page, page + "x")
+            assert "Falta o game.data.js" in game("try", made, ok=False)
         # O plugin não leva os ficheiros grandes do motor: descarrega-os, e só aceita os certos
         with open(os.path.join(run.ROOT, "ui", "engine", "sha256.json"), encoding="utf-8") as file:
             for name, wanted in json.load(file).items():
