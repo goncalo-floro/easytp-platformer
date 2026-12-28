@@ -42,7 +42,8 @@ func _init() -> void:
 		"audio/buses/default_bus_layout": "res://src/core/audio_buses.tres",
 		"display/window/size/viewport_width": 320, "display/window/size/viewport_height": 180,
 		"display/window/size/window_width_override": 1280, "display/window/size/window_height_override": 720,
-		"display/window/stretch/mode": "canvas_items", "display/window/handheld/orientation": 4, "rendering/textures/vram_compression/import_etc2_astc": true,
+		"display/window/stretch/mode": "canvas_items", "display/window/stretch/aspect": "keep_height", # num ecrã mais comprido vê-se mais nível
+		 "display/window/handheld/orientation": 4, "rendering/textures/vram_compression/import_etc2_astc": true,
 		"layer_names/2d_physics/layer_1": "world", "layer_names/2d_physics/layer_2": "player", "layer_names/2d_physics/layer_3": "enemies", "layer_names/2d_physics/layer_4": "objects",
 		"rendering/textures/canvas_textures/default_texture_filter": 0, "rendering/2d/snap/snap_2d_transforms_to_pixel": true,
 		"importer_defaults/texture": {"mipmaps/generate": true}, # para as imagens grandes com arte suave

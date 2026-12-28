@@ -6,6 +6,7 @@ import pygame
 from . import data
 from .settings import Input, Settings
 from .sound import Sound
+from .ui.levels import Levels
 from .ui.screen import Screen
 from .view import View
 from .world.level import Level
@@ -13,6 +14,7 @@ from .world.level import Level
 STEP = 1 / 60  # o jogo anda sempre a este passo, seja qual for o computador
 SIZE = (1280, 720)
 PROGRESS = "progress.json"
+REACHED = "reached.json"  # o nível mais longe a que já se chegou. Não se apaga no fim do jogo
 
 
 class Game:
@@ -61,6 +63,19 @@ class Game:
     def has_level(self, number):
         return data.exists(f"levels/level_{number}.json")
 
+    def count_levels(self):
+        count = 0
+        while self.has_level(count + 1):
+            count += 1
+        return count
+
+    def reached(self):
+        try:
+            number = int(json.loads((data.SAVES / REACHED).read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError):
+            number = 1
+        return min(max(number, 1), max(self.count_levels(), 1))
+
     def go_to_level(self, number):
         if not self.has_level(number):
             return
@@ -69,7 +84,13 @@ class Game:
         self.checkpoint, self.taken, self._at_checkpoint = None, [], None
         if number > 1:
             self._save()
+        if number > self.reached():
+            try:
+                (data.SAVES / REACHED).write_text(json.dumps(number), encoding="utf-8")
+            except OSError:
+                pass
         self._start_level()
+        self.level.announce()
 
     def _start_level(self):
         self.screen, self.overlays = None, []
@@ -85,6 +106,7 @@ class Game:
         if not self._at_checkpoint:
             self.coins = self._coins_before_level
             self.go_to_level(self.level_number)
+            self.level.announced = 0.0
             return
         self.checkpoint, self.coins, self.taken = self._at_checkpoint["point"], self._at_checkpoint["coins"], list(self._at_checkpoint["taken"])
         self._start_level()
@@ -141,9 +163,14 @@ class Game:
 
     def do(self, action):
         """O que os botões dos ecrãs podem fazer."""
-        if action == "play":
+        if action == "play" and self.reached() > 1:
+            self.overlays.append(Levels(self))
+        elif action == "play":
             self.coins = 0
             self.go_to_level(1)
+        elif action.startswith("level "):
+            self.coins = 0
+            self.go_to_level(int(action[6:]))
         elif action == "continue":
             self._continue()
         elif action == "retry":
@@ -179,7 +206,7 @@ class Game:
         top = self.overlays[-1] if self.overlays else self.screen
         waiting = top and any(getattr(w, "waiting", False) for w in top.widgets)
         if code and not waiting and code in self.input.codes("pause"):
-            if top and top.name in ("options", "controls"):
+            if top and top.name in ("options", "controls", "levels"):
                 top.close()
             elif self.level:
                 self.set_paused(not self.paused)

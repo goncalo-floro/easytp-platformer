@@ -4,6 +4,7 @@ extends CanvasLayer
 
 func _ready() -> void:
 	hide()
+	Wide.follow(self)
 
 
 func _unhandled_input(event: InputEvent) -> void:

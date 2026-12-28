@@ -86,6 +86,11 @@ class View:
         else:
             self.window.blit(ready, place)
 
+    def spot(self, x, y):
+        """Um ponto do nível, em pontos da janela."""
+        s = self.scale
+        return self.left + round(x * s) - round(self.x * s), self.top + round(y * s) - round(self.y * s)
+
     def tile(self, path, column, row, x, y):
         """Um azulejo de 16 por 16."""
         side = math.ceil(16 * self.scale)

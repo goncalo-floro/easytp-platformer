@@ -4,6 +4,7 @@ from ..characters.enemy import Enemy
 from ..characters.player import Player
 from ..data import TILE
 from ..view import HEIGHT, WIDTH
+from .ambience import Ambience
 from .physics import Rect, Solid
 from .things import Checkpoint, Coin, Exit, Projectile, Prop, Trap
 
@@ -47,6 +48,8 @@ class Level:
             if isinstance(thing, Checkpoint) and thing.number == game.checkpoint:
                 thing.light()
                 self.player.start_at(thing.x, thing.y)
+        self.ambience = Ambience(self)
+        self.announced = 0.0  # segundos que ainda se vê o nome do nível
         self.camera_jump()
         self.sound.play_music(info["music"])
 
@@ -101,6 +104,9 @@ class Level:
     def after(self, seconds, what):
         self.timers.append([seconds, what])
 
+    def announce(self):
+        self.announced = 2.5 if self.title else 0.0
+
     # ---------- a cada passo ----------
     def update(self, delta):
         player = self.player
@@ -121,6 +127,8 @@ class Level:
                 thing.sprite.update(delta)
         for group in (self.things, self.enemies, self.shots):
             group[:] = [thing for thing in group if not thing.gone]
+        self.ambience.update(delta)
+        self.announced = max(0.0, self.announced - delta)
         self._follow(min(1.0, 6.0 * delta))
         for timer in list(self.timers):
             timer[0] -= delta
@@ -156,6 +164,10 @@ class Level:
                 prop.draw(view)
         for x, y, cell in ground:
             view.tile(self.world["tiles"], *cell, x, y)
+        self.ambience.draw_ice(view)
         layers = [(0, t) for t in self.props if t.layer == 0] + [(0, t) for t in self.things] + [(1, t) for t in self.enemies] + [(2, self.player)] + [(3, t) for t in self.shots] + [(4, t) for t in self.props if t.layer == 4]
         for _, thing in layers:
             thing.draw(view)
+        self.ambience.draw_wind(view)
+        if self.announced > 0.0:
+            view.text(self.title, 20, 46, 280, 24, 18, "#ffffff", "#2b2238", 1, 1.5, shrink=True)

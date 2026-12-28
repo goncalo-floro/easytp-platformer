@@ -7,6 +7,7 @@ extends CanvasLayer
 
 
 func _ready() -> void:
+	Wide.follow(self)
 	$Sky.texture = sky
 	for part: Array in [[$Far, far], [$Near, near]]:
 		if part[1]:

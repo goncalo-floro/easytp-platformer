@@ -6,9 +6,9 @@ from .widgets import BossBar, Button, Fullscreen, KeyRow, Volume
 
 
 class Screen:
-    def __init__(self, game, name, music=True):
+    def __init__(self, game, name, music=True, info=None):
         self.game, self.name = game, name
-        self.info = data.load(f"screens/{name}.json")
+        self.info = info or data.load(f"screens/{name}.json")
         back = self.info["background"]
         self._world = data.load(f"worlds/{back['world']}.json") if back["kind"] == "world" else None
         self.widgets = []

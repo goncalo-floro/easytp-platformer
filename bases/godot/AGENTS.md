@@ -32,6 +32,8 @@ O formato está no `RECIPE.md` de https://github.com/goncalo-floro/easytp-platfo
 | Passar de nível, corações, moedas, guardar o progresso | `src/core/game.gd` |
 | Menus | `src/ui/`; `screen.gd` abre e fecha, `choice.gd` é cada botão |
 | Botões no telemóvel | `src/ui/touch.gd` |
+| Gelo e vento, desenhados por código | `src/world/ambience.gd` |
+| Escolher o nível; ecrãs mais largos do que 16:9 | `src/ui/levels.gd`; `src/ui/wide.gd` |
 | Sons e teclas | `src/core/sounds.tres` e `src/core/controls.tres` |
 
 Não leias os `.tscn` de `src/levels/` inteiros: o mapa está em `tile_map_data`, em números que só o editor ou o `recipe.json` mudam bem.

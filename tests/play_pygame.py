@@ -42,6 +42,11 @@ def tap(action):
     press(action, False)
 
 
+def fresh():
+    """Como se nunca se tivesse jogado."""
+    (data.SAVES / "reached.json").unlink(missing_ok=True)
+
+
 def shot(name):
     game.draw()
     if SHOTS:
@@ -225,6 +230,7 @@ def progress():
     game.do("menu")
     check(not button("continue").enabled and game.screen.chosen is button("play"), "sem nada guardado não se pode continuar")
     shot("menu_new")
+    fresh()
     game.do("play")
     frames(6)
     check(not saved.exists(), "começar de novo não guarda nada")
@@ -292,6 +298,7 @@ def fight(level, hero, boss, time):
 
 def levels():
     """Um jogador simples: anda para a direita e salta quando há um buraco, uma parede ou perigo à frente."""
+    fresh()
     game.do("play")
     frames(8)
     number, tries, fought = 1, 0, False
@@ -340,6 +347,16 @@ def levels():
     check(number > 1, "há níveis")
     check(game.screen and game.screen.name == "won", "depois do último nível aparece o fim")
     shot("won")
+    if number > 2:  # number já vai um à frente
+        game.do("play")
+        picker = game.overlays[-1]
+        check(picker.name == "levels" and picker.chosen.number == game.count_levels() and all(w.enabled for w in picker.widgets), "depois de os passar, jogar deixa escolher o nível")
+        shot("levels")
+        click(button("level 2"))
+        frames(8)
+        check(game.level and game.level_number == 2 and game.coins == 0 and not game.overlays, "e abre o que se escolheu")
+        check(game.level.announced > 0.0, "com o nome dele no ecrã")
+    fresh()
 
 
 def button(action):
@@ -385,6 +402,7 @@ def menus():
     game.screen.chosen = game.screen.widgets[-1]
     key(pygame.K_DOWN)  # dá a volta e escolhe o primeiro que se pode usar
     check(game.screen.chosen.enabled, "as setas saltam o que está apagado")
+    fresh()
     game.screen.chosen = button("play")
     key(pygame.K_RETURN)
     frames(10)

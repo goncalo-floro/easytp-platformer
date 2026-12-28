@@ -454,6 +454,17 @@ func levels() -> void:
 		number += 1
 	check(number > 1, "há níveis")
 	check(scene().name == "Won", "depois do último nível aparece o fim")
+	Game.do("play")
+	await frames(6)
+	var picker: Levels = get_tree().get_nodes_in_group("overlay").filter(func(node: Node) -> bool: return node is Levels).front() if number > 2 else null
+	if number > 2: # number já vai um à frente
+		var buttons: Array = picker.find_children("*", "GridContainer", true, false)[0].get_children()
+		check(buttons.size() == Game.count_levels() and not buttons.back().disabled and buttons.back().has_focus(), "depois de os passar, jogar deixa escolher o nível")
+		await shot("levels")
+		buttons[1].pressed.emit()
+		await frames(8)
+		check(scene().name == "Level2" and Game.coins == 0 and not get_tree().get_nodes_in_group("overlay").any(func(node: Node) -> bool: return node is Levels), "e abre o que se escolheu")
+	DirAccess.remove_absolute(Game.REACHED)
 	await shot("won")
 
 

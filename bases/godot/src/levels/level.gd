@@ -15,7 +15,12 @@ func _ready() -> void:
 	# Assim também dá para abrir um nível sozinho no editor, com F6.
 	Game.level = maxi(scene_file_path.get_file().to_int(), 1)
 	Game.level_name = title
-	add_child(load("res://src/ui/hud.tscn").instantiate())
+	var hud: Node = load("res://src/ui/hud.tscn").instantiate()
+	add_child(hud)
+	Wide.follow(hud, true)
+	var ambience := Ambience.new()
+	ambience.level = self
+	add_child(ambience)
 	add_child(load("res://src/ui/pause.tscn").instantiate())
 	add_child(Touch.new())
 	Sound.play_music(music, music_volume)
@@ -23,11 +28,45 @@ func _ready() -> void:
 		actor.level_settings = settings
 	var camera: Camera2D = _player.get_node("Camera")
 	camera.limit_left = 0
-	camera.limit_right = maxi(size.x * 16, 320)
+	_fit_camera()
+	get_viewport().size_changed.connect(_fit_camera)
 	camera.limit_bottom = size.y * 16
 	camera.limit_top = mini(0, size.y * 16 - 180)
 	_go_to_checkpoint()
 	camera.reset_smoothing()
+	if Game.arrived and title:
+		_announce()
+	Game.arrived = false
+
+
+## Num nível mais curto do que o ecrã, a câmara fica parada.
+func _fit_camera() -> void:
+	(_player.get_node("Camera") as Camera2D).limit_right = maxi(size.x * 16, ceili(320.0 + Wide.extra(self)))
+
+
+## O nome do nível, ao chegar.
+func _announce() -> void:
+	var layer := CanvasLayer.new()
+	var label := Label.new()
+	label.theme = load("res://src/ui/theme.tres")
+	label.text = title
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_color_override("font_color", Color.WHITE)
+	label.add_theme_color_override("font_outline_color", Color("#2b2238"))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.position = Vector2(20, 46)
+	label.size = Vector2(280, 24)
+	label.modulate.a = 0.0
+	layer.add_child(label)
+	add_child(layer)
+	Wide.fit(layer)
+	var tween := create_tween()
+	tween.tween_property(label, "modulate:a", 1.0, 0.3)
+	tween.tween_interval(1.7)
+	tween.tween_property(label, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(layer.queue_free)
 
 
 ## Quem volta a tentar começa no último ponto de controlo, sem as moedas que já tinha apanhado.

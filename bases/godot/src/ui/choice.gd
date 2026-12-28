@@ -1,5 +1,5 @@
 extends Button
-## Um botão de menu. O que faz está em action: play, continue, retry, restart, menu, options, controls, resume, back ou quit.
+## Um botão de menu. O que faz está em action: play, continue, retry, restart, menu, options, controls, resume, back, quit, ou "level 3" para ir para um nível.
 
 @export var action := ""
 

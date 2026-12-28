@@ -58,7 +58,9 @@ Não tens onde correr comandos? Pede a uma IA que escreva esse ficheiro, com o g
 | **Ecrãs** | Menu, opções, controlos, pausa, vitória e derrota: arrastar, escrever, mudar cores e imagens |
 | **Sons** | Os teus sons e músicas, em três faixas (botões, efeitos e música) que passam pela geral, cada uma com o seu volume |
 
-O jogo **guarda-se sozinho** ao chegar a um nível novo e a cada ponto de controlo, e no menu há um botão para continuar.
+O jogo **guarda-se sozinho** ao chegar a um nível novo e a cada ponto de controlo, e no menu há um botão para continuar. Quem já passou níveis pode **escolher por onde começa** ao carregar em Jogar.
+
+O chão escorregadio pinta-se de gelo e o vento vê-se a passar, em qualquer nível, sem precisar de mais imagens. Num telemóvel comprido o jogo enche o ecrã todo.
 
 Num movimento, **cada quadro diz o que faz**: andar, bater numa zona que desenhas, disparar ou tocar um som.
 

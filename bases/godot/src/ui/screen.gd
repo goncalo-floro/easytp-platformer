@@ -14,6 +14,7 @@ func _ready() -> void:
 		Sound.play_music(music, music_volume)
 	Sound.play(sound)
 	focus_first()
+	Wide.follow(self)
 
 
 func focus_first() -> void:
