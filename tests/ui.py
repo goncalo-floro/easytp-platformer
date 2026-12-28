@@ -615,6 +615,19 @@ def site(playwright, name, folders=False):
         ui.locator("dialog").get_by_role("button", name="Procurar").first.click()
         drop(os.path.join(project, "assets", "sprites", "corrida.png"), os.path.join(project, "assets", "audio", "sfx", "boing.wav"))
         expect(ui.locator("dialog")).to_have_count(0)
+        # Um nível a partir da fotografia de um desenho
+        before = page.evaluate("M().levels.length")
+        ui.get_by_role("tab", name="Níveis").click()
+        ui.locator("#from-drawing").click()
+        drop(os.path.join(run.ROOT, "tests", "desenho.jpg"))
+        expect(ui.locator(".sketch-row")).to_have_count(7, timeout=30000)
+        expect(ui.get_by_label("inimigo", exact=True)).to_have_value("enemy:walker")
+        ui.get_by_role("button", name="Fazer o nível").click()
+        expect(ui.locator("dialog")).to_have_count(0)
+        level = page.evaluate("(l => ({ n: M().levels.length, kinds: l.objects.map(o => o.type).sort().join(), wide: l.tiles.every(r => r.length === l.tiles[0].length), ground: l.tiles.at(-1).includes('#######') }))(M().levels.at(-1))")
+        assert level == {"n": before + 1, "kinds": "coin,coin,coin,coin,coin,enemy,enemy,exit,player,trap", "wide": True, "ground": True}, level
+        ui.get_by_role("button", name="Desfazer").click()
+        assert page.evaluate("M().levels.length") == before
         # O que uma IA escreve: com erros diz quais são, e certo abre logo, com as imagens pedidas à pessoa
         def paste(text):
             page.reload()

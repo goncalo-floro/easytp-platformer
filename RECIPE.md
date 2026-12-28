@@ -32,6 +32,8 @@ node game.mjs update recipe.json "pasta/O meu jogo"    # volta a escrever nívei
 
 ## Níveis
 
+Há um desenho ou uma fotografia do nível? Não o abras: `npx -y github:goncalo-floro/easytp-leveldesign map desenho.jpg --cols 40` dá as linhas do `map`, já com estas letras.
+
 Cada letra do `map` é um quadrado de 16 pontos. As linhas curtas enchem-se com vazio, e por cima juntam-se linhas até haver 12.
 
 | | | | |

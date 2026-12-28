@@ -57,7 +57,7 @@ Não tens onde correr comandos? Pede a uma IA que escreva esse ficheiro, com o g
 | **Inimigos** | Andar, voar, ficar parado ou perseguir, com ataques próprios. Qualquer um pode ser um **boss**, com barra de vida e fases |
 | **Projéteis** | Velocidade, ângulo, peso, ressaltos e o que fazem quando acertam |
 | **Mundo** | Objetos parados ou que se mexem, armadilhas que magoam, atordoam, prendem ou tornam lento, e cenários |
-| **Níveis** | Desenhar, percursos de inimigos e objetos, zonas com gravidade ou vento próprios, saídas para qualquer nível, e **pontos de controlo** |
+| **Níveis** | Desenhar, ou **tirar o nível de uma fotografia de um desenho teu**, percursos de inimigos e objetos, zonas com gravidade ou vento próprios, saídas para qualquer nível, e **pontos de controlo** |
 | **Ecrãs** | Menu, opções, controlos, pausa, vitória e derrota: arrastar, escrever, mudar cores e imagens |
 | **Partículas** | Poeira, brilhos, neve, vento... Muda-se a forma, as cores e o voo, e escolhe-se quando aparecem: ao saltar, ao acertar, no rasto de um projétil, num nível inteiro |
 | **Sons** | Os teus sons e músicas, em três faixas (botões, efeitos e música) que passam pela geral, cada uma com o seu volume |

@@ -101,3 +101,5 @@ dialog .target:has(:checked) { border-color: var(--ink); background: var(--paper
 .moments button[aria-pressed=true]:hover { background: #ffe07a; }
 @media (prefers-color-scheme: dark) { .palette canvas { background: #a9e0d4; border-radius: 3px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.sketch { max-width: min(68rem, 95vw); width: 100%; } .sketch-work { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; align-items: start; } .sketch-work svg { width: 100%; max-height: 62vh; background: var(--screen); border: 2px solid var(--edge); border-radius: 3px; } .sketch-side { display: grid; gap: .5rem; max-height: 62vh; overflow: auto; padding: 2px; }
+.sketch-row { display: grid; grid-template-columns: 1.1rem 1fr 9rem; gap: .5rem; align-items: center; } .sketch-row i { width: 1.1rem; height: 1.1rem; border: 4px solid var(--pencil); border-radius: 4px; } .sketch-row span { overflow-wrap: anywhere; } @media (max-width: 760px) { .sketch-work { grid-template-columns: minmax(0, 1fr); } .sketch-side { max-height: none; } }

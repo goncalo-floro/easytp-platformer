@@ -489,7 +489,20 @@ globalThis.TEXTS = {
   "Carrega nos momentos em que a queres. Também pode ser o rasto de um projétil ou encher um nível.": ["Pulsa los momentos en que la quieres. También puede ser el rastro de un proyectil o llenar un nivel.", "Appuie sur les moments où tu la veux. Elle peut aussi suivre un projectile ou remplir un niveau.", "Drück auf die Momente, in denen du ihn willst. Er kann auch einem Geschoss folgen oder ein Level füllen."],
   "Como é": ["Cómo es", "Comment elle est", "Wie er ist"],
   "Forma, cores, tamanho e para onde voa.": ["Forma, colores, tamaño y hacia dónde vuela.", "Forme, couleurs, taille et direction.", "Form, Farben, Größe und Flugrichtung."],
-  "Fazer com o Claude": ["Hacerlo con Claude", "Le faire avec Claude", "Mit Claude machen"]
+  "Fazer com o Claude": ["Hacerlo con Claude", "Le faire avec Claude", "Mit Claude machen"],
+  "A partir de um desenho": ["A partir de un dibujo", "À partir d'un dessin", "Aus einer Zeichnung"],
+  "Uma fotografia de um papel, ou uma imagem feita no computador": ["Una foto de un papel, o una imagen hecha en el ordenador", "Une photo d'une feuille, ou une image faite à l'ordinateur", "Ein Foto von einem Blatt oder ein am Computer gemachtes Bild"],
+  "A olhar para o desenho...": ["Mirando el dibujo...", "Je regarde le dessin...", "Die Zeichnung wird angesehen..."],
+  "Não consegui abrir esta imagem. Usa PNG, JPG ou WebP.": ["No pude abrir esta imagen. Usa PNG, JPG o WebP.", "Je n'ai pas pu ouvrir cette image. Utilise PNG, JPG ou WebP.", "Dieses Bild ließ sich nicht öffnen. Nimm PNG, JPG oder WebP."],
+  "Não encontrei nada neste desenho. Experimenta uma imagem com mais luz, ou com traços mais fortes.": ["No encontré nada en este dibujo. Prueba una imagen con más luz o con trazos más fuertes.", "Je n'ai rien trouvé dans ce dessin. Essaie une image plus claire, ou avec des traits plus forts.", "In dieser Zeichnung wurde nichts gefunden. Versuche ein helleres Bild oder kräftigere Striche."],
+  "O desenho": ["El dibujo", "Le dessin", "Die Zeichnung"],
+  "Não conta": ["No cuenta", "Ne compte pas", "Zählt nicht"],
+  "O que é cada coisa?": ["¿Qué es cada cosa?", "Qu'est-ce que c'est ?", "Was ist was?"],
+  "Quadrados ao comprido": ["Cuadrados a lo ancho", "Cases en largeur", "Felder in der Breite"],
+  "Fazer o nível": ["Hacer el nivel", "Faire le niveau", "Level machen"],
+  "O desenho não tinha início nem saída. Pus um de cada, muda-os de sítio se quiseres.": ["El dibujo no tenía inicio ni salida. Puse uno de cada, muévelos si quieres.", "Le dessin n'avait ni départ ni sortie. J'en ai mis un de chaque, déplace-les si tu veux.", "Die Zeichnung hatte weder Start noch Ausgang. Beides wurde ergänzt, verschieb sie, wenn du magst."],
+  "O desenho não tinha início. Pus um, muda-o de sítio se quiseres.": ["El dibujo no tenía inicio. Puse uno, muévelo si quieres.", "Le dessin n'avait pas de départ. J'en ai mis un, déplace-le si tu veux.", "Die Zeichnung hatte keinen Start. Einer wurde ergänzt, verschieb ihn, wenn du magst."],
+  "O desenho não tinha saída. Pus uma, muda-a de sítio se quiseres.": ["El dibujo no tenía salida. Puse una, muévela si quieres.", "Le dessin n'avait pas de sortie. J'en ai mis une, déplace-la si tu veux.", "Die Zeichnung hatte keinen Ausgang. Einer wurde ergänzt, verschieb ihn, wenn du magst."]
 };
 /** O texto na língua pedida. vars troca {n} e {name} pelo que valem. */
 globalThis.textIn = (lang, pt, en, vars) => {

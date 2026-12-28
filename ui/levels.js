@@ -156,7 +156,7 @@ function levelEditor(root) {
       const width = 40, tiles = Array.from({ length: 12 }, (_, y) => (y > 9 ? "#" : ".").repeat(width)), before = level();
       M().levels.push({ title: String(M().levels.length + 1), world: before.world, music: { ...before.music }, tiles, zones: [], env: { ...before.env }, objects: [{ type: "player", ref: "", x: 2, y: 9, dx: 0, dy: 0, to: -1 }, { type: "exit", ref: "", x: 36, y: 9, dx: 0, dy: 0, to: -1 }] });
       touch(); go(M().levels.length - 1);
-    }, "plain", { disabled: M().levels.length >= 50 }), el("span", { className: "space" }), el("label", { className: "zoom" }, L("Zoom", "Zoom"), (() => { const s = el("select", {}, [1, 1.5, 2, 3, 4].map(z => el("option", { value: String(z) }, `${z}×`))); s.value = String(S.zoom); s.oninput = () => { S.zoom = Number(s.value); }; return s; })()));
+    }, "plain", { disabled: M().levels.length >= 50 }), button(L("A partir de um desenho", "From a drawing"), () => Sketch.open(level(), l => { M().levels.push(l); touch(); go(M().levels.length - 1); }), "plain", { id: "from-drawing", disabled: M().levels.length >= 50, title: L("Uma fotografia de um papel, ou uma imagem feita no computador", "A photo of a sheet of paper, or a picture made on the computer") }), el("span", { className: "space" }), el("label", { className: "zoom" }, L("Zoom", "Zoom"), (() => { const s = el("select", {}, [1, 1.5, 2, 3, 4].map(z => el("option", { value: String(z) }, `${z}×`))); s.value = String(S.zoom); s.oninput = () => { S.zoom = Number(s.value); }; return s; })()));
   }
   function resize(columns, rows) {
     const l = level(), old = l.tiles, extra = rows - old.length;
