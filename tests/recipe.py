@@ -148,7 +148,9 @@ def main():
         with open(os.path.join(run.ROOT, "ui", "engine", "sha256.json"), encoding="utf-8") as file:
             for name, wanted in json.load(file).items():
                 with open(os.path.join(run.ROOT, "ui", "engine", name), "rb") as data:
-                    assert hashlib.sha256(data.read()).hexdigest() == wanted, name
+                    raw = data.read()
+                    raw = raw.replace(b"\r\n", b"\n") if name.endswith(".js") else raw  # o git em Windows muda os fins de linha
+                    assert hashlib.sha256(raw).hexdigest() == wanted, name
         print("OK desenho")
 
 
