@@ -488,7 +488,8 @@ globalThis.TEXTS = {
   "Tudo o que mudares vê-se logo aqui.": ["Todo lo que cambies se ve aquí al momento.", "Tout ce que tu changes se voit ici aussitôt.", "Alles, was du änderst, siehst du hier sofort."],
   "Carrega nos momentos em que a queres. Também pode ser o rasto de um projétil ou encher um nível.": ["Pulsa los momentos en que la quieres. También puede ser el rastro de un proyectil o llenar un nivel.", "Appuie sur les moments où tu la veux. Elle peut aussi suivre un projectile ou remplir un niveau.", "Drück auf die Momente, in denen du ihn willst. Er kann auch einem Geschoss folgen oder ein Level füllen."],
   "Como é": ["Cómo es", "Comment elle est", "Wie er ist"],
-  "Forma, cores, tamanho e para onde voa.": ["Forma, colores, tamaño y hacia dónde vuela.", "Forme, couleurs, taille et direction.", "Form, Farben, Größe und Flugrichtung."]
+  "Forma, cores, tamanho e para onde voa.": ["Forma, colores, tamaño y hacia dónde vuela.", "Forme, couleurs, taille et direction.", "Form, Farben, Größe und Flugrichtung."],
+  "Fazer com o Claude": ["Hacerlo con Claude", "Le faire avec Claude", "Mit Claude machen"]
 };
 /** O texto na língua pedida. vars troca {n} e {name} pelo que valem. */
 globalThis.textIn = (lang, pt, en, vars) => {

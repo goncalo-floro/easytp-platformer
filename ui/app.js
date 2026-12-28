@@ -36,7 +36,7 @@ const Try = { stop: null };
 async function play(args = []) {
   settle(); stopPlaying();
   if (!await findFiles()) return;
-  $("game").hidden = false; $("game-log").textContent = L("A preparar o jogo...", "Getting the game ready...");
+  const [x, y] = Runner.spot(); $("game").style.setProperty("--at", `${x}px ${y}px`); $("game").hidden = false; $("game-log").textContent = L("A preparar o jogo...", "Getting the game ready...");
   const problems = [];
   Try.stop = Engine2D.run($("game-box"), M(), args, (type, text) => {
     if (type === "started") $("game-log").textContent = L("Setas e espaço para jogar. Os ataques estão nas teclas que escolheste.", "Arrows and space to play. Attacks are on the keys you chose.");
@@ -171,7 +171,7 @@ function open(model) {
 function go(tab) {
   settle();
   App.tab = tab;
-  for (const t of document.querySelectorAll("[role=tab]")) { const on = t.id === `tab-${tab}`; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; $(t.id.slice(4)).hidden = !on; }
+  for (const t of document.querySelectorAll("[role=tab]")) { const on = t.id === `tab-${tab}`; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; $(t.id.slice(4)).hidden = !on; if (on && go.ready) $("tabs").scrollTo({ left: t.offsetLeft - 60, behavior: "smooth" }); }
   App.refresh();
   if (go.ready) Tutorial.visit();
 }
@@ -203,7 +203,7 @@ easytp.ready.then(({ lang: wanted, draft }) => {
     const pasted = el("textarea", { rows: 4, spellcheck: false, placeholder: "{ … }", "aria-label": L("O texto do jogo", "The game's text") });
     const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Abrir ou recomeçar", "Open or start over")), el("p", {}, L("O que tens agora é substituído. Se ainda o quiseres, exporta-o primeiro para Godot ou Pygame: fica lá um platformer.json que podes abrir aqui.", "What you have now is replaced. If you still want it, export it to Godot or Pygame first: they include a platformer.json you can open here.")),
       el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um ficheiro", "Open a file")), el("button", { value: "new" }, L("Começar do exemplo", "Start from the example")), el("button", { value: "" }, L("Cancelar", "Cancel"))),
-      el("p", {}, L("Uma IA escreveu-te o jogo? Abre o ficheiro que ela te deu, ou cola aqui o texto.", "Did an AI write your game? Open the file it gave you, or paste the text here.")), pasted, el("div", { className: "bar" }, el("button", { value: "paste" }, L("Abrir o texto colado", "Open the pasted text")))));
+      el("p", {}, L("Uma IA escreveu-te o jogo? Abre o ficheiro que ela te deu, ou cola aqui o texto.", "Did an AI write your game? Open the file it gave you, or paste the text here."), globalThis.SITE && [" ", el("a", { href: "https://claude.ai/customize/plugins/id/35d8e358-7fca-4007-9054-a715f9166ed2%40anthropic-plugin-directory?via=directory", target: "_blank", rel: "noopener" }, L("Fazer com o Claude", "Make it with Claude"))]), pasted, el("div", { className: "bar" }, el("button", { value: "paste" }, L("Abrir o texto colado", "Open the pasted text")))));
     dialog.addEventListener("close", async () => {
       dialog.remove();
       if (dialog.returnValue === "new") { open(Model.create(lang)); save(); }
@@ -213,8 +213,9 @@ easytp.ready.then(({ lang: wanted, draft }) => {
     document.body.append(dialog); dialog.showModal();
   };
   addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && !/INPUT|TEXTAREA/.test(event.target.tagName) && ["z", "y"].includes(event.key.toLowerCase())) { event.preventDefault(); event.key.toLowerCase() === "y" || event.shiftKey ? redo() : undo(); } });
+  Runner.setup();
   document.body.classList.add("ready");
   let before = performance.now();
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  (function frame(now) { if (!calm.matches) App.clock += Math.min(0.1, Math.max(0, now - before) / 1000); before = now; if (!Try.stop) App.tabs[App.tab].draw?.(); requestAnimationFrame(frame); })(before);
+  (function frame(now) { if (!calm.matches) App.clock += Math.min(0.1, Math.max(0, now - before) / 1000); before = now; if (!Try.stop) { App.tabs[App.tab].draw?.(); Runner.draw(); } requestAnimationFrame(frame); })(before);
 });

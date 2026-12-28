@@ -157,7 +157,14 @@ function studio(root, groups) {
     zoom = Math.max(0.25, Math.min(10, canvas.height * 0.55 / tall, canvas.width * 0.7 / wide)); if (zoom > 1) zoom = Math.floor(zoom);
     const [ox, oy] = origin(), centered = S.kind === "projectile";
     g.fillStyle = "#a9e0d4"; g.fillRect(0, 0, canvas.width, canvas.height);
-    if (!centered) { g.fillStyle = "#5ba487"; g.fillRect(0, oy, canvas.width, canvas.height - oy); }
+    { // o mundo do primeiro nível, com o chão à altura dos pés
+      const world = Scenery.world(M().levels[0].world), k = Math.max(1, Math.round(canvas.height / 220)), w = canvas.width / k, floor = Math.round(oy / k);
+      g.save(); g.scale(k, k); g.translate(0, oy / k - floor);
+      Scenery.background(g, world, 0, floor + 12 - 180, Math.max(w, 320), 180, 0);
+      const sky = Assets.image(world.sky); if (floor > 168 && Assets.ready(sky)) g.drawImage(sky, 0, 0, sky.naturalWidth, 1, 0, 0, w, floor - 167);
+      if (!centered) for (let x = 0; x < w; x += 16) for (let y = floor; y < canvas.height / k; y += 16) y === floor ? Scenery.tile(g, world, 2, 2, x, y) : Scenery.tile(g, world, 3, 3, x, y);
+      g.restore();
+    }
     if (!frames.length) return;
     const index = S.playing ? Math.floor((App.clock - S.start) * anim.fps) % frames.length : S.frame;
     const y = centered ? oy - canvas.height * 0.22 : oy;
