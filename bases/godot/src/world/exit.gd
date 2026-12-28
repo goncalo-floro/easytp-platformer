@@ -18,6 +18,7 @@ func _physics_process(_delta: float) -> void:
 			set_physics_process(false)
 			body.win()
 			Sound.play("exit")
+			Particles.burst("exit", global_position - Vector2(0, 14.0))
 			await get_tree().create_timer(1.2).timeout
 			Game.leave_level(destination)
 			return

@@ -18,4 +18,5 @@ func _on_body_entered(body: Node2D) -> void:
 	if body is Player and not body.dead and $Sprite.animation != &"idle":
 		light()
 		Sound.play("checkpoint")
+		Particles.burst("checkpoint", global_position - Vector2(0, 14.0))
 		Game.reach_checkpoint(name)

@@ -185,9 +185,21 @@ def rules():
     hero.x, hero.y = (zone["x"] + zone["w"] / 2) * 16, (zone["y"] + zone["h"] / 2) * 16
     frames(4)
     check(hero.settings["gravity"] == 0.5, "a zona muda a gravidade")
+    gusts = [g for g in game.level.particles.grains if g.behind]
+    check(gusts and all(g.vx > 0 for g in gusts), "e o vento vê-se, só na zona dele")
+    frames(20)
+    shot("wind")
     hero.x, hero.y = 40, 150
     frames(4)
     check(hero.settings["gravity"] == 1, "e sair dela volta ao normal")
+    frames(60)
+    here = lambda: [g for g in game.level.particles.grains if not g.behind]  # noqa: E731
+    check(not here(), "as partículas de um momento desaparecem sozinhas")
+    for event, x, y in (("coin", 20, 20), ("hit", 50, 20), ("land", 0, 0)):
+        game.level.particles.burst(event, hero.x + x, hero.y - y)
+    check(len({id(g.info) for g in here()}) == 3, "cada momento lança as suas")
+    frames(8)
+    shot("particles")
     hero = open_level(1)
     lift = next(p for p in game.level.props if p.info["solid"] == 2)
     hero.x, hero.y = lift.x, lift.y - 14

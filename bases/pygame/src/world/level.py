@@ -4,7 +4,7 @@ from ..characters.enemy import Enemy
 from ..characters.player import Player
 from ..data import TILE
 from ..view import HEIGHT, WIDTH
-from .ambience import Ambience
+from .particles import Particles
 from .physics import Rect, Solid
 from .things import Checkpoint, Coin, Exit, Projectile, Prop, Trap
 
@@ -48,9 +48,9 @@ class Level:
             if isinstance(thing, Checkpoint) and thing.number == game.checkpoint:
                 thing.light()
                 self.player.start_at(thing.x, thing.y)
-        self.ambience = Ambience(self)
         self.announced = 0.0  # segundos que ainda se vê o nome do nível
         self.camera_jump()
+        self.particles = Particles(self, info)
         self.sound.play_music(info["music"])
 
     # ---------- azulejos ----------
@@ -100,6 +100,7 @@ class Level:
     def shoot(self, name, x, y, facing, targets):
         if name in self._projectiles:
             self.shots.append(Projectile(self, self._projectiles[name], x, y, facing, targets))
+            self.particles.trail(self._projectiles[name].get("trail"), self.shots[-1])
 
     def after(self, seconds, what):
         self.timers.append([seconds, what])
@@ -127,7 +128,7 @@ class Level:
                 thing.sprite.update(delta)
         for group in (self.things, self.enemies, self.shots):
             group[:] = [thing for thing in group if not thing.gone]
-        self.ambience.update(delta)
+        self.particles.update(delta)
         self.announced = max(0.0, self.announced - delta)
         self._follow(min(1.0, 6.0 * delta))
         for timer in list(self.timers):
@@ -162,12 +163,12 @@ class Level:
         for prop in self.props:
             if prop.layer < 0:
                 prop.draw(view)
+        self.particles.draw(view, behind=True)
         for x, y, cell in ground:
             view.tile(self.world["tiles"], *cell, x, y)
-        self.ambience.draw_ice(view)
         layers = [(0, t) for t in self.props if t.layer == 0] + [(0, t) for t in self.things] + [(1, t) for t in self.enemies] + [(2, self.player)] + [(3, t) for t in self.shots] + [(4, t) for t in self.props if t.layer == 4]
         for _, thing in layers:
             thing.draw(view)
-        self.ambience.draw_wind(view)
+        self.particles.draw(view)
         if self.announced > 0.0:
             view.text(self.title, 20, 46, 280, 24, 18, "#ffffff", "#2b2238", 1, 1.5, shrink=True)

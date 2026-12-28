@@ -62,12 +62,13 @@ globalThis.Godot = (() => {
     const impact = v => ({ damage: v.damage, knockback: vec(v.kx, v.ky), stun: v.stun, root: v.root, slow: v.slow, slow_speed: v.slowSpeed });
     const impactOf = (f, v) => f.sub("Resource", { script: f.script("core/impact.gd"), ...impact(v) });
     const settings = (f, e) => f.sub("Resource", { script: f.script("core/level_settings.gd"), gravity: e.gravity, acceleration: e.acceleration, friction: e.friction, air_control: e.airControl, max_fall: e.maxFall, speed: e.speed, jump: e.jump, wind: vec(e.windX, e.windY) });
-    const idle = e => !e.hits && !e.projectile && !e.moves && !e.sound?.id;
+    const puff = (f, id) => model.particles.some(p => p.id === id) ? f.ext("PackedScene", `src/effects/${id}.tscn`) : undefined;
+    const idle = e => !e.hits && !e.projectile && !e.moves && !e.sound?.id && !puff(new File(), e.particles);
     const moves = (f, thing, isPlayer) => {
       const list = thing.moves.map((m, i) => {
         const effects = m.effects.slice(0, m.anim.frames.length).map((e, frame) => idle(e) ? "" : f.sub("Resource", {
           script: f.script("core/frame_effect.gd"), frame, hits: e.hits, hitbox: `Rect2(${e.x}, ${e.y}, ${e.w}, ${e.h})`, projectile: e.projectile ? f.ext("PackedScene", `src/projectiles/${e.projectile}.tscn`) : undefined, projectile_position: vec(e.px, e.py),
-          moves: e.moves, velocity: vec(e.vx, e.vy), sound: stream(f, e.sound), volume: e.sound?.volume ?? 1, ...impact(e) })).filter(Boolean);
+          moves: e.moves, velocity: vec(e.vx, e.vy), particles: puff(f, e.particles), sound: stream(f, e.sound), volume: e.sound?.volume ?? 1, ...impact(e) })).filter(Boolean);
         return f.sub("Resource", { script: f.script("core/move.gd"), resource_name: str(m.name), animation: `&${str(m.id)}`, phase: isPlayer || m.phase < 2 ? undefined : m.phase, action: isPlayer ? `&"action_${i + 1}"` : undefined, where: m.where, cooldown: m.cooldown, can_move: m.canMove, attack_range: m.range,
           effects: effects.length ? `Array[${f.script("core/frame_effect.gd")}]([${effects.join(", ")}])` : undefined });
       });
@@ -103,7 +104,7 @@ globalThis.Godot = (() => {
     // ---------- projéteis, objetos, armadilhas, moeda e saída ----------
     for (const p of model.projectiles) {
       const f = new File(), frames = spriteFrames(`src/projectiles/${p.id}_frames.tres`, { idle: p.anim });
-      f.node(name(p.id), "Area2D", undefined, { z_index: 3, collision_layer: 0, script: f.script("projectiles/projectile.gd"), speed: p.speed, angle: p.angle, gravity_scale: p.gravity, lifetime: p.lifetime, pierces: p.pierces, bounces: p.bounces, spin: p.spin, size: p.size, impact: impactOf(f, p.impact) });
+      f.node(name(p.id), "Area2D", undefined, { z_index: 3, collision_layer: 0, script: f.script("projectiles/projectile.gd"), speed: p.speed, angle: p.angle, gravity_scale: p.gravity, lifetime: p.lifetime, pierces: p.pierces, bounces: p.bounces, spin: p.spin, size: p.size, impact: impactOf(f, p.impact), trail: puff(f, p.trail) });
       sprite(f, frames);
       box(f, p.body.w, p.body.h, 0, 0);
       files[`src/projectiles/${p.id}.tscn`] = f.toString();
@@ -131,6 +132,23 @@ globalThis.Godot = (() => {
       box(f, w, h, 0, id === "coin" ? -8 : -h / 2);
       files[`src/world/${id}.tscn`] = f.toString();
     }
+    // ---------- partículas ----------
+    {
+      const gradient = (f, stops) => f.sub("Gradient", { offsets: `PackedFloat32Array(${stops.map(s => s[0]).join(", ")})`, colors: `PackedColorArray(${stops.map(s => s[1].replace(/^Color\(|\)$/g, "")).join(", ")})` });
+      for (const p of model.particles) {
+        const f = new File(), most = Math.max(p.size, p.sizeEnd, 0.01), turn = p.angle * Math.PI / 180, speed = p.speed * 16, round = n => +n.toFixed(3);
+        const [w, h] = p.image ? size({ frames: [p.image] }) : [1, 1];
+        const look = { square: () => [undefined, 1], line: () => [f.sub("GradientTexture2D", { gradient: gradient(f, [[0, color("#ffffff")], [1, color("#ffffff")]]), width: 1, height: 6 }), 1],
+          circle: () => [f.sub("GradientTexture2D", { gradient: gradient(f, [[0, color("#ffffff")], [0.96, color("#ffffff")], [1, color("#ffffff", 0)]]), width: 16, height: 16, fill: 1, fill_from: vec(0.5, 0.5), fill_to: vec(1, 0.5) }), 16], image: () => p.image ? [texture(f, p.image), Math.max(w, h)] : [undefined, 1] }[p.shape]();
+        f.node(name(p.id), "CPUParticles2D", undefined, { emitting: false, amount: Math.max(1, Math.round(p.amount)), texture: look[0], lifetime: p.life, one_shot: true, explosiveness: 1, randomness: undefined, emission_shape: p.area ? 3 : undefined, emission_rect_extents: p.area ? vec(p.area / 2, p.area / 2) : undefined, particle_flag_align_y: p.shape === "line" || undefined,
+          direction: vec(round(Math.cos(turn)), round(-Math.sin(turn))), spread: p.spread / 2, gravity: vec(0, 700 * p.gravity), initial_velocity_min: speed / 2, initial_velocity_max: speed, angular_velocity_min: p.spin ? 360 * p.spin : undefined, angular_velocity_max: p.spin ? 360 * p.spin : undefined,
+          scale_amount_min: round(most / look[1]), scale_amount_max: round(most / look[1]), scale_amount_curve: f.sub("Curve", { _data: `[Vector2(0, ${round(p.size / most)}), 0.0, ${((p.sizeEnd - p.size) / most).toFixed(3)}, 0, 1, Vector2(1, ${round(p.sizeEnd / most)}), ${((p.sizeEnd - p.size) / most).toFixed(3)}, 0.0, 1, 0]`, point_count: 2 }),
+          color_ramp: gradient(f, [[0, color(p.shape === "image" ? "#ffffff" : p.color)], [1, color(p.shape === "image" ? "#ffffff" : p.colorEnd, p.fade ? 0 : 1)]]) });
+        files[`src/effects/${p.id}.tscn`] = f.toString();
+      }
+      const f = new File(), events = Model.MOMENTS.map(e => [e, model.particles.filter(p => p.on.includes(e))]).filter(([, list]) => list.length);
+      files["src/core/particles.tres"] = f.toString("Resource", { class: "ParticleBank", script: f.script("core/particle_bank.gd"), events: `{\n${events.map(([e, list]) => `${str(e)}: [${list.map(p => puff(f, p.id)).join(", ")}]`).join(",\n")}\n}` });
+    }
     // ---------- mundos e níveis ----------
     for (const w of model.worlds) {
       const f = new File();
@@ -142,12 +160,12 @@ globalThis.Godot = (() => {
     const background = (f, w, parent = ".") => f.node("Background", "", parent, { sky: image(f, w.sky), far: image(f, w.far), near: image(f, w.near) }, { instance: f.ext("PackedScene", "src/world/background.tscn") });
     model.levels.forEach((l, index) => {
       const f = new File(), w = model.worlds.find(x => x.id === l.world) ?? model.worlds[0], { ground, decoration } = Model.cells(l);
-      f.node(`Level${index + 1}`, "Node2D", undefined, { script: f.script("levels/level.gd"), title: str(l.title), size: `Vector2i(${l.tiles[0].length}, ${l.tiles.length})`, settings: settings(f, l.env), music: stream(f, l.music), music_volume: l.music.volume });
+      f.node(`Level${index + 1}`, "Node2D", undefined, { script: f.script("levels/level.gd"), title: str(l.title), size: `Vector2i(${l.tiles[0].length}, ${l.tiles.length})`, settings: settings(f, l.env), particles: puff(f, l.particles), music: stream(f, l.music), music_volume: l.music.volume });
       background(f, w);
       for (const [title, list, z] of [["Decoration", decoration, -2], ["Ground", ground, undefined]]) f.node(title, "TileMapLayer", ".", { z_index: z, tile_map_data: `PackedByteArray(${[0, 0, ...bytes(list)].join(", ")})`, tile_set: f.ext("TileSet", `src/levels/${w.id}_tiles.tres`) });
       for (const group of ["Zones", "Props", "Traps", "Coins", "Checkpoints", "Exits", "Enemies"]) f.node(group, "Node2D", ".");
       for (const z of l.zones) {
-        const own = f.node(name(z.name || "Zone"), "Area2D", "Zones", { position: vec((z.x + z.w / 2) * 16, (z.y + z.h / 2) * 16), collision_layer: 0, collision_mask: 6, script: f.script("world/zone.gd"), settings: settings(f, z.env) });
+        const own = f.node(name(z.name || "Zone"), "Area2D", "Zones", { position: vec((z.x + z.w / 2) * 16, (z.y + z.h / 2) * 16), collision_layer: 0, collision_mask: 6, script: f.script("world/zone.gd"), settings: settings(f, z.env), particles: puff(f, z.particles) });
         box(f, z.w * 16, z.h * 16, 0, 0, `Zones/${own}`);
       }
       const GROUPS = { player: ".", coin: "Coins", exit: "Exits", checkpoint: "Checkpoints", enemy: "Enemies", prop: "Props", trap: "Traps" }, KNOWN = { enemy: model.enemies, prop: model.props, trap: model.traps };

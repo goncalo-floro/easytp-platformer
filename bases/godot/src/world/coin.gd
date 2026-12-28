@@ -11,6 +11,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	Game.add_coin(name)
 	Sound.play("coin")
+	Particles.burst("coin", global_position - Vector2(0, 8.0))
 	$Shape.set_deferred("disabled", true)
 	var tween := create_tween().set_parallel()
 	tween.tween_property($Sprite, "position:y", $Sprite.position.y - 14.0, 0.25)

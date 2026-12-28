@@ -10,5 +10,6 @@
   "pierces": false,
   "bounces": 0,
   "spin": 0,
-  "impact": {"damage": 1, "knockback": [90, -60], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5}
+  "impact": {"damage": 1, "knockback": [90, -60], "stun": 0, "root": 0, "slow": 0, "slow_speed": 0.5},
+  "trail": ""
 }

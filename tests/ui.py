@@ -35,7 +35,7 @@ FOLDER = """delete window.showOpenFilePicker; window.showDirectoryPicker = () =>
 
 # Os outros testes são de quem já viu o tutorial em todas as abas.
 SEEN = """(() => { let real = null; try { real = localStorage; } catch { /* dentro do Easy Templates não há */ }
-  Object.defineProperty(window, "localStorage", { value: { getItem: key => key === "platformer-tutorial" ? '["player","enemies","projectiles","world","levels","screens","sounds"]' : real?.getItem(key) ?? null, setItem: (key, value) => real?.setItem(key, value), removeItem: key => real?.removeItem(key) } }); })()"""
+  Object.defineProperty(window, "localStorage", { value: { getItem: key => key === "platformer-tutorial" ? '["player","enemies","projectiles","world","levels","screens","particles","sounds"]' : real?.getItem(key) ?? null, setItem: (key, value) => real?.setItem(key, value), removeItem: key => real?.removeItem(key) } }); })()"""
 
 
 def launch(playwright, name, tutorial=False):  # com WebGL, mesmo sem placa gráfica
@@ -362,6 +362,23 @@ def main(playwright, name):
         page.mouse.up()
         assert abs(frame.evaluate("M().screens.main.elements[3].x") - x + 70) <= 2
         shot("screens")
+        tab("Partículas")
+        moments = shown().locator(".moments")
+        expect(moments.get_by_role("button", name="Aterrar", exact=True)).to_have_attribute("aria-pressed", "true")  # a primeira, a poeira
+        press("Nova partícula")
+        shown().get_by_label("Nome", exact=True).fill("Neve fina")
+        shown().get_by_label("Nome", exact=True).blur()
+        wait("M().particles.at(-1).id === 'neve_fina'")
+        for name in ("Saltar no ar", "Golpe", "Nível 4", "Faísca"):
+            moments.get_by_role("button", name=name, exact=True).click()
+        shown().locator(".panel select").first.select_option("circle")
+        assert frame.evaluate("[M().particles.at(-1).on.join(), effectOf(M().player.moves[0]).particles, M().levels[3].particles, M().projectiles[0].trail].join()") == "double_jump,neve_fina,neve_fina,neve_fina"
+        page.wait_for_timeout(700)
+        shot("particles")
+        shown().get_by_label("Nome", exact=True).fill("Neve")
+        shown().get_by_label("Nome", exact=True).blur()
+        wait("M().levels[3].particles === 'neve' && M().projectiles[0].trail === 'neve'")
+
         tab("Sons")
         for field, sound in (("Carregar num botão", "clique.wav"), ("Nível 4", "tema.wav"), ("Saltar", "boing.wav")):
             beep(os.path.join(home, sound))

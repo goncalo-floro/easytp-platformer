@@ -128,6 +128,7 @@ class Enemy(Actor):
             self._cooldowns.clear()
             self._flash = 0.7
             self.level.sound.play("boss_phase")
+            self.level.particles.burst("boss_phase", self.x, self.y - self.height / 2, self.facing)
 
     def _touch(self, player):
         if self.dead or player.dead or not self.rect.touches(player.rect):
@@ -135,6 +136,7 @@ class Enemy(Actor):
         if self.info["stompable"] and player.is_stomping(self.y) and (self.height < 20 or player.y < self.y - self.height / 2):
             player.bounce()
             self.level.sound.play("stomp")
+            self.level.particles.burst("stomp", player.x, player.y, player.facing)
             self.receive({"knockback": [0, 0]}, player.x)
         elif self.info["contact"]:
             player.receive(self.info["contact"], self.x)
@@ -144,9 +146,11 @@ class Enemy(Actor):
         if self.health > 0:
             self._next_phase()
             self._sound("hurt_sound", "enemy_hurt")
+            self.level.particles.burst("enemy_hurt", self.x, self.y - self.height / 2, self.facing)
 
     def die(self):
         self._sound("die_sound", "enemy_die")
+        self.level.particles.burst("enemy_die", self.x, self.y - self.height / 2, self.facing)
         self.sprite.show("die", "hurt", "idle")
         self.vx, self.vy = 0.0, -120.0
         self.level.after(1.0, self._leave)

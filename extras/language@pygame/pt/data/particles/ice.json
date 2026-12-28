@@ -1,0 +1,19 @@
+{
+  "name": "Lascas de gelo",
+  "shape": "square",
+  "image": null,
+  "color": "#ffffff",
+  "color_end": "#8fd8f2",
+  "amount": 24,
+  "size": 3,
+  "size_end": 0,
+  "life": 0.45,
+  "speed": 4,
+  "angle": 35,
+  "spread": 50,
+  "gravity": 0.5,
+  "area": 0,
+  "spin": 0,
+  "fade": true,
+  "on": ["ice"]
+}

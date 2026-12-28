@@ -49,6 +49,12 @@ function tutorialSteps() {
       [one(".center .bar"), L("Junta coisas", "Add things"), L("Textos, botões e imagens.", "Text, buttons and images.")],
       [one(".panel"), L("Cores, fundo e música", "Colors, background and music"), L("O estilo dos botões vale para todos os ecrãs.", "The button style applies to every screen.")]
     ],
+    particles: [
+      [one(".side"), L("Poeira, brilhos, neve", "Dust, sparkles, snow"), L("Cada partícula é um efeito. Muda estas ou cria outra com o +.", "Each particle is an effect. Change these or make another with +.")],
+      [one(".stage"), L("É assim que fica", "This is how it looks"), L("Tudo o que mudares vê-se logo aqui.", "Whatever you change shows here right away.")],
+      [one(".moments"), L("Quando aparece", "When it appears"), L("Carrega nos momentos em que a queres. Também pode ser o rasto de um projétil ou encher um nível.", "Press the moments where you want it. It can also be a projectile's trail or fill a level.")],
+      [one(".panel"), L("Como é", "What it's like"), L("Forma, cores, tamanho e para onde voa.", "Shape, colors, size and where it flies.")]
+    ],
     sounds: [
       [one("fieldset"), L("Os volumes", "The volumes"), L("Como começam. Quem joga pode mudá-los nas opções.", "How they start. Players can change them in the options.")],
       [() => main().querySelectorAll("fieldset")[1], L("A música", "The music"), L("Uma para o menu e uma para cada nível.", "One for the menu and one for each level.")],

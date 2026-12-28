@@ -59,6 +59,7 @@ class Player(Actor):
             self.move(delta)
         if self.on_floor and not self._was_on_floor and falling > 60.0:
             self.level.sound.play("land")
+            self.level.particles.burst("land", self.x, self.y, self.facing)
         self._was_on_floor = self.on_floor
         self._remember_safe_place(delta)
         self._animate()
@@ -98,6 +99,7 @@ class Player(Actor):
         self.vy = -strength
         self._coyote = self._buffer = 0.0
         self.level.sound.play(sound)
+        self.level.particles.burst(sound, self.x, self.y, self.facing)
 
     # ---------- saltar em cima de inimigos ----------
     def _remember_fall(self, delta):
@@ -111,6 +113,11 @@ class Player(Actor):
     def is_stomping(self, height):
         """Se está a cair em cima de alguma coisa que está à altura height."""
         return self._fall_time > 0.0 and self._fall_from < height - 6.0
+
+    @property
+    def sliding(self):
+        """Se está a escorregar por uma parede."""
+        return self._on_wall and not self.on_floor and not self.dead
 
     def bounce(self):
         self.vy = -2.0 * self.info["jump"] * TILE / self.info["jump_time"] * 0.75
@@ -126,10 +133,12 @@ class Player(Actor):
         self.safe = self.info["safe_time"]
         self._hurt_time = 0.35
         self.level.sound.play("hurt")
+        self.level.particles.burst("hurt", self.x, self.y - self.height / 2, self.facing)
         self.level.game.set_health(self.health, self.info["health"])
 
     def die(self):
         self.level.sound.play("die")
+        self.level.particles.burst("die", self.x, self.y - self.height / 2, self.facing)
         self.vx, self.vy = 0.0, -220.0
         self.level.after(1.3, self.level.game.game_over)
 

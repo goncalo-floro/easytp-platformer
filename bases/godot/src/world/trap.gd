@@ -47,6 +47,7 @@ func _catch(body: Actor) -> void:
 			Sound.play_stream(sound)
 		else:
 			Sound.play("trap")
+		Particles.burst("trap", Particles.middle(body), body.facing)
 	if closes:
 		_closed = reopens
 

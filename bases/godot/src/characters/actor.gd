@@ -104,6 +104,9 @@ func _enter_frame() -> void:
 	_already_hit.clear()
 	for effect in _effects:
 		Sound.play_stream(effect.sound, effect.volume)
+		if effect.particles and is_instance_valid(Particles.here):
+			var spot := effect.hitbox.get_center() if effect.hits else effect.projectile_position if effect.projectile else Vector2.ZERO
+			Particles.here.spawn(effect.particles, global_position + Vector2(spot.x * facing, spot.y) * size, facing)
 		if effect.projectile:
 			var shot: Projectile = effect.projectile.instantiate()
 			shot.position = position + Vector2(effect.projectile_position.x * facing, effect.projectile_position.y) * size
@@ -130,6 +133,7 @@ func _hit(effect: FrameEffect) -> void:
 			_already_hit.append(body)
 			if body.receive(effect, global_position):
 				Sound.play("hit")
+				Particles.burst("hit", Particles.middle(body), facing)
 
 
 # ---------- ser atingido ----------

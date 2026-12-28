@@ -56,11 +56,12 @@ Não tens onde correr comandos? Pede a uma IA que escreva esse ficheiro, com o g
 | **Mundo** | Objetos parados ou que se mexem, armadilhas que magoam, atordoam, prendem ou tornam lento, e cenários |
 | **Níveis** | Desenhar, percursos de inimigos e objetos, zonas com gravidade ou vento próprios, saídas para qualquer nível, e **pontos de controlo** |
 | **Ecrãs** | Menu, opções, controlos, pausa, vitória e derrota: arrastar, escrever, mudar cores e imagens |
+| **Partículas** | Poeira, brilhos, neve, vento... Muda-se a forma, as cores e o voo, e escolhe-se quando aparecem: ao saltar, ao acertar, no rasto de um projétil, num nível inteiro |
 | **Sons** | Os teus sons e músicas, em três faixas (botões, efeitos e música) que passam pela geral, cada uma com o seu volume |
 
 O jogo **guarda-se sozinho** ao chegar a um nível novo e a cada ponto de controlo, e no menu há um botão para continuar. Quem já passou níveis pode **escolher por onde começa** ao carregar em Jogar.
 
-O chão escorregadio pinta-se de gelo e o vento vê-se a passar, em qualquer nível, sem precisar de mais imagens. Num telemóvel comprido o jogo enche o ecrã todo.
+As partículas são desenhadas por código, sem precisar de mais imagens. Num telemóvel comprido o jogo enche o ecrã todo.
 
 Num movimento, **cada quadro diz o que faz**: andar, bater numa zona que desenhas, disparar ou tocar um som.
 

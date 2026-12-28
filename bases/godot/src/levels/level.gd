@@ -5,6 +5,7 @@ extends Node2D
 @export var title := ""
 @export var size := Vector2i(80, 12) ## Tamanho em quadrados.
 @export var settings: LevelSettings
+@export var particles: PackedScene ## As que enchem o nível todo, como neve ou folhas.
 @export var music: AudioStream
 @export_range(0.0, 2.0) var music_volume := 1.0
 
@@ -18,9 +19,10 @@ func _ready() -> void:
 	var hud: Node = load("res://src/ui/hud.tscn").instantiate()
 	add_child(hud)
 	Wide.follow(hud, true)
-	var ambience := Ambience.new()
-	ambience.level = self
-	add_child(ambience)
+	var effects := Particles.new()
+	effects.level = self
+	effects.player = _player
+	add_child(effects)
 	add_child(load("res://src/ui/pause.tscn").instantiate())
 	add_child(Touch.new())
 	Sound.play_music(music, music_volume)

@@ -97,6 +97,10 @@ class Actor(Body):
         self._already_hit = []
         for effect in self._effects:
             self.level.sound.play_file(effect.get("sound"))
+            if effect.get("particles"):
+                box = effect.get("hitbox")
+                x, y = (box[0] + box[2] / 2, box[1] + box[3] / 2) if box else effect.get("projectile_position", (0, 0))
+                self.level.particles.spawn(effect["particles"], self.x + x * self.facing * self.size, self.y + y * self.size, self.facing)
             if effect.get("projectile"):
                 x, y = effect["projectile_position"]
                 self.level.shoot(effect["projectile"], self.x + x * self.facing * self.size, self.y + y * self.size, self.facing, self.targets)
@@ -113,6 +117,7 @@ class Actor(Body):
                 self._already_hit.append(other)
                 if other.receive(effect, self.x):
                     self.level.sound.play("hit")
+                    self.level.particles.burst("hit", other.x, other.y - other.height / 2, self.facing)
 
     # ---------- ser atingido ----------
     def receive(self, impact, from_x):

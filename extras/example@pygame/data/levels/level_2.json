@@ -3,6 +3,7 @@
   "world": "{{theme}}",
   "music": null,
   "env": {"gravity": 1, "acceleration": 1, "friction": 1, "air_control": 1, "max_fall": 1, "speed": 1, "jump": 1, "wind_x": 0, "wind_y": 0},
+  "particles": null,
   "tiles": [
     "..........................................................................................................",
     "..........................................................................................................",
@@ -24,7 +25,8 @@
       "y": 0,
       "w": 9,
       "h": 10,
-      "env": {"gravity": 0.5, "acceleration": 1, "friction": 1, "air_control": 1, "max_fall": 1, "speed": 1, "jump": 1, "wind_x": 30, "wind_y": 0}
+      "env": {"gravity": 0.5, "acceleration": 1, "friction": 1, "air_control": 1, "max_fall": 1, "speed": 1, "jump": 1, "wind_x": 30, "wind_y": 0},
+      "particles": ""
     }
   ],
   "objects": [

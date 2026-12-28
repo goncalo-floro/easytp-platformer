@@ -1,0 +1,19 @@
+{
+  "name": "Sparkles",
+  "shape": "square",
+  "image": null,
+  "color": "#fff6b8",
+  "color_end": "#f6b52e",
+  "amount": 12,
+  "size": 3.5,
+  "size_end": 0,
+  "life": 0.55,
+  "speed": 4,
+  "angle": 90,
+  "spread": 360,
+  "gravity": 0,
+  "area": 0,
+  "spin": 0,
+  "fade": true,
+  "on": ["coin", "checkpoint", "exit"]
+}

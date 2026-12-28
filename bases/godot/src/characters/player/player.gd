@@ -66,6 +66,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and not _was_on_floor and platform.y > 60.0:
 		Sound.play("land")
+		Particles.burst("land", global_position, facing)
 	_was_on_floor = is_on_floor()
 	_remember_safe_place(delta)
 	_animate()
@@ -110,6 +111,7 @@ func _leap(strength: float, sound: String) -> void:
 	_coyote = 0.0
 	_buffer = 0.0
 	Sound.play(sound)
+	Particles.burst(sound, global_position, facing)
 
 
 # ---------- saltar em cima de inimigos ----------
@@ -125,6 +127,11 @@ func _remember_fall(delta: float) -> void:
 ## Se está a cair em cima de alguma coisa que está à altura height.
 func is_stomping(height: float) -> bool:
 	return _fall_time > 0.0 and _fall_from < height - 6.0
+
+
+## Se está a escorregar por uma parede.
+func is_sliding() -> bool:
+	return _on_wall and not is_on_floor() and not dead
 
 
 func bounce() -> void:
@@ -143,11 +150,13 @@ func _hurt() -> void:
 	_safe = safe_time
 	_hurt_time = 0.35
 	Sound.play("hurt")
+	Particles.burst("hurt", Particles.middle(self), facing)
 	Game.set_health(health, max_health)
 
 
 func _die() -> void:
 	Sound.play("die")
+	Particles.burst("die", Particles.middle(self), facing)
 	$Shape.set_deferred("disabled", true) # cai para fora do ecrã
 	velocity = Vector2(0.0, -220.0)
 	await get_tree().create_timer(1.3).timeout

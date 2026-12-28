@@ -10,6 +10,7 @@ function rename(kind, item, others) {
   for (const l of M().levels) { for (const o of l.objects) if (o.type === kind && o.ref === old) o.ref = id; if (kind === "world" && l.world === old) l.world = id; }
   if (kind === "world") for (const s of Object.values(M().screens)) if (s.background.world === old) s.background.world = id;
   if (kind === "projectile") for (const c of [M().player, ...M().enemies]) for (const m of c.moves) for (const e of m.effects) if (e.projectile === old) e.projectile = id;
+  if (kind === "particle") for (const [target, key] of particlePlaces()) if (target[key] === old) target[key] = id;
   return id;
 }
 /** Tira dos níveis e dos movimentos o que já não existe. */
@@ -17,6 +18,7 @@ function clean(kind, id) {
   for (const l of M().levels) { l.objects = l.objects.filter(o => !(o.type === kind && o.ref === id)); if (kind === "world" && l.world === id) l.world = M().worlds[0].id; }
   if (kind === "world") for (const s of Object.values(M().screens)) if (s.background.world === id) s.background.world = M().worlds[0].id;
   if (kind === "projectile") for (const c of [M().player, ...M().enemies]) for (const m of c.moves) for (const e of m.effects) if (e.projectile === id) e.projectile = "";
+  if (kind === "particle") for (const [target, key] of particlePlaces()) if (target[key] === id) target[key] = "";
 }
 const TABS = () => ({
   player: [L("Personagem", "Character"), root => studio(root, () => [{ kind: "player", title: "", fixed: true, list: () => [Object.assign(M().player, { id: "player", name: L("Boneco", "Character") })] }])],
@@ -26,7 +28,7 @@ const TABS = () => ({
     listOf("prop", L("Objetos", "Props"), "props", () => Model.make.prop("", L("Objeto novo", "New prop"), "crate", 1, {}), L("Novo objeto", "New prop")), listOf("trap", L("Armadilhas", "Traps"), "traps", () => Model.make.trap("", L("Armadilha nova", "New trap"), "spikes", 1, {}), L("Nova armadilha", "New trap")),
     listOf("world", L("Cenários", "Scenery"), "worlds", () => ({ ...M().worlds[0], name: L("Cenário novo", "New scenery") }), L("Novo cenário", "New scenery")),
     { kind: "coin", title: L("Moeda", "Coin"), fixed: true, list: () => [Object.assign(M().coin, { id: "coin", name: L("Moeda", "Coin") })] }, { kind: "checkpoint", title: L("Ponto de controlo", "Checkpoint"), fixed: true, list: () => [Object.assign(M().checkpoint, { id: "checkpoint", name: L("Ponto de controlo", "Checkpoint") })] }, { kind: "exit", title: L("Saída", "Exit"), fixed: true, list: () => [Object.assign(M().exit, { id: "exit", name: L("Saída", "Exit") })] }])],
-  levels: [L("Níveis", "Levels"), levelEditor], screens: [L("Ecrãs", "Screens"), screenEditor], sounds: [L("Sons", "Sounds"), soundEditor]
+  levels: [L("Níveis", "Levels"), levelEditor], screens: [L("Ecrãs", "Screens"), screenEditor], particles: [L("Partículas", "Particles"), particleEditor], sounds: [L("Sons", "Sounds"), soundEditor]
 });
 
 // ---------- experimentar ----------

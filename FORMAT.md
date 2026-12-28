@@ -72,6 +72,7 @@ The character has `attack` (J), `shoot` (K) and `dash` (L), and can have up to 6
 
 - `texts` changes a text: `{ "won": "You escaped!", "play": "Start" }`.
 - `screens` changes `main`, `options`, `controls`, `pause`, `hud`, `won` or `lost`, as in `{ "main": { "world": "snow", "dim": 0.2 } }`. Instead of `world` it can have a `color`.
+- `particles`: `{ "snowfall": { "color": "#ffffff", "amount": 30, "life": 5, "speed": 2, "angle": -90, "spread": 40 } }`. Included: `dust`, `sparkle`, `shards`, `ice` and `wind`; `null` removes one, `from` starts from another. Fields: `shape` (`square`, `circle`, `line`) or `image`, `color`, `color_end`, `size`, `size_end`, `life`, `speed`, `angle` (90 is up), `spread`, `gravity`, `area`, `spin`, `fade`. `on` lists the moments: those of `sounds` without the buttons, plus `run`, `ice`, `wall_slide` and `wind`. Also by name: `"particles": "snowfall"` in a level, a zone or a move's frame, and `"trail": "snowfall"` in a projectile.
 - `style` holds `button`, `chosen`, `text` and `border` (colors such as `"#22aa88"`), `border_width` and `radius`.
 
 The person can change the keyboard controls in the editor.

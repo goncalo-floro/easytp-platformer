@@ -83,3 +83,5 @@ dialog .target { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6re
 dialog .target:has(:checked) { border-color: var(--ink); background: #fffaf0; } dialog .target span { grid-column: 2; font-size: .92em; }
 .platforms { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; padding: .3rem 0 .5rem; } .platforms label { display: flex; gap: .4rem; align-items: center; cursor: pointer; }
 :root { --tutorial-paper: var(--paper); }
+.moments { display: grid; gap: .35rem; flex: none; max-height: 45%; overflow: auto; } .moments h2 { margin: 0; } .moments .bar b { font-size: .85rem; min-width: 7.5rem; } .moments button { border-width: 2px; margin: 0 !important; transform: none !important; }
+.moments button[aria-pressed=true]:hover { background: #ffd866; }

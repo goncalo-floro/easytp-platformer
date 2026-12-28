@@ -16,7 +16,7 @@ function read(recipe, locate, say) {
         for (const key of Object.keys(value)) if (!known.includes(key)) bad(`${where}.${key}`, `não existe. Podes usar: ${known.join(', ')}`, `doesn't exist. You can use: ${known.join(', ')}`);
         return true;
     };
-    only('recipe', recipe, ['name', 'description', 'language', 'hero', 'smooth', 'texts', 'player', 'enemies', 'traps', 'props', 'projectiles', 'worlds', 'coin', 'exit', 'checkpoint', 'levels', 'world', 'screens', 'style', 'sounds', 'volumes', 'keys']);
+    only('recipe', recipe, ['name', 'description', 'language', 'hero', 'smooth', 'texts', 'player', 'enemies', 'traps', 'props', 'projectiles', 'worlds', 'coin', 'exit', 'checkpoint', 'levels', 'world', 'screens', 'style', 'particles', 'sounds', 'volumes', 'keys']);
     const language = recipe.language ?? 'pt', texts = recipe.texts ?? {}, known = Object.keys(Model.create.texts('en'));
     if (!['pt', 'en', 'es', 'fr', 'de'].includes(language)) bad('language', 'tem de ser pt, en, es, fr ou de', 'must be pt, en, es, fr or de');
     only('texts', texts, known);
@@ -90,6 +90,7 @@ function read(recipe, locate, say) {
     const one = (where, value, list) => { const i = list.indexOf(value); if (i < 0) bad(where, `tem de ser ${list.join(', ')}`, `must be ${list.join(', ')}`); return Math.max(0, i); };
 
     // ---------- movimentos ----------
+    const puffs = []; // partículas usadas: [onde, coisa, chave, nome]. Ligam-se no fim
     const pending = []; // projéteis usados, para confirmar no fim
     function moves(where, thing, value, isPlayer) {
         if (!isObject(value)) return bad(where, 'tem de ser { nome: {...} }', 'must be { name: {...} }');
@@ -110,12 +111,13 @@ function read(recipe, locate, say) {
                 for (const [frame, e] of Object.entries(m.effects)) {
                     const spot = `${at}.effects.${frame}`, n = Number(frame);
                     if (!Number.isInteger(n) || n < 0 || n >= move.anim.frames.length) { bad(spot, `a animação só tem os quadros 0 a ${move.anim.frames.length - 1}`, `the animation only has frames 0 to ${move.anim.frames.length - 1}`); continue; }
-                    if (!only(spot, e, ['hitbox', ...IMPACT, 'projectile', 'at', 'velocity', 'sound'])) continue;
+                    if (!only(spot, e, ['hitbox', ...IMPACT, 'projectile', 'at', 'velocity', 'particles', 'sound'])) continue;
                     const effect = Model.make.effect(impact(spot, Object.fromEntries(Object.entries(e).filter(([k]) => IMPACT.includes(k))), Model.make.impact()));
                     if (e.hitbox !== undefined) { if (Array.isArray(e.hitbox) && e.hitbox.length === 4) { effect.hits = true; [effect.x, effect.y, effect.w, effect.h] = e.hitbox; } else bad(`${spot}.hitbox`, 'tem de ser [x, y, largura, altura], a contar dos pés', 'must be [x, y, width, height], from the feet'); }
                     if (e.projectile !== undefined) { effect.projectile = e.projectile; pending.push([`${spot}.projectile`, e.projectile]); }
                     if (e.at !== undefined && pair(`${spot}.at`, e.at)) [effect.px, effect.py] = e.at;
                     if (e.velocity !== undefined && pair(`${spot}.velocity`, e.velocity)) { effect.moves = true; [effect.vx, effect.vy] = e.velocity; }
+                    if (e.particles !== undefined) puffs.push([`${spot}.particles`, effect, 'particles', e.particles]);
                     if (e.sound !== undefined) effect.sound = sound(`${spot}.sound`, e.sound);
                     move.effects[n] = effect;
                 }
@@ -144,7 +146,7 @@ function read(recipe, locate, say) {
         enemies: { simple: ['name', 'health', 'speed', 'size', 'faces_left', 'sight', 'wave', 'stompable', 'boss', 'phases', 'rage'], more: ['behaviour', 'contact', 'hurt_sound', 'die_sound', 'anims', 'moves'] },
         traps: { simple: ['name', 'size', 'hits_enemies', 'moves', 'speed', 'time_on', 'time_off', 'closes', 'reopens'], more: ['impact', 'off', 'sound'] },
         props: { simple: ['name', 'size', 'front', 'moves', 'speed', 'pause', 'turns'], more: ['solid'] },
-        projectiles: { simple: ['name', 'size', 'speed', 'angle', 'gravity', 'lifetime', 'pierces', 'bounces', 'spin'], more: ['impact'] }
+        projectiles: { simple: ['name', 'size', 'speed', 'angle', 'gravity', 'lifetime', 'pierces', 'bounces', 'spin'], more: ['impact', 'trail'] }
     };
     for (const [group, { simple: keys, more }] of Object.entries(GROUPS)) if (recipe[group] !== undefined && only(group, recipe[group], Object.keys(recipe[group] ?? {}))) for (const [id, value] of Object.entries(recipe[group])) {
         const where = `${group}.${id}`, list = model[group], index = list.findIndex(x => x.id === id);
@@ -162,6 +164,7 @@ function read(recipe, locate, say) {
         if (value.impact !== undefined) thing.impact = impact(`${where}.impact`, value.impact, thing.impact);
         if (value.off !== undefined) thing.off = anim(`${where}.off`, value.off, thing.off);
         if (value.solid !== undefined) thing.solid = one(`${where}.solid`, value.solid, [false, true, 'top']);
+        if (value.trail !== undefined) puffs.push([`${where}.trail`, thing, 'trail', value.trail]);
         for (const key of ['hurt_sound', 'die_sound', 'sound']) if (value[key] !== undefined) thing[camel(key)] = sound(`${where}.${key}`, value[key]);
         if (group === 'enemies' && value.moves !== undefined) moves(`${where}.moves`, thing, value.moves, false);
         if (index >= 0) list[index] = thing; else list.push(thing);
@@ -195,8 +198,9 @@ function read(recipe, locate, say) {
     if (recipe.levels !== undefined) {
         if (!Array.isArray(recipe.levels) || !recipe.levels.length) bad('levels', 'tem de ser uma lista com pelo menos um nível', 'must be a list with at least one level');
         else model.levels = recipe.levels.map((l, i) => {
-            const where = `levels[${i}]`, out = { title: String(l?.title ?? i + 1), world, music: Model.make.sound(), tiles: [], objects: [], zones: [], env: Model.make.environment() };
-            if (!only(where, l, ['title', 'world', 'map', 'legend', 'physics', 'env', 'zones', 'music'])) return out;
+            const where = `levels[${i}]`, out = { title: String(l?.title ?? i + 1), world, music: Model.make.sound(), tiles: [], objects: [], zones: [], env: Model.make.environment(), particles: '' };
+            if (!only(where, l, ['title', 'world', 'map', 'legend', 'physics', 'env', 'zones', 'particles', 'music'])) return out;
+            if (l.particles !== undefined) puffs.push([`${where}.particles`, out, 'particles', l.particles]);
             if (l.world !== undefined && isWorld(`${where}.world`, l.world)) out.world = l.world;
             for (const key of ['env', 'physics']) if (l[key] !== undefined) out.env = env(`${where}.${key}`, l[key]); // é o mesmo: env é o nome antigo
             if (l.music !== undefined) out.music = sound(`${where}.music`, l.music, 'music');
@@ -220,12 +224,35 @@ function read(recipe, locate, say) {
             }));
             out.zones = (l.zones ?? []).map((z, n) => {
                 const spot = `${where}.zones[${n}]`;
-                if (!only(spot, z, ['name', 'x', 'y', 'w', 'h', 'physics', 'env']) || !['x', 'y', 'w', 'h'].every(k => Number.isFinite(z[k]))) { bad(spot, 'precisa de x, y, w e h, em quadrados do mapa', 'needs x, y, w and h, in map tiles'); return null; }
-                return { name: z.name ?? `Zone ${n + 1}`, x: z.x, y: z.y + above, w: z.w, h: z.h, env: z.physics !== undefined ? env(`${spot}.physics`, z.physics) : env(`${spot}.env`, z.env) };
+                if (!only(spot, z, ['name', 'x', 'y', 'w', 'h', 'physics', 'particles', 'env']) || !['x', 'y', 'w', 'h'].every(k => Number.isFinite(z[k]))) { bad(spot, 'precisa de x, y, w e h, em quadrados do mapa', 'needs x, y, w and h, in map tiles'); return null; }
+                const zone = { name: z.name ?? `Zone ${n + 1}`, x: z.x, y: z.y + above, w: z.w, h: z.h, env: z.physics !== undefined ? env(`${spot}.physics`, z.physics) : env(`${spot}.env`, z.env), particles: '' };
+                if (z.particles !== undefined) puffs.push([`${spot}.particles`, zone, 'particles', z.particles]);
+                return zone;
             }).filter(Boolean);
             return out;
         });
     }
+
+    // ---------- partículas ----------
+    const PARTICLE = ['name', 'color', 'color_end', 'amount', 'size', 'size_end', 'life', 'speed', 'angle', 'spread', 'gravity', 'area', 'spin', 'fade'];
+    if (recipe.particles !== undefined && only('particles', recipe.particles, Object.keys(recipe.particles ?? {}))) for (const [id, value] of Object.entries(recipe.particles)) {
+        const where = `particles.${id}`, index = model.particles.findIndex(p => p.id === id), source = model.particles.find(p => p.id === (value?.from ?? id));
+        if (value === null || value === false) { if (index >= 0) model.particles.splice(index, 1); continue; }
+        if (!/^[a-z][a-z0-9_]*$/.test(id)) { bad(where, 'o nome só pode ter letras minúsculas, números e _', 'the name can only have lowercase letters, numbers and _'); continue; }
+        if (!only(where, value, ['from', 'shape', 'image', 'on', ...PARTICLE])) continue;
+        if (value.from !== undefined && !source) { bad(`${where}.from`, `não há “${value.from}”. Há: ${model.particles.map(p => p.id).join(', ')}`, `there is no “${value.from}”. There are: ${model.particles.map(p => p.id).join(', ')}`); continue; }
+        const p = { ...(source ? structuredClone(source) : Model.make.particle(id, id)), id };
+        if (index < 0) Object.assign(p, { name: id[0].toUpperCase() + id.slice(1).replaceAll('_', ' '), on: [] });
+        if (value.color !== undefined && value.color_end === undefined) p.colorEnd = value.color;
+        simple(where, p, value, PARTICLE);
+        for (const key of ['color', 'colorEnd']) if (!/^#[0-9a-f]{6}$/i.test(p[key])) bad(`${where}.color`, 'tem de ser "#rrggbb"', 'must be "#rrggbb"');
+        if (!(p.life > 0)) bad(`${where}.life`, 'tem de ser maior do que 0', 'must be greater than 0');
+        if (value.shape !== undefined) one(`${where}.shape`, value.shape, ['square', 'circle', 'line', 'image']), p.shape = value.shape;
+        if (value.image !== undefined) { p.shape = 'image'; p.image = anim(where, { image: value.image, frames: 1 }, null)?.frames[0] ?? null; if (value.size === undefined) p.size = 10; }
+        if (value.on !== undefined) { if (Array.isArray(value.on)) { p.on = value.on; for (const e of p.on) one(`${where}.on`, e, Model.MOMENTS); } else bad(`${where}.on`, 'tem de ser uma lista', 'must be a list'); }
+        if (index >= 0) model.particles[index] = p; else model.particles.push(p);
+    }
+    for (const [where, target, key, id] of puffs) model.particles.some(p => p.id === id) ? target[key] = id : bad(where, `não há as partículas “${id}”. Há: ${model.particles.map(p => p.id).join(', ')}`, `there are no “${id}” particles. There are: ${model.particles.map(p => p.id).join(', ')}`);
 
     // ---------- ecrãs, sons e teclas ----------
     for (const s of Object.values(model.screens)) s.background.world = model.levels[0].world;

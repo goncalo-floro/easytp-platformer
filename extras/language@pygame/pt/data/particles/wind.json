@@ -1,0 +1,19 @@
+{
+  "name": "Vento",
+  "shape": "line",
+  "image": null,
+  "color": "#ffffff",
+  "color_end": "#ffffff",
+  "amount": 22,
+  "size": 1.5,
+  "size_end": 1,
+  "life": 1.1,
+  "speed": 9,
+  "angle": 0,
+  "spread": 8,
+  "gravity": 0,
+  "area": 0,
+  "spin": 0,
+  "fade": true,
+  "on": ["wind"]
+}

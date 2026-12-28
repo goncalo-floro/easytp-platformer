@@ -98,6 +98,7 @@ class Trap(Thing):
                 self.level.sound.play_file(self.info["sound"])
             else:
                 self.level.sound.play("trap")
+            self.level.particles.burst("trap", actor.x, actor.y - actor.height / 2, actor.facing)
         if self.info["closes"]:
             self._closed = self.info["reopens"]
 
@@ -116,6 +117,7 @@ class Coin(Thing):
             self.level.game.coins += 1
             self.level.game.taken.append(self.number)
             self.level.sound.play("coin")
+            self.level.particles.burst("coin", self.x, self.y - 8)
 
     def draw(self, view):
         part = (self._taken or 0.0) / 0.25
@@ -137,6 +139,7 @@ class Checkpoint(Thing):
         if not self.on and not player.dead and Rect.around(self.x, self.y - 14, 12, 28).touches(player.rect):
             self.light()
             self.level.sound.play("checkpoint")
+            self.level.particles.burst("checkpoint", self.x, self.y - 14)
             self.level.game.reach_checkpoint(self.number)
         self.sprite.show(*(("idle",) if self.on else ("off", "idle")))
 
@@ -155,6 +158,7 @@ class Exit(Thing):
         if not player.finished and not player.dead and Rect.around(self.x, self.y - 15, 8, 30).touches(player.rect):
             player.win()
             self.level.sound.play("exit")
+            self.level.particles.burst("exit", self.x, self.y - 14)
             self.level.after(1.2, lambda: self.level.game.leave_level(self.to))
 
     @property
@@ -204,6 +208,7 @@ class Projectile(Thing):
                 self._inside.add(actor)
                 if actor.receive(self.info["impact"], self.x - self.vx):
                     self.level.sound.play("hit")
+                    self.level.particles.burst("hit", self.x, self.y, self.facing)
                     if not self.info["pierces"]:
                         return True
         return self.bounces <= 0 and any(me.touches(solid) for solid in self.level.solids(me))

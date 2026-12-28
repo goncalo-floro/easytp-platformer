@@ -11,6 +11,7 @@ extends Area2D
 @export var spin := 0.0 ## Voltas por segundo.
 @export var size := 1.0
 @export var impact: Impact
+@export var trail: PackedScene ## As partículas que deixa para trás.
 
 var velocity := Vector2.ZERO
 var _targets := ""
@@ -29,6 +30,7 @@ func _ready() -> void:
 	$Sprite.flip_h = _facing < 0.0
 	$Sprite.play(&"idle")
 	body_entered.connect(_on_body_entered)
+	Particles.trail(trail, self)
 
 
 func _physics_process(delta: float) -> void:
@@ -52,6 +54,7 @@ func _on_body_entered(body: Node2D) -> void:
 		if not body.is_in_group(_targets) or not body.receive(impact, global_position - velocity):
 			return
 		Sound.play("hit")
+		Particles.burst("hit", global_position, _facing)
 		if pierces:
 			return
 	elif bounces > 0:

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ParticleBank" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/core/particle_bank.gd" id="1_particle_bank_gd"]
+[ext_resource type="PackedScene" path="res://src/effects/dust.tscn" id="2_dust_tscn"]
+[ext_resource type="PackedScene" path="res://src/effects/shards.tscn" id="3_shards_tscn"]
+[ext_resource type="PackedScene" path="res://src/effects/sparkle.tscn" id="4_sparkle_tscn"]
+[ext_resource type="PackedScene" path="res://src/effects/ice.tscn" id="5_ice_tscn"]
+[ext_resource type="PackedScene" path="res://src/effects/wind.tscn" id="6_wind_tscn"]
+
+[resource]
+script = ExtResource("1_particle_bank_gd")
+events = {
+"jump": [ExtResource("2_dust_tscn")],
+"land": [ExtResource("2_dust_tscn")],
+"hurt": [ExtResource("3_shards_tscn")],
+"hit": [ExtResource("3_shards_tscn")],
+"stomp": [ExtResource("3_shards_tscn")],
+"enemy_die": [ExtResource("3_shards_tscn")],
+"checkpoint": [ExtResource("4_sparkle_tscn")],
+"coin": [ExtResource("4_sparkle_tscn")],
+"exit": [ExtResource("4_sparkle_tscn")],
+"run": [ExtResource("2_dust_tscn")],
+"ice": [ExtResource("5_ice_tscn")],
+"wind": [ExtResource("6_wind_tscn")]
+}

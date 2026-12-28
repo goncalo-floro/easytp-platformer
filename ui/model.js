@@ -14,12 +14,15 @@ globalThis.Model = (() => {
   // ---------- sons: não vem nenhum, junta-os a pessoa. Cada momento toca numa faixa, e as faixas passam todas pela principal ----------
   const EVENTS = { button_focus: "UI", button_press: "UI", pause: "UI", jump: "SFX", double_jump: "SFX", wall_jump: "SFX", land: "SFX", hurt: "SFX", die: "SFX", hit: "SFX", stomp: "SFX", enemy_hurt: "SFX", enemy_die: "SFX", trap: "SFX", boss_phase: "SFX", checkpoint: "SFX", coin: "SFX", exit: "SFX" };
 
+  // ---------- partículas: cada uma diz em que momentos aparece. São os dos sons, sem os botões, e estes, que duram ----------
+  const LASTING = ["run", "ice", "wall_slide", "wind"], MOMENTS = [...Object.keys(EVENTS).filter(e => EVENTS[e] !== "UI"), ...LASTING];
+
   // ---------- peças ----------
   const strip = (image, count, from = 0, to = count) => Array.from({ length: to - from }, (_, k) => ({ image, i: from + k, n: count }));
   const anim = (frames, fps = 6, loop = true) => ({ fps, loop, frames });
   const impact = (values = {}) => ({ damage: 1, kx: 90, ky: -150, stun: 0, root: 0, slow: 0, slowSpeed: 0.5, ...values });
   const sound = (id = "", volume = 1) => ({ id, volume });
-  const effect = (values = {}) => ({ ...impact(), hits: false, x: 6, y: -18, w: 18, h: 18, projectile: "", px: 12, py: -8, moves: false, vx: 0, vy: 0, sound: sound(), ...values });
+  const effect = (values = {}) => ({ ...impact(), hits: false, x: 6, y: -18, w: 18, h: 18, projectile: "", px: 12, py: -8, moves: false, vx: 0, vy: 0, particles: "", sound: sound(), ...values });
   const move = (values = {}) => ({ id: "", name: "", key: "J", phase: 1, where: 0, cooldown: 0.3, canMove: false, range: 3, anim: anim([], 10, false), effects: [], ...values });
   const environment = (values = {}) => ({ gravity: 1, acceleration: 1, friction: 1, airControl: 1, maxFall: 1, speed: 1, jump: 1, windX: 0, windY: 0, ...values });
   const slug = (text, taken = []) => {
@@ -32,7 +35,9 @@ globalThis.Model = (() => {
     anims: { idle: anim(strip(image, count)) }, moves: [], ...values });
   const prop = (id, name, image, count, values) => ({ id, name, size: 1, anim: anim(strip(image, count)), solid: 0, body: { w: 16, h: 16 }, front: false, moves: false, speed: 3, pause: 0.4, turns: false, ...values });
   const trap = (id, name, image, count, values) => ({ id, name, size: 1, anim: anim(strip(image, count)), off: anim([]), body: { w: 12, h: 6 }, impact: impact(), hitsEnemies: false, moves: false, speed: 3, timeOn: 0, timeOff: 1, closes: false, reopens: 3, sound: sound(), ...values });
-  const projectile = (id, name, image, count, values) => ({ id, name, size: 1, anim: anim(strip(image, count), 10), body: { w: 8, h: 8 }, speed: 12, angle: 0, gravity: 0, lifetime: 1.2, pierces: false, bounces: 0, spin: 0, impact: impact({ ky: -60 }), ...values });
+  const projectile = (id, name, image, count, values) => ({ id, name, size: 1, anim: anim(strip(image, count), 10), body: { w: 8, h: 8 }, speed: 12, angle: 0, gravity: 0, lifetime: 1.2, pierces: false, bounces: 0, spin: 0, impact: impact({ ky: -60 }), trail: "", ...values });
+  /** amount é quantas saem de cada vez, ou por segundo nas que duram. Os tamanhos são em pontos, a velocidade em quadrados por segundo e os ângulos em graus. */
+  const particle = (id, name, values) => ({ id, name, shape: "square", image: null, color: "#ffffff", colorEnd: "#ffffff", amount: 8, size: 2, sizeEnd: 0, life: 0.5, speed: 3, angle: 90, spread: 60, gravity: 0, area: 0, spin: 0, fade: true, on: [], ...values });
 
   // ---------- níveis ----------
   const LETTERS = { P: ["player"], F: ["exit"], C: ["checkpoint"], o: ["coin"], "^": ["trap", "spikes"], w: ["enemy", "walker"], f: ["enemy", "flyer"], p: ["enemy", "plant"], m: ["trap", "mud"], b: ["trap", "bear_trap"], B: ["enemy", "king"], t: ["prop", "torch"], c: ["prop", "crate"] };
@@ -48,7 +53,7 @@ globalThis.Model = (() => {
   function level(rows, width, title, world) {
     const tiles = Array.from({ length: 12 }, (_, y) => (rows[y] ?? "").padEnd(width, y > 9 ? "#" : ".")), objects = [];
     const clean = tiles.map((row, y) => row.replace(/[^.#=]/g, (letter, x) => { const [type, ref] = LETTERS[letter]; objects.push({ type, ref: ref ?? "", x, y, dx: 0, dy: 0, to: -1 }); return "."; }));
-    return { title, world, music: sound(), tiles: clean, objects, zones: [], env: environment() };
+    return { title, world, music: sound(), tiles: clean, objects, zones: [], env: environment(), particles: "" };
   }
 
   // ---------- ecrãs ----------
@@ -76,23 +81,23 @@ globalThis.Model = (() => {
     pt: { go_on: "Continuar", king: "Rei Escaravelho", play: "Jogar", options: "Opções", controls: "Controlos", quit: "Sair", back: "Voltar", master: "Volume geral", music: "Música", sfx: "Efeitos", ui: "Botões", fullscreen: "Ecrã inteiro", press_key: "Carrega...", paused: "Pausa", resume: "Continuar", retry_level: "Repetir nível",
       menu: "Menu", won: "Conseguiste!", coins: "Moedas: {coins}", again: "Jogar outra vez", lost: "Fim do jogo", retry: "Tentar outra vez", left: "Esquerda", right: "Direita", jump: "Saltar", pause: "Pausa",
       attack: "Golpe", shoot: "Disparo", dash: "Investida", walker: "Escaravelho", flyer: "Traça", plant: "Planta", spit: "Cuspir", spark: "Faísca", seed: "Semente", torch: "Tocha", crate: "Caixote", lift: "Elevador", bird: "Pássaro",
-      spikes: "Espinhos", saw: "Serra", mud: "Lama", bear_trap: "Ratoeira", electric: "Choque", forest: "Floresta", desert: "Deserto", snow: "Neve", wind: "Vento" },
+      spikes: "Espinhos", saw: "Serra", mud: "Lama", bear_trap: "Ratoeira", electric: "Choque", forest: "Floresta", desert: "Deserto", snow: "Neve", wind: "Vento", dust: "Poeira", sparkle: "Brilhos", shards: "Estilhaços", ice: "Lascas de gelo" },
     en: { go_on: "Continue", king: "Beetle King", play: "Play", options: "Options", controls: "Controls", quit: "Quit", back: "Back", master: "Master volume", music: "Music", sfx: "Effects", ui: "Buttons", fullscreen: "Full screen", press_key: "Press a key...", paused: "Paused", resume: "Resume", retry_level: "Restart level",
       menu: "Menu", won: "You made it!", coins: "Coins: {coins}", again: "Play again", lost: "Game over", retry: "Try again", left: "Left", right: "Right", jump: "Jump", pause: "Pause",
       attack: "Attack", shoot: "Shoot", dash: "Dash", walker: "Beetle", flyer: "Moth", plant: "Plant", spit: "Spit", spark: "Spark", seed: "Seed", torch: "Torch", crate: "Crate", lift: "Lift", bird: "Bird",
-      spikes: "Spikes", saw: "Saw", mud: "Mud", bear_trap: "Bear trap", electric: "Shock", forest: "Forest", desert: "Desert", snow: "Snow", wind: "Wind" },
+      spikes: "Spikes", saw: "Saw", mud: "Mud", bear_trap: "Bear trap", electric: "Shock", forest: "Forest", desert: "Desert", snow: "Snow", wind: "Wind", dust: "Dust", sparkle: "Sparkles", shards: "Shards", ice: "Ice chips" },
     es: { go_on: "Continuar", king: "Rey Escarabajo", play: "Jugar", options: "Opciones", controls: "Controles", quit: "Salir", back: "Volver", master: "Volumen general", music: "Música", sfx: "Efectos", ui: "Botones", fullscreen: "Pantalla completa", press_key: "Pulsa una...", paused: "Pausa", resume: "Continuar", retry_level: "Repetir nivel",
       menu: "Menú", won: "¡Lo lograste!", coins: "Monedas: {coins}", again: "Jugar otra vez", lost: "Fin del juego", retry: "Reintentar", left: "Izquierda", right: "Derecha", jump: "Saltar", pause: "Pausa",
       attack: "Golpe", shoot: "Disparo", dash: "Embestida", walker: "Escarabajo", flyer: "Polilla", plant: "Planta", spit: "Escupir", spark: "Chispa", seed: "Semilla", torch: "Antorcha", crate: "Caja", lift: "Elevador", bird: "Pájaro",
-      spikes: "Pinchos", saw: "Sierra", mud: "Barro", bear_trap: "Cepo", electric: "Descarga", forest: "Bosque", desert: "Desierto", snow: "Nieve", wind: "Viento" },
+      spikes: "Pinchos", saw: "Sierra", mud: "Barro", bear_trap: "Cepo", electric: "Descarga", forest: "Bosque", desert: "Desierto", snow: "Nieve", wind: "Viento", dust: "Polvo", sparkle: "Destellos", shards: "Fragmentos", ice: "Astillas de hielo" },
     fr: { go_on: "Continuer", king: "Roi Scarabée", play: "Jouer", options: "Options", controls: "Commandes", quit: "Quitter", back: "Retour", master: "Volume général", music: "Musique", sfx: "Effets", ui: "Boutons", fullscreen: "Plein écran", press_key: "Appuie...", paused: "Pause", resume: "Continuer", retry_level: "Recommencer",
       menu: "Menu", won: "Bravo !", coins: "Pièces : {coins}", again: "Rejouer", lost: "Fin de partie", retry: "Réessayer", left: "Gauche", right: "Droite", jump: "Sauter", pause: "Pause",
       attack: "Coup", shoot: "Tir", dash: "Ruée", walker: "Scarabée", flyer: "Mite", plant: "Plante", spit: "Cracher", spark: "Étincelle", seed: "Graine", torch: "Torche", crate: "Caisse", lift: "Ascenseur", bird: "Oiseau",
-      spikes: "Pics", saw: "Scie", mud: "Boue", bear_trap: "Piège à loup", electric: "Décharge", forest: "Forêt", desert: "Désert", snow: "Neige", wind: "Vent" },
+      spikes: "Pics", saw: "Scie", mud: "Boue", bear_trap: "Piège à loup", electric: "Décharge", forest: "Forêt", desert: "Désert", snow: "Neige", wind: "Vent", dust: "Poussière", sparkle: "Étincelles", shards: "Éclats", ice: "Copeaux de glace" },
     de: { go_on: "Weiterspielen", king: "Käferkönig", play: "Spielen", options: "Optionen", controls: "Steuerung", quit: "Beenden", back: "Zurück", master: "Gesamt", music: "Musik", sfx: "Effekte", ui: "Knöpfe", fullscreen: "Vollbild", press_key: "Drücke...", paused: "Pause", resume: "Weiter", retry_level: "Neu starten",
       menu: "Menü", won: "Geschafft!", coins: "Münzen: {coins}", again: "Noch einmal", lost: "Game over", retry: "Neuer Versuch", left: "Links", right: "Rechts", jump: "Springen", pause: "Pause",
       attack: "Schlag", shoot: "Schuss", dash: "Sprint", walker: "Käfer", flyer: "Motte", plant: "Pflanze", spit: "Spucken", spark: "Funke", seed: "Samen", torch: "Fackel", crate: "Kiste", lift: "Aufzug", bird: "Vogel",
-      spikes: "Stacheln", saw: "Säge", mud: "Schlamm", bear_trap: "Bärenfalle", electric: "Schock", forest: "Wald", desert: "Wüste", snow: "Schnee", wind: "Wind" }
+      spikes: "Stacheln", saw: "Säge", mud: "Schlamm", bear_trap: "Bärenfalle", electric: "Schock", forest: "Wald", desert: "Wüste", snow: "Schnee", wind: "Wind", dust: "Staub", sparkle: "Funkeln", shards: "Splitter", ice: "Eissplitter" }
   };
 
   /** O jogo de exemplo, com que toda a gente começa. */
@@ -103,7 +108,7 @@ globalThis.Model = (() => {
     add(first, "prop", "bird", 9, 4, 14, 0); add(first, "prop", "lift", 60, 5, 0, -3);
     add(first, "checkpoint", "", 39, 9); add(second, "checkpoint", "", 52, 9); add(second, "prop", "bird", 60, 2, 20, 1); add(second, "enemy", "plant", 98, 7); add(second, "trap", "saw", 26, 4, 4, 0); add(second, "trap", "mud", 26, 9); add(second, "prop", "crate", 66, 9);
     second.objects.find(o => o.ref === "walker").dx = 3; second.objects.find(o => o.ref === "flyer").dx = 2.5; first.objects.find(o => o.ref === "flyer").dx = -5;
-    second.zones.push({ name: t.wind, x: 82, y: 0, w: 9, h: 10, env: environment({ gravity: 0.5, windX: 30 }) });
+    second.zones.push({ name: t.wind, x: 82, y: 0, w: 9, h: 10, env: environment({ gravity: 0.5, windX: 30 }), particles: "" });
     return {
       version: 2, language, hero: "sprout", smooth: false, assets: {},
       player: { name: "Player", health: 3, speed: 7, size: 1, body: { w: 9, h: 13 }, facesLeft: false, jump: 3, jumpTime: 0.36, extraJumps: 0, wallJump: false, wallSlide: 2.5, safeTime: 1.3,
@@ -128,6 +133,11 @@ globalThis.Model = (() => {
         trap("mud", t.mud, "mud", 2, { anim: anim(strip("mud", 2), 2), body: { w: 28, h: 7 }, impact: impact({ damage: 0, kx: 0, ky: 0, slow: 0.4, slowSpeed: 0.4 }) }),
         trap("bear_trap", t.bear_trap, "bear_trap", 2, { anim: anim(strip("bear_trap", 2, 0, 1)), off: anim(strip("bear_trap", 2, 1, 2)), closes: true, reopens: 2, impact: impact({ root: 1.2, kx: 0, ky: 0 }) }),
         trap("electric", t.electric, "electric", 4, { anim: anim(strip("electric", 4, 1, 4), 14), off: anim(strip("electric", 4, 0, 1)), body: { w: 8, h: 30 }, timeOn: 1.2, timeOff: 1.6, impact: impact({ stun: 0.8, kx: 60, ky: -80 }) })],
+      particles: [particle("dust", t.dust, { shape: "circle", color: "#fff4da", colorEnd: "#d8c4a0", amount: 9, size: 4, life: 0.4, speed: 2.5, spread: 170, on: ["jump", "land", "run"] }),
+        particle("sparkle", t.sparkle, { color: "#fff6b8", colorEnd: "#f6b52e", amount: 12, size: 3.5, life: 0.55, speed: 4, spread: 360, on: ["coin", "checkpoint", "exit"] }),
+        particle("shards", t.shards, { color: "#ffe1b0", colorEnd: "#e4485a", amount: 12, size: 4.5, life: 0.45, speed: 7, spread: 200, gravity: 0.6, on: ["hit", "stomp", "enemy_die", "hurt"] }),
+        particle("ice", t.ice, { color: "#ffffff", colorEnd: "#8fd8f2", amount: 24, size: 3, life: 0.45, speed: 4, angle: 35, spread: 50, gravity: 0.5, on: ["ice"] }),
+        particle("wind", t.wind, { shape: "line", amount: 22, size: 1.5, sizeEnd: 1, life: 1.1, speed: 9, angle: 0, spread: 8, on: ["wind"] })],
       worlds: WORLDS.map(id => ({ id, name: t[id], tiles: `${id}_tiles`, sky: `${id}_sky`, far: `${id}_far`, near: `${id}_near` })),
       coin: { anim: anim(strip("coin", 4), 7), size: 1 }, exit: { anim: anim(strip("exit", 2), 4), size: 1 }, checkpoint: { anim: anim(strip("checkpoint", 3, 1, 3), 3), off: anim(strip("checkpoint", 3, 0, 1)), size: 1 },
       levels: [first, second, arena],
@@ -176,6 +186,7 @@ globalThis.Model = (() => {
       if (!thing.anims.idle?.frames.length) out.push(["no_idle", { name: thing.name }]);
       for (const m of thing.moves) if (!m.anim.frames.length) out.push(["no_frames", { name: `${thing.name}: ${m.name}` }]);
     }
+    for (const p of model.particles) if (p.shape === "image" && !p.image) out.push(["no_frames", { name: p.name }]);
     for (const thing of [...model.props, ...model.traps, ...model.projectiles]) if (!thing.anim.frames.length) out.push(["no_frames", { name: thing.name }]);
     if (model.player.moves.length > 6) out.push(["many_moves", {}]);
     return out;
@@ -194,5 +205,5 @@ globalThis.Model = (() => {
     return old;
   }
   const asset = (model, id) => model.assets[id] ?? BUILTIN[id];
-  return { TILE, BUILTIN, EVENTS, WORLDS, PARTS, create, upgrade, problems, cells, asset, slug, make: { anim, strip, impact, effect, move, environment, enemy, prop, trap, projectile, sound, text, button } };
+  return { TILE, BUILTIN, EVENTS, MOMENTS, LASTING, WORLDS, PARTS, create, upgrade, problems, cells, asset, slug, make: { anim, strip, impact, effect, move, environment, enemy, prop, trap, projectile, particle, sound, text, button } };
 })();

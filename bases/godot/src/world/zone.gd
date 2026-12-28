@@ -3,6 +3,7 @@ extends Area2D
 ## Uma zona do nível com o seu próprio ambiente: água, gelo, vento, pouca gravidade...
 
 @export var settings: LevelSettings
+@export var particles: PackedScene ## As que enchem a zona.
 
 
 func _ready() -> void:

@@ -149,6 +149,7 @@ func _next_phase() -> void:
 		_cooldowns.clear()
 		_flash = 0.7
 		Sound.play("boss_phase")
+		Particles.burst("boss_phase", Particles.middle(self), facing)
 
 
 func _touch_player(player: Player) -> void:
@@ -158,6 +159,7 @@ func _touch_player(player: Player) -> void:
 	if can_be_stomped and player.is_stomping(global_position.y) and (tall < 20.0 or player.global_position.y < global_position.y - tall * 0.5):
 		player.bounce()
 		Sound.play("stomp")
+		Particles.burst("stomp", player.global_position, player.facing)
 		var stomp := Impact.new()
 		stomp.knockback = Vector2.ZERO
 		receive(stomp, player.global_position)
@@ -169,6 +171,7 @@ func _hurt() -> void:
 	_flash = 0.2
 	if health > 0:
 		_next_phase()
+		Particles.burst("enemy_hurt", Particles.middle(self), facing)
 		if hurt_sound:
 			Sound.play_stream(hurt_sound)
 		else:
@@ -176,6 +179,7 @@ func _hurt() -> void:
 
 
 func _die() -> void:
+	Particles.burst("enemy_die", Particles.middle(self), facing)
 	if die_sound:
 		Sound.play_stream(die_sound)
 	else:
