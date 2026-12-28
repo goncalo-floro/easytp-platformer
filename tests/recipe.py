@@ -1,5 +1,6 @@
 """Cria jogos a partir de uma descrição, como RECIPE.md ensina, e joga-os. Uso: [GODOT=caminho] python tests/recipe.py"""
 import base64
+import hashlib
 import json
 import os
 import pathlib
@@ -126,6 +127,20 @@ def main():
         out = game("check", save(os.path.join(temp, "recipe.json"), {"levels": [{"map": [".P................F.", "###..............###"]}]}))
         assert "não se consegue chegar à saída" in out, out
         print("OK erros")
+        here = os.path.dirname(os.path.abspath(__file__))
+        drawn = os.path.join(temp, "drawn.json")
+        out = game("draw", os.path.join(here, "desenho.jpg"), drawn, "--name", "Desenhado")
+        with open(drawn, encoding="utf-8") as file:
+            rows = "".join(json.load(file)["levels"][0]["map"])
+        assert [rows.count(c) for c in "PFow^"] == [1, 1, 5, 2, 1] and "aviso" not in out, out
+        assert "Já existe" in game("draw", os.path.join(here, "desenho.jpg"), drawn, ok=False)
+        assert os.path.isfile(os.path.join(game("new", drawn, temp, "--base", "ready").strip(), "browser", "index.html"))
+        # O plugin não leva os ficheiros grandes do motor: descarrega-os, e só aceita os certos
+        with open(os.path.join(run.ROOT, "ui", "engine", "sha256.json"), encoding="utf-8") as file:
+            for name, wanted in json.load(file).items():
+                with open(os.path.join(run.ROOT, "ui", "engine", name), "rb") as data:
+                    assert hashlib.sha256(data.read()).hexdigest() == wanted, name
+        print("OK desenho")
 
 
 if __name__ == "__main__":

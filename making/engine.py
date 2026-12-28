@@ -3,7 +3,10 @@
 Precisa do Easy Templates e dos export templates web (nothreads) da mesma versão do Godot.
 """
 import gzip
+import hashlib
+import json
 import os
+import pathlib
 import shutil
 import subprocess
 import tempfile
@@ -59,6 +62,10 @@ def main():
         # Comprimido, porque são 40 MB. A interface descomprime-o.
         with open(os.path.join(project, "out", "godot.wasm"), "rb") as file, open(os.path.join(OUT, "godot.wasm.gz"), "wb") as out:
             out.write(gzip.compress(file.read(), 9, mtime=0))
+    big = ["godot.js", "godot.pck", "godot.wasm.gz"]  # não cabem num plugin, que os descarrega e confirma com isto
+    with open(os.path.join(OUT, "sha256.json"), "w", encoding="utf-8") as file:
+        hashes = {name: hashlib.sha256(pathlib.Path(OUT, name).read_bytes()).hexdigest() for name in big}
+        file.write(json.dumps(hashes, indent=2) + "\n")
     for name in sorted(os.listdir(OUT)):
         print(name, os.path.getsize(os.path.join(OUT, name)))
 

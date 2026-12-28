@@ -283,17 +283,17 @@ function read(recipe, locate, say) {
 }
 
 /** Uma conta por alto: até onde se chega a andar e a saltar. Só avisa quando é mesmo longe demais, por isso não substitui jogar. */
-function unreachable(model, level) {
+function unreachable(model, level, strict = false) { // strict: só conta o que dá de certeza, sem folga, sem impulsos e sem saltar em cima de inimigos
     const p = model.player, { tiles, objects, env } = level, width = tiles[0].length, height = tiles.length, zones = level.zones.map(z => z.env);
     const best = key => Math.max(env[key], ...zones.map(z => z[key])), least = key => Math.min(env[key], ...zones.map(z => z[key]));
     if (p.wallJump || p.moves.some(m => m.effects.some(e => e.moves && e.vy < 0))) return null; // sobe-se de maneiras que esta conta não vê
-    const jumps = 1 + p.extraJumps, up = p.jump * best('jump') * (1 + 0.8 * p.extraJumps) + 0.8;
-    const dash = Math.max(0, ...p.moves.map(m => m.effects.reduce((s, e) => s + (e.moves ? Math.abs(e.vx) / 16 / m.anim.fps : 0), 0)));
-    const speed = p.speed * best('speed') + Math.max(Math.abs(env.windX), ...zones.map(z => Math.abs(z.windX))) / 16, half = p.jumpTime * Math.sqrt(best('jump') / Math.max(0.05, least('gravity'))), across = speed * half * 2 * jumps + dash + 2;
+    const jumps = 1 + p.extraJumps, up = p.jump * best('jump') * (1 + 0.8 * p.extraJumps) + (strict ? 0.1 : 0.8);
+    const dash = strict ? 0 : Math.max(0, ...p.moves.map(m => m.effects.reduce((s, e) => s + (e.moves ? Math.abs(e.vx) / 16 / m.anim.fps : 0), 0)));
+    const speed = p.speed * best('speed') + Math.max(Math.abs(env.windX), ...zones.map(z => Math.abs(z.windX))) / 16, half = p.jumpTime * Math.sqrt(best('jump') / Math.max(0.05, least('gravity'))), across = speed * half * 2 * jumps + dash + (strict ? 0.5 : 2);
     const stand = new Set(), key = (x, y) => y * width + x, solid = (x, y) => '#='.includes(tiles[y]?.[x] ?? '.');
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (tiles[y][x] !== '#' && solid(x, y + 1)) stand.add(key(x, y));
     const bouncy = objects.filter(o => o.type === 'enemy' && model.enemies.find(e => e.id === o.ref)?.stompable), blocks = objects.filter(o => o.type === 'prop' && model.props.find(q => q.id === o.ref)?.solid);
-    for (const o of [...blocks, ...bouncy]) {
+    for (const o of [...blocks, ...(strict ? [] : bouncy)]) {
         const w = Math.ceil((model.props.find(q => q.id === o.ref)?.body.w ?? 16) / 32), steps = Math.max(1, Math.ceil(Math.hypot(o.dx, o.dy)));
         for (let s = 0; s <= steps; s++) for (let k = -w; k <= w; k++) {
             const x = Math.round(o.x + o.dx * s / steps) + k, y = Math.round(o.y + o.dy * s / steps) - 1;
@@ -303,7 +303,8 @@ function unreachable(model, level) {
     const start = objects.find(o => o.type === 'player'), seen = new Set(), queue = [];
     const visit = (x, y) => { if (!seen.has(key(x, y))) { seen.add(key(x, y)); queue.push([x, y]); } };
     for (let y = start.y; y < height; y++) if (stand.has(key(start.x, y))) { visit(start.x, y); break; }
-    const reach = (dx, dy) => dy >= -up && Math.abs(dx) <= across + Math.max(0, dy) * speed * half / Math.max(1, p.jump) ; // cair dá mais tempo
+    // a subir, só se toca lá em cima quando já se passou o meio do salto: sobra menos tempo para o lado
+    const reach = (dx, dy) => dy >= -up && Math.abs(dx) <= across - (dy < 0 ? speed * half * (1 - Math.sqrt(1 + dy / up)) : 0) + Math.max(0, dy) * speed * half / Math.max(1, p.jump) ; // cair dá mais tempo
     const spots = [...stand].map(k => [k % width, Math.floor(k / width)]);
     for (let i = 0; i < queue.length; i++) { const [x, y] = queue[i]; for (const [a, b] of spots) if (!seen.has(key(a, b)) && reach(a - x, b - y)) visit(a, b); }
     const near = o => queue.some(([x, y]) => reach(o.x - x, o.y - y - 1)), far = Math.max(0, ...queue.map(([x]) => x));

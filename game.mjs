@@ -5,12 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { icon, readPng, readWav } from './cli/media.mjs';
+import { engine } from './cli/engine.mjs';
 import { read } from './cli/recipe.mjs';
 import './ui/godot.js';
 import './ui/pygame.js';
 import './ui/targets.js';
 import './ui/engine.js';
 
+let from; // onde está cada ficheiro do motor do browser
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), TOOL = JSON.parse(readFileSync(path.join(ROOT, 'tool.json'), 'utf8'));
 const portuguese = /^pt/i.test(process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale), say = (pt, en) => portuguese ? pt : en;
 const stop = text => { console.error(text); process.exit(1); };
@@ -46,7 +48,7 @@ async function generated(recipe, folder, model, base, platforms) {
     if (base === 'ready') {
         if (platforms.includes('windows')) files['windows/game/game.zip'] = Buffer.from(await Engine2D.pack(model));
         if (platforms.includes('web')) {
-            const page = await Engine2D.web(model, async name => new Response(readFileSync(path.join(ROOT, 'ui', 'engine', name))));
+            const page = await Engine2D.web(model, async name => new Response(readFileSync(from(name))));
             files['browser/game.data.js'] = Buffer.from(await page.arrayBuffer()); files['browser/icon.png'] = picture(512);
         }
         return files;
@@ -82,8 +84,20 @@ function write(target, files) {
 const keep = (files, made) => { const mark = JSON.parse(files['.easytp.json']); files['.easytp.json'] = Buffer.from(JSON.stringify({ ...mark, generated: Object.keys(made) }, null, 2) + '\n'); };
 
 async function main() {
-    const { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
+    const { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
     if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, 'RECIPE.md'), 'utf8'));
+    if (command === 'draw') {
+        if (!file || !existsSync(file)) stop(say('Diz qual é o desenho: node game.mjs draw desenho.jpg recipe.json', 'Say which drawing: node game.mjs draw drawing.jpg recipe.json'));
+        const { draw } = await import('./cli/draw.mjs'), names = Object.fromEntries((values.names ?? []).flatMap(t => t.split(',')).map(t => t.split('=').map(x => x.trim())).filter(p => p.length === 2)), to = where ?? 'recipe.json';
+        let made; try { made = draw(readFileSync(file), { say, names, name: values.name, cols: values.cols ? Math.max(12, Math.min(200, +values.cols || 40)) : undefined }); } catch { stop(say(`Não consigo abrir ${file}. Dá um PNG ou um JPG`, `Can't open ${file}. Give a PNG or a JPG`)); }
+        const { recipe, unknown, doubts, floor } = made, odd = Object.entries(unknown);
+        if (existsSync(to)) stop(say(`Já existe ${to}`, `${to} already exists`));
+        writeFileSync(to, JSON.stringify(recipe, null, 2) + '\n'); console.log(`${to}\n${recipe.levels[0].map.join('\n')}`);
+        if (floor) console.error(say('aviso  o chão não tinha nome: usei a forma comprida que está por baixo', 'warning  the ground had no name: I used the long shape at the bottom'));
+        if (odd.length) console.error(say(`aviso  não sei o que são: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Diz com --names "${odd[0][0]}=inimigo"`, `warning  I don't know what these are: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Say it with --names "${odd[0][0]}=enemy"`));
+        if (doubts.length) console.error(say(`aviso  li mal: ${doubts.join(', ')}`, `warning  not sure I read: ${doubts.join(', ')}`));
+        load(to); return;
+    }
     if (command === 'check') { const { model } = load(file); return console.log(`OK: ${model.levels.length} ${say('níveis', 'levels')}`); }
     if (command === 'new') {
         const { recipe, model, folder } = load(file), base = values.base ?? 'godot', can = Object.fromEntries(Targets.list((pt, en) => en).map(([id, , , list]) => [id, list]));
@@ -94,7 +108,7 @@ async function main() {
         const name = values.name ?? recipe.name ?? say('O meu jogo', 'My game'), target = path.resolve(where ?? '.', name);
         if (/[<>:"/\\|?*\u0000-\u001f]|^\.|[. ]$/.test(name) || !name) stop(say(`“${name}” não serve para nome de uma pasta`, `“${name}” can't be a folder name`));
         if (existsSync(target)) stop(say(`Já existe ${target}. Para o atualizar: node game.mjs update ${file} "${target}"`, `${target} already exists. To update it: node game.mjs update ${file} "${target}"`));
-        if (base === 'ready' && !existsSync(path.join(ROOT, 'ui', 'engine', 'godot.wasm.gz'))) stop(say(`Esta cópia não traz o motor do jogo, que é grande demais para um plugin. Faz o projeto com --base godot ou pygame. Depois abre https://goncalo-floro.github.io/easytp-platformer/, escolhe “Abrir ou recomeçar”, abre o platformer.json do projeto e exporta “Já pronto a jogar”.`, `This copy doesn't include the game engine, which is too big for a plugin. Make the project with --base godot or pygame. Then open https://goncalo-floro.github.io/easytp-platformer/, choose “Open or start over”, open the project's platformer.json and export “Ready to play”.`));
+        if (base === 'ready' && platforms.includes('web')) try { from = await engine(ROOT, TOOL.version, url => console.error(say(`A descarregar o motor do jogo, só desta vez (9 MB): ${url}`, `Downloading the game engine, just this once (9 MB): ${url}`))); } catch { stop(say('Não consegui descarregar o motor do jogo. Faz com --base godot ou pygame. Depois abre https://goncalo-floro.github.io/easytp-platformer/, escolhe “Abrir ou recomeçar”, abre o platformer.json do projeto e exporta “Já pronto a jogar”.', `Couldn't download the game engine. Use --base godot or pygame. Then open https://goncalo-floro.github.io/easytp-platformer/, choose “Open or start over”, open the project's platformer.json and export “Ready to play”.`)); }
         const onWindows = platforms.includes('windows') && existsSync(path.join(ROOT, 'extras', `windows@${base}`));
         if (base === 'ready' && platforms.includes('windows') && !onWindows) stop(say('Esta cópia não traz o programa de Windows. Descarrega o repositório com git clone.', 'This copy doesn\'t include the Windows program. Get the repository with git clone.'));
         const files = skeleton(base, { hero: model.hero, language: model.language === 'pt' ? 'pt' : 'en', example: false, windows: onWindows, web: base === 'ready' && platforms.includes('web') }, name, recipe.description ?? ''), made = await generated(recipe, folder, model, base, platforms);
@@ -115,6 +129,6 @@ async function main() {
         write(target, { ...made, '.easytp.json': Buffer.from(JSON.stringify({ ...mark, generated: [...new Set([...mark.generated.filter(f => !old.includes(f)), ...Object.keys(made)])] }, null, 2) + '\n') });
         return console.log(`${target}: ${Object.keys(made).length} ${say('ficheiros escritos', 'files written')}, ${old.length} ${say('apagados', 'deleted')}`);
     }
-    stop(say(`Não conheço “${command}”. Há new, update, check e help.`, `Unknown “${command}”. There are new, update, check and help.`));
+    stop(say(`Não conheço “${command}”. Há draw, new, update, check e help.`, `Unknown “${command}”. There are draw, new, update, check and help.`));
 }
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

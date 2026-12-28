@@ -3,6 +3,7 @@
 Escreve só o que é diferente do jogo de exemplo num `recipe.json`. O resto (menus, física, sons, opções, comandos, telemóvel) já vem feito.
 
 ```bash
+node game.mjs draw   desenho.jpg recipe.json           # de um desenho ou fotografia: faz a descrição, com o nível já do tamanho certo
 node game.mjs check  recipe.json                       # diz o que está mal, e se há sítios onde não se chega
 node game.mjs new    recipe.json [pasta] --base godot  # godot, pygame ou ready (já pronto a jogar)
 node game.mjs update recipe.json "pasta/O meu jogo"    # volta a escrever níveis, inimigos e ecrãs, sem tocar no resto do código
@@ -32,7 +33,7 @@ node game.mjs update recipe.json "pasta/O meu jogo"    # volta a escrever nívei
 
 ## Níveis
 
-Há um desenho ou uma fotografia do nível? Não o abras: `npx -y github:goncalo-floro/easytp-leveldesign map desenho.jpg --cols 40` dá as linhas do `map`, já com estas letras.
+**Há um desenho ou uma fotografia do nível? Não o abras.** `draw` lê os nomes escritos à mão, põe cada coisa no sítio, e aumenta o salto até se chegar a tudo. Mostra o mapa, e avisa do que não percebeu: `--names "círculo vermelho=inimigo"` diz-lho. Depois é só `new`.
 
 Cada letra do `map` é um quadrado de 16 pontos. As linhas curtas enchem-se com vazio, e por cima juntam-se linhas até haver 12.
 
