@@ -4,6 +4,13 @@
 // Falta uma? Aparece em inglês, e node making/lang.mjs diz qual é.
 globalThis.LANGS = ["es", "fr", "de"];
 globalThis.TEXTS = {
+  "Modelos grátis: ": ["Modelos gratis: ", "Modèles gratuits : ", "Kostenlose Modelle: "],
+  "Qualquer .glb serve: fica logo com a altura da forma escolhida em cima, e muda-se em Tamanho.": ["Sirve cualquier .glb: toma la altura de la forma elegida arriba, y se cambia en Tamaño.", "N'importe quel .glb convient : il prend la hauteur de la forme choisie au-dessus, et la taille se change dans Taille.", "Jede .glb geht: Sie bekommt die Höhe der oben gewählten Form, und Größe ändert sie."],
+  "Terra lá em baixo": ["Tierra allá abajo", "Terre en contrebas", "Land weit unten"],
+  "Nuvens": ["Nubes", "Nuages", "Wolken"],
+  "Mar": ["Mar", "Mer", "Meer"],
+  "O que há à volta": ["Lo que hay alrededor", "Ce qu'il y a autour", "Was drum herum ist"],
+  "Até ao horizonte": ["Hasta el horizonte", "Jusqu'à l'horizon", "Bis zum Horizont"],
   "Quem joga pode trocar de vista": ["Quien juega puede cambiar de vista", "Le joueur peut changer de vue", "Wer spielt, kann die Ansicht wechseln"],
   "Primeira pessoa": ["Primera persona", "Première personne", "Ego-Ansicht"],
   "Terceira pessoa": ["Tercera persona", "Troisième personne", "Verfolgeransicht"],
@@ -22,7 +29,6 @@ globalThis.TEXTS = {
   "Também se vira sozinha, se ninguém lhe mexer": ["También gira sola, si nadie la mueve", "Tourne aussi toute seule si personne n'y touche", "Dreht sich auch von selbst, wenn niemand sie bewegt"],
   "Setas ou WASD para andar, espaço para saltar. Com o botão direito do rato viras a câmara, e V troca entre primeira e terceira pessoa.": ["Flechas o WASD para andar, espacio para saltar. Con el botón derecho del ratón giras la cámara, y V cambia entre primera y tercera persona.", "Flèches ou WASD pour marcher, espace pour sauter. Avec le bouton droit de la souris tu tournes la caméra, et V passe de la première à la troisième personne.", "Pfeile oder WASD zum Laufen, Leertaste zum Springen. Mit der rechten Maustaste drehst du die Kamera, und V wechselt zwischen Ego- und Verfolgeransicht."],
   "+ Nível": ["+ Nivel", "+ Niveau", "+ Level"],
-  "A frente do modelo é para +Z, como no Blender ao exportar, e os pés ficam no 0.": ["El frente del modelo mira hacia +Z, como lo exporta Blender, y los pies quedan en 0.", "L'avant du modèle est vers +Z, comme Blender l'exporte, et les pieds sont à 0.", "Die Vorderseite des Modells zeigt nach +Z, wie Blender es exportiert, und die Füße stehen auf 0."],
   "Abrir o meu projeto": ["Abrir mi proyecto", "Ouvrir mon projet", "Mein Projekt öffnen"],
   "Afastar": ["Alejar", "Éloigner", "Verkleinern"],
   "Almofada": ["Almohadilla", "Coussin", "Polster"],

@@ -11,6 +11,7 @@ extends Node3D
 	set(value):
 		model = value
 		_dirty()
+@export var tall := 0.0 ## A altura com que o modelo fica, em quadrados. Com 0, fica como a pessoa o fez.
 @export var stretch := Vector3.ONE ## Só para plataformas: a largura e o fundo, em quadrados.
 
 const LIGHT := Color(1.6, 1.6, 1.6)
@@ -55,6 +56,8 @@ func rebuild() -> void:
 		var tag: String = part[8] if part.size() > 8 else ""
 		if part.size() > 9:
 			node.rotation_degrees.z = part[9]
+		if part.size() > 10:
+			node.rotation_degrees.y = part[10]
 		if part[0] == "disc":
 			node.rotation_degrees.x = 90.0
 			node.scale = Vector3(part[5], part[7], part[6])
@@ -110,20 +113,55 @@ func _load_model() -> bool:
 		push_warning("Não consegui abrir " + model)
 		return false
 	add_child(scene)
+	if tall > 0.0 and scene is Node3D:
+		_fit(scene)
 	var players := scene.find_children("*", "AnimationPlayer", true, false)
 	_player = players[0] if players else null
 	return true
 
 
+## Põe o modelo com a altura certa, os pés no 0 e ao meio, seja qual for o tamanho com que foi feito.
+func _fit(scene: Node3D) -> void:
+	var whole := AABB()
+	var found := false
+	for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false) + ([scene] if scene is MeshInstance3D else []):
+		if not node.mesh:
+			continue
+		var place := Transform3D()
+		var skeleton := node.get_node_or_null(node.skeleton) as Skeleton3D
+		var up: Node = node
+		if skeleton and node.skin and node.skin.get_bind_count(): # um boneco com ossos: quem manda no sítio são eles
+			var bone := node.skin.get_bind_bone(0)
+			if bone < 0:
+				bone = skeleton.find_bone(node.skin.get_bind_name(0))
+			place = skeleton.get_bone_global_rest(maxi(bone, 0)) * node.skin.get_bind_pose(0)
+			up = skeleton
+		while up != self and up:
+			if up is Node3D:
+				place = (up as Node3D).transform * place
+			up = up.get_parent()
+		var box := place * node.get_aabb()
+		whole = whole.merge(box) if found else box
+		found = true
+	if not found or whole.size.y < 0.0001:
+		return
+	var k := tall / whole.size.y
+	var middle := whole.get_center()
+	scene.transform = Transform3D(Basis().scaled(Vector3.ONE * k), Vector3(-middle.x, -whole.position.y, -middle.z) * k) * scene.transform
+
+
 ## Toca a animação do modelo cujo nome tenha uma destas palavras.
 func _play_model(words: Array) -> void:
 	for word: String in words:
+		var best := "" # o nome mais curto é o mais simples: Idle, e não 2H_Melee_Idle
 		for title in _player.get_animation_list():
-			if word in title.to_lower():
-				if _player.current_animation != title:
-					_player.get_animation(title).loop_mode = Animation.LOOP_LINEAR
-					_player.play(title, 0.15)
-				return
+			if word in title.to_lower() and (not best or title.length() < best.length()):
+				best = title
+		if best:
+			if _player.current_animation != best:
+				_player.get_animation(best).loop_mode = Animation.LOOP_LINEAR
+				_player.play(best, 0.15)
+			return
 
 
 func flash() -> void:

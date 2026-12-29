@@ -3,13 +3,14 @@
 globalThis.Godot3D = (() => {
   const { File, str, color, name } = Godot, num = v => +Number(v).toFixed(4), v3 = (x, y, z) => `Vector3(${num(x)}, ${num(y)}, ${num(z)})`, at = (x, y, z) => `Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${num(x)}, ${num(y)}, ${num(z)})`;
   function build(model, { preview = false } = {}) {
+    Figures.use(model.figures);
     return Godot.build(model, { preview, three({ files, stream, screens, controls }) {
       const FIGURES = "src/core/figures.tres", file = (id, t) => { const a = t.model && model.assets[t.model]; return a ? str(`res://${a.path}`) : undefined; };
       // ---------- as formas: uma entrada por cada coisa, já com as cores dela ----------
       const all = { player: model.player, coin: model.coin, exit: model.exit, checkpoint: model.checkpoint, seed: { figure: "seed", colors: {} }, ...Object.fromEntries(["enemies", "props", "traps"].flatMap(k => model[k].map(t => [`${k}/${t.id}`, t]))) };
       const list = Object.entries(all).map(([id, t]) => `${str(id)}: [\n${Figures.parts(t).map(([shape, c, ...rest]) => `[${str(shape)}, ${color(c)}, ${rest.map(v => typeof v === "string" ? str(v) : num(v)).join(", ")}]`).join(",\n")}\n]`);
       { const f = new File(); files[FIGURES] = f.toString("Resource", { class: "Figures", script: f.script("core/figures.gd"), parts: `{\n${list.join(",\n")}\n}` }); }
-      const figure = (f, id, t, parent = ".", values = {}) => f.node("Figure", "Node3D", parent, { transform: t.size && t.size !== 1 ? `Transform3D(${t.size}, 0, 0, 0, ${t.size}, 0, 0, 0, ${t.size}, 0, 0, 0)` : undefined, script: f.script("world/figure.gd"), kind: str(id), model: file(id, t), ...values });
+      const figure = (f, id, t, parent = ".", values = {}) => f.node("Figure", "Node3D", parent, { transform: t.size && t.size !== 1 ? `Transform3D(${t.size}, 0, 0, 0, ${t.size}, 0, 0, 0, ${t.size}, 0, 0, 0)` : undefined, script: f.script("world/figure.gd"), kind: str(id), model: file(id, t), tall: t.model ? num(Figures.tall(t)) : undefined, ...values });
       const box = (f, w, h, d, y = h / 2, parent = ".", x = 0, z = 0) => f.node("Shape", "CollisionShape3D", parent, { transform: at(x, y, z), shape: f.sub("BoxShape3D", { size: v3(w, h, d) }) });
       const capsule = (f, r, h) => f.node("Shape", "CollisionShape3D", ".", { transform: at(0, h / 2, 0), shape: f.sub("CapsuleShape3D", { radius: num(r), height: num(Math.max(h, r * 2)) }) });
 
@@ -55,7 +56,7 @@ globalThis.Godot3D = (() => {
 
       // ---------- mundos e níveis ----------
       const world = id => model.worlds.find(w => w.id === id) ?? model.worlds[0];
-      for (const w of model.worlds) { const f = new File(); files[`src/world/scenery/${w.id}.tres`] = f.toString("Resource", { class: "Scenery", script: f.script("core/scenery.gd"), ...Object.fromEntries([["ground", "ground"], ["ground2", "ground2"], ["side", "side"], ["deep", "deep"], ["water", "water"], ["sky_top", "skyTop"], ["sky_low", "skyLow"], ["hills", "hills"], ["sun", "sun"]].map(([key, own]) => [key, color(w[own])])) }); }
+      for (const w of model.worlds) { const f = new File(); files[`src/world/scenery/${w.id}.tres`] = f.toString("Resource", { class: "Scenery", script: f.script("core/scenery.gd"), ...Object.fromEntries([["ground", "ground"], ["ground2", "ground2"], ["side", "side"], ["deep", "deep"], ["water", "water"], ["sky_top", "skyTop"], ["sky_low", "skyLow"], ["hills", "hills"], ["sun", "sun"]].map(([key, own]) => [key, color(w[own])])), around: w.around || undefined }); }
       const scenery = (f, id) => f.ext("Resource", `src/world/scenery/${world(id).id}.tres`), rows = list => `PackedStringArray(${list.map(str).join(", ")})`;
       const PATHS = { player: () => "src/characters/player.tscn", enemy: r => `src/characters/enemies/${r}.tscn`, prop: r => `src/world/props/${r}.tscn`, trap: r => `src/world/traps/${r}.tscn`, coin: () => "src/world/coin.tscn", exit: () => "src/world/exit.tscn", checkpoint: () => "src/world/checkpoint.tscn" };
       const GROUPS = { player: ".", coin: "Coins", exit: "Exits", checkpoint: "Checkpoints", enemy: "Enemies", prop: "Props", trap: "Traps" };
@@ -83,7 +84,7 @@ globalThis.Godot3D = (() => {
         const f = new File();
         f.node("Scene", "Node3D", undefined, { script: f.script("ui/menu_view.gd") });
         f.node("Ground", "StaticBody3D", ".", { script: f.script("world/ground.gd"), rows: rows(["...22..", "..2222.", ".112221", ".111111", ".111111", "..1111.", "...11.."]) });
-        for (const [id, type, x, y, z] of [["player", "", 3, 1, 3.6], ["coin", "", 1.4, 1, 4], ["coin", "", 4.6, 1, 4.2], [`enemies/${model.enemies[0]?.id}`, "", 4.9, 1, 2.6]]) if (list.some(t => t.startsWith(str(id)))) f.node("Figure", "Node3D", ".", { transform: at(x, y, z), script: f.script("world/figure.gd"), kind: str(id), model: id === "player" ? file(id, model.player) : undefined });
+        for (const [id, type, x, y, z] of [["player", "", 3, 1, 3.6], ["coin", "", 1.4, 1, 4], ["coin", "", 4.6, 1, 4.2], [`enemies/${model.enemies[0]?.id}`, "", 4.9, 1, 2.6]]) if (list.some(t => t.startsWith(str(id)))) f.node("Figure", "Node3D", ".", { transform: at(x, y, z), script: f.script("world/figure.gd"), kind: str(id), ...(id === "player" && model.player.model && { model: file(id, model.player), tall: num(Figures.tall(model.player)) }) });
         files["src/ui/menu_view.tscn"] = f.toString();
       }
       screens((f, id) => f.node("Scene", "", ".", { scenery: scenery(f, id) }, { instance: f.ext("PackedScene", "src/ui/menu_view.tscn") }));

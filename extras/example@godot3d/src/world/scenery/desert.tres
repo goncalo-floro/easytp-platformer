@@ -13,3 +13,4 @@ sky_top = Color(0.949, 0.6235, 0.3882, 1)
 sky_low = Color(1, 0.9137, 0.7216, 1)
 hills = Color(0.851, 0.5608, 0.3608, 1)
 sun = Color(1, 0.902, 0.6902, 1)
+around = 2

@@ -15,9 +15,9 @@ globalThis.Model3D = (() => {
   const prop = (id, name, values) => ({ id, name, ...look("crate"), solid: true, breaks: false, moves: false, speed: 2.5, pause: .6, w: 1, h: 1, d: 1, ...values });
   const trap = (id, name, values) => ({ id, name, ...look("spikes"), damage: 1, launch: 0, moves: false, speed: 4, timeOn: 0, timeOff: 1.5, w: .9, h: .5, d: .9, ...values });
   const WORLDS = {
-    forest: { ground: "#72c24e", ground2: "#66b545", side: "#9a6540", deep: "#5e3d33", water: "#4fb7dd", skyTop: "#5db7e8", skyLow: "#cdf0ea", hills: "#5ba487", sun: "#fff3d6" },
-    desert: { ground: "#f0cd7c", ground2: "#e8c06a", side: "#cf8a4c", deep: "#8a4f3a", water: "#3fb8b0", skyTop: "#f29f63", skyLow: "#ffe9b8", hills: "#d98f5c", sun: "#ffe6b0" },
-    snow: { ground: "#f4f9ff", ground2: "#e3eefb", side: "#8fa6c9", deep: "#4f6187", water: "#6fc3ee", skyTop: "#7ea6de", skyLow: "#e9f3ff", hills: "#a9c0e2", sun: "#ffffff" }
+    forest: { ground: "#72c24e", ground2: "#66b545", side: "#9a6540", deep: "#5e3d33", water: "#4fb7dd", skyTop: "#5db7e8", skyLow: "#cdf0ea", hills: "#5ba487", sun: "#fff3d6", around: 0 },
+    desert: { ground: "#f0cd7c", ground2: "#e8c06a", side: "#cf8a4c", deep: "#8a4f3a", water: "#3fb8b0", skyTop: "#f29f63", skyLow: "#ffe9b8", hills: "#d98f5c", sun: "#ffe6b0", around: 2 },
+    snow: { ground: "#f4f9ff", ground2: "#e3eefb", side: "#8fa6c9", deep: "#4f6187", water: "#6fc3ee", skyTop: "#7ea6de", skyLow: "#e9f3ff", hills: "#a9c0e2", sun: "#ffffff", around: 1 }
   };
   const HEIGHTS = "0123456789abcdefghijklmnopqrstuvwxyz", heightOf = c => Math.max(0, HEIGHTS.indexOf(c ?? "."));
   // ---------- níveis ----------
@@ -180,6 +180,8 @@ globalThis.Model3D = (() => {
     const fresh = create(old.language ?? language), fill = (a, b) => { for (const key in b) if (!(key in a)) a[key] = b[key]; else if (b[key] && typeof b[key] === "object" && !Array.isArray(b[key]) && a[key] && typeof a[key] === "object" && key !== "assets" && key !== "colors") fill(a[key], b[key]); return a; };
     fill(old, fresh);
     for (const [key, make] of [["enemies", enemy], ["props", prop], ["traps", trap]]) for (const x of old[key]) fill(x, make(x.id, x.name, {}));
+    Figures.use(old.figures);
+    for (const w of old.worlds) w.around ??= WORLDS[w.id]?.around ?? 0;
     for (const l of old.levels) { l.floors ??= []; for (const o of l.objects) o.floor ??= 0; }
     return old;
   }

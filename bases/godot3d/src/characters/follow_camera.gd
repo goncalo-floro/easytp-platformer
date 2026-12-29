@@ -23,6 +23,7 @@ var _camera := Camera3D.new()
 var _resting := 0.0 ## Quanto falta para se voltar a virar sozinha.
 var _from := Vector2.ZERO ## Onde estava o rato quando se carregou no botão direito.
 var _focus := Vector3.ZERO
+var _lowest := -99.0 ## Nunca se vai para baixo do mar, nem das nuvens.
 
 @onready var _player: Player = get_parent()
 
@@ -39,6 +40,9 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.make_current()
 	snap()
+	var level := get_tree().current_scene as Level
+	if level and level.scenery:
+		_lowest = Scenery.DEPTHS[level.scenery.around] + 0.6
 	_tell.call_deferred()
 
 
@@ -115,6 +119,7 @@ func _process(delta: float) -> void:
 		var side := sin(atan2(moving.x, moving.y) - yaw) # andar de lado vira a câmara, vir na direção dela não
 		yaw += side * follows * delta
 	var goal := _player.global_position + Vector3.UP * height
+	goal.y = maxf(goal.y, _lowest)
 	_focus.x = lerpf(_focus.x, goal.x, minf(delta * 12.0, 1.0))
 	_focus.z = lerpf(_focus.z, goal.z, minf(delta * 12.0, 1.0))
 	_focus.y = lerpf(_focus.y, goal.y, minf(delta * (9.0 if goal.y < _focus.y else 4.5), 1.0))
@@ -137,4 +142,5 @@ func _place(smooth: float) -> void:
 		wanted = maxf(_focus.distance_to(hit.position) - 0.3, 1.5)
 	_far = minf(wanted, lerpf(_far, wanted, smooth * 0.4)) if smooth < 1.0 else wanted
 	global_position = _focus + back * _far
+	global_position.y = maxf(global_position.y, _lowest)
 	_camera.look_at(_focus)

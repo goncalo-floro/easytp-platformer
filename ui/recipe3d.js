@@ -2,6 +2,7 @@
 // Transforma uma descrição curta de um jogo em 3D (ver RECIPE3D.md) no jogo completo. É igual na interface e no comando.
 globalThis.Recipe3D = (() => {
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v), camel = key => key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+const AROUND = ['sea', 'clouds', 'land'];
 const BEHAVIOURS = ['walk', 'fly', 'still', 'chase'], KINDS = { enemies: 'enemy', props: 'prop', traps: 'trap' };
 const FIELDS = {
     player: ['health', 'speed', 'jump', 'jump_time', 'extra_jumps', 'safe_time', 'size', 'camera_distance', 'camera_follows', 'first_person', 'view_switch'],
@@ -20,7 +21,7 @@ function read(recipe, say, locate = null) {
         return true;
     };
     const oneOf = (where, value, list) => list.includes(value) || (bad(where, `tem de ser ${list.join(', ')}`, `must be ${list.join(', ')}`), false);
-    only('recipe', recipe, ['kind', 'name', 'description', 'language', 'hero', 'world', 'player', 'enemies', 'props', 'traps', 'worlds', 'coin', 'exit', 'checkpoint', 'levels', 'style']);
+    only('recipe', recipe, ['kind', 'name', 'description', 'language', 'hero', 'world', 'player', 'enemies', 'props', 'traps', 'worlds', 'coin', 'exit', 'checkpoint', 'levels', 'style', 'figures']);
     const language = recipe.language ?? 'pt'; oneOf('language', language, ['pt', 'en', 'es', 'fr', 'de']);
     const model = Model3D.create(language), hex = v => /^#[0-9a-f]{6}$/i.test(v);
     function simple(where, target, value, keys) {
@@ -46,6 +47,21 @@ function read(recipe, say, locate = null) {
     }
     const LOOK = ['figure', 'colors', 'model'];
 
+    // ---------- formas só deste jogo ----------
+    Figures.use();
+    if (recipe.figures !== undefined && only('figures', recipe.figures, Object.keys(recipe.figures ?? {}))) for (const [id, own] of Object.entries(recipe.figures)) {
+        const where = `figures.${id}`;
+        if (Figures.BUILTIN.includes(id) || !/^[a-z][a-z0-9_]*$/.test(id)) { bad(where, 'escolhe outro nome, com letras pequenas: este já existe ou não serve', 'choose another name, in small letters: this one exists or is not valid'); continue; }
+        if (!only(where, own, ['colors', 'parts'])) continue;
+        const colors = isObject(own.colors) ? own.colors : {}, limit = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 60;
+        for (const [slot, color] of Object.entries(colors)) if (!hex(color)) bad(`${where}.colors.${slot}`, 'tem de ser uma cor como #ff8800', 'must be a color like #ff8800');
+        if (!Array.isArray(own.parts) || !own.parts.length || own.parts.length > 80) { bad(`${where}.parts`, 'tem de ser uma lista com 1 a 80 partes', 'must be a list of 1 to 80 parts'); continue; }
+        const wrong = own.parts.findIndex(p => !Array.isArray(p) || p.length < 8 || p.length > 11 || !Figures.SHAPES.includes(p[0]) || !(hex(p[1]) || p[1] in colors) || !p.slice(2, 8).every(limit) || !p.slice(5, 8).every(v => v > 0) || !(p[8] === undefined || p[8] === '' || Figures.TAGS.includes(p[8])) || !p.slice(9).every(v => typeof v === 'number' && Number.isFinite(v)));
+        if (wrong >= 0) { bad(`${where}.parts[${wrong}]`, `tem de ser [forma, cor, x, y, z, largura, altura, fundo, nome, inclinação, volta]. Formas: ${Figures.SHAPES.join(', ')}. A cor é uma de colors ou #ff8800. Nomes: ${Figures.TAGS.join(', ')}`, `must be [shape, color, x, y, z, width, height, depth, name, tilt, turn]. Shapes: ${Figures.SHAPES.join(', ')}. The color is one of colors or #ff8800. Names: ${Figures.TAGS.join(', ')}`); continue; }
+        (model.figures ??= {})[id] = { colors: { ...colors }, parts: structuredClone(own.parts) };
+    }
+    Figures.use(model.figures);
+
     // ---------- personagem ----------
     if (recipe.hero !== undefined && oneOf('hero', recipe.hero, Figures.HEROES)) { model.hero = recipe.hero; model.player.figure = recipe.hero; }
     if (recipe.player !== undefined && only('player', recipe.player, [...FIELDS.player, ...LOOK, 'attack', 'dash'])) {
@@ -65,10 +81,11 @@ function read(recipe, say, locate = null) {
     }
     for (const key of ['coin', 'exit', 'checkpoint']) if (recipe[key] !== undefined && only(key, recipe[key], [...LOOK, 'size'])) { look(key, model[key], recipe[key]); simple(key, model[key], recipe[key], ['size']); }
     if (recipe.worlds !== undefined && only('worlds', recipe.worlds, Object.keys(recipe.worlds ?? {}))) for (const [id, value] of Object.entries(recipe.worlds)) {
-        if (!only(`worlds.${id}`, value, ['from', ...FIELDS.worlds])) continue;
+        if (!only(`worlds.${id}`, value, ['from', 'around', ...FIELDS.worlds])) continue;
         const own = Model.slug(id), start = model.worlds.find(w => w.id === (value.from ?? own)) ?? model.worlds[0]; let world = model.worlds.find(w => w.id === own);
         if (!world) model.worlds.push(world = { ...start, id: own, name: id });
         simple(`worlds.${id}`, world, value, FIELDS.worlds);
+        if (value.around !== undefined && oneOf(`worlds.${id}.around`, value.around, AROUND)) world.around = AROUND.indexOf(value.around);
     }
     if (recipe.style !== undefined && only('style', recipe.style, ['button', 'chosen', 'text', 'border', 'border_width', 'radius'])) simple('style', model.style, recipe.style, ['button', 'chosen', 'text', 'border', 'border_width', 'radius']);
     const worlds = model.worlds.map(w => w.id), first = recipe.world !== undefined ? Model.slug(recipe.world) : 'forest'; if (oneOf('world', first, worlds)) for (const s of Object.values(model.screens)) if (s.background.kind === 'world') s.background.world = first;

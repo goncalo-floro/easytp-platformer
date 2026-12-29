@@ -11,7 +11,7 @@ function levelEditor3d(root) {
   function draw() {
     const l = level(), k = devicePixelRatio || 1, w = Math.max(80, canvas.clientWidth) * k, h = Math.max(80, canvas.clientHeight) * k, g = canvas.getContext("2d"), world = M().worlds.find(x => x.id === l.world) ?? M().worlds[0], cols = width(), rows = l.tiles.length;
     if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) { canvas.width = Math.round(w); canvas.height = Math.round(h); }
-    Paint3D.sky(g, w, h, world);
+    Paint3D.sky(g, w, h, world, true);
     const tallest = S.tallest, pitch = S.pitch, probe = Paint3D.view({ yaw: S.yaw, pitch, scale: 1 }), corners = [[0, 0], [cols, 0], [0, rows], [cols, rows]].flatMap(([x, z]) => [probe.at(x - .5, 0, z - .5), probe.at(x - .5, tallest, z - .5)]), xs = corners.map(c => c[0]), ys = corners.map(c => c[1]), scale = Math.min(w * .94 / (Math.max(...xs) - Math.min(...xs)), h * .92 / (Math.max(...ys) - Math.min(...ys))) * S.zoom, pan = S.pan ?? [0, 0];
     view = Paint3D.view({ yaw: S.yaw, pitch, scale, x: w / 2 - (Math.max(...xs) + Math.min(...xs)) / 2 * scale + pan[0] * k, y: h / 2 - (Math.max(...ys) + Math.min(...ys)) / 2 * scale + pan[1] * k });
     const things = [];

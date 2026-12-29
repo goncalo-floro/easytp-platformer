@@ -44,7 +44,7 @@ def touch(browser, folder, name):
     move = lambda kind, *points: finger.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(points)]})  # noqa: E731
     move("touchStart", (90, 300))
     move("touchMove", (90, 230))
-    page.wait_for_timeout(1500)
+    page.wait_for_timeout(700)
     after = page.screenshot(path=os.path.join(SHOTS, f"{name}-3d-telemovel-2.png") if SHOTS else None)
     move("touchEnd")
     assert before != after, "o analógico não mexe o boneco"
@@ -56,7 +56,10 @@ def touch(browser, folder, name):
         move("touchMove", (x, 120))
     page.wait_for_timeout(800)
     move("touchEnd")
-    moved = sum(max(abs(a - b) for a, b in zip(p, q)) > 40 for p, q in zip(before.getdata(), look().getdata()))
+    after = look()
+    if SHOTS:
+        page.screenshot(path=os.path.join(SHOTS, f"{name}-3d-telemovel-3.png"))
+    moved = sum(max(abs(a - b) for a, b in zip(p, q)) > 40 for p, q in zip(before.getdata(), after.getdata()))
     assert moved > 2000, f"arrastar o dedo não vira a câmara: {moved}"
     context.close()
 
@@ -107,6 +110,12 @@ def main(playwright, name):
         glb(os.path.join(home, "barril.glb"))
         chooser.value.set_files(os.path.join(home, "barril.glb"))
         expect(shown().get_by_text("barril.glb")).to_be_visible()
+
+        # ---------- até ao horizonte ----------
+        page.locator(".side").get_by_role("button", name="Deserto").first.click()
+        shown().get_by_label("O que há à volta").select_option(label="Nuvens")
+        assert page.evaluate("M().worlds.map(w => w.around).join()") == "0,1,1"
+        shot("mundo")
 
         # ---------- um nível ----------
         tab("Níveis")

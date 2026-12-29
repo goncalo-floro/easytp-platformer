@@ -1,9 +1,10 @@
 "use strict";
 // Os bonecos e as coisas do 3D, feitos de formas simples. O Godot e o editor desenham os dois a partir daqui.
-// Cada parte: [forma, cor, x, y, z, largura, altura, fundo, nome, inclinação]. Os pés estão em y = 0, e a frente é +z. A cor é uma das colors, ou uma fixa.
+// Cada parte: [forma, cor, x, y, z, largura, altura, fundo, nome, inclinação, volta]. Os pés estão em y = 0, e a frente é +z. A cor é uma das colors, ou uma fixa.
 globalThis.Figures = (() => {
-  const both = (...part) => [part, part.map((v, i) => i === 2 ? -v : i === 8 && typeof v === "string" ? v.replace("left", "right") : i === 9 ? -v : v)]; // o mesmo dos dois lados
+  const both = (...part) => [part, part.map((v, i) => i === 2 ? -v : i === 8 && typeof v === "string" ? v.replace("left", "right") : i === 9 || i === 10 ? -v : v)]; // o mesmo dos dois lados
   const eyes = (y, z, x = .13, tag = "head") => both("ball", "eye", -x, y, z, .09, .15, .06, tag);
+  const SHAPES = ["ball", "box", "tube", "cone", "disc"], TAGS = ["head", "left", "right", "arm_left", "arm_right", "tail", "wing_left", "wing_right", "spin", "roll", "wave", "flame", "light", "pad"];
   const LIST = {
     sprout: { colors: { skin: "#f3d9a4", body: "#d95f4b", leaf: "#63b04e", feet: "#6b4a3a", eye: "#2b2238" }, parts: [["ball", "body", 0, .42, 0, .5, .56, .42], ["ball", "skin", 0, .88, 0, .68, .62, .62, "head"], ...eyes(.9, .29), ["tube", "leaf", 0, 1.22, 0, .06, .16, .06, "head"], ...both("ball", "leaf", -.13, 1.32, 0, .28, .1, .16, "head", 25), ...both("ball", "feet", -.14, .09, .05, .2, .18, .3, "left"), ...both("ball", "skin", -.32, .46, .04, .17, .17, .17, "arm_left")] },
     cat: { colors: { fur: "#f0a35e", belly: "#fff1dc", shirt: "#4f7bd0", ear: "#e58aa0", eye: "#2b2238" }, parts: [["ball", "shirt", 0, .4, 0, .48, .54, .42], ["ball", "fur", 0, .86, 0, .72, .58, .6, "head"], ["ball", "belly", 0, .78, .22, .34, .22, .24, "head"], ["ball", "ear", 0, .84, .34, .08, .06, .06, "head"], ...eyes(.94, .27, .16), ...both("cone", "fur", -.22, 1.2, 0, .24, .28, .16, "head", 14), ...both("ball", "fur", -.14, .09, .05, .18, .18, .28, "left"), ...both("ball", "fur", -.31, .44, .04, .16, .16, .16, "arm_left"), ["ball", "fur", 0, .5, -.3, .12, .46, .12, "tail"]] },
@@ -31,5 +32,13 @@ globalThis.Figures = (() => {
   /** As partes de uma coisa, já com as cores dela. */
   const parts = (thing, list = LIST[thing.figure] ?? LIST.crate) => list.parts.map(p => { const own = [...p]; own[1] = colorOf(thing, p[1], list); return own; });
   const colorOf = (thing, key, list = LIST[thing.figure] ?? LIST.crate) => key[0] === "#" ? key : thing.colors?.[key] ?? list.colors[key] ?? "#ffffff";
-  return { LIST, parts, HEROES: ["sprout", "cat", "robot"] };
+  const BUILTIN = Object.keys(LIST);
+  /** Junta as formas que são só deste jogo: { nome: { colors, parts } }. As do jogo de antes saem. */
+  function use(own = {}) {
+    for (const id of Object.keys(LIST)) if (!BUILTIN.includes(id)) delete LIST[id];
+    for (const [id, list] of Object.entries(own)) if (!BUILTIN.includes(id)) LIST[id] = list;
+  }
+  /** A altura de uma coisa, sem contar com o size. */
+  const tall = thing => Math.max(.3, ...(LIST[thing.figure] ?? LIST.crate).parts.map(p => p[3] + p[6] / 2));
+  return { LIST, BUILTIN, SHAPES, TAGS, use, tall, parts, HEROES: ["sprout", "cat", "robot"] };
 })();

@@ -20,23 +20,27 @@ globalThis.Paint3D = (() => {
   /** Uma coisa inteira, com os pés em (x, y, z) e virada para turn. pose: { step, up } mexe as pernas. */
   function figure(g, v, thing, x, y, z, { turn = 0, w = 1, d = 1, alpha = 1, time = 0, run = 0 } = {}) {
     const list = Figures.LIST[thing.figure] ?? Figures.LIST.crate, k = list.stretch ? 1 : thing.size ?? 1, c = Math.cos(turn), s = Math.sin(turn), wide = list.stretch ? w : 1, deep = list.stretch ? d : 1, step = Math.sin(time * 13) * run;
-    const parts = Figures.parts(thing).map(([shape, color, px, py, pz, sw, sh, sd, tag = "", tilt = 0]) => {
+    const parts = Figures.parts(thing).map(([shape, color, px, py, pz, sw, sh, sd, tag = "", tilt = 0, round = 0]) => {
       if (tag === "left") { py += Math.max(step, 0) * .12; pz += step * .2; } if (tag === "right") { py += Math.max(-step, 0) * .12; pz -= step * .2; }
       if (tag === "arm_left") pz -= step * .2; if (tag === "arm_right") pz += step * .2; if (tag === "head") py += Math.abs(step) * .05 + Math.sin(time * 2.5) * .012;
       px *= wide * k; py *= k; pz *= deep * k; sw *= wide * k; sh *= k; sd *= deep * k;
       const ax = x + px * c + pz * s, ay = y + py, az = z - px * s + pz * c;
-      return { shape, color, ax, ay, az, sw, sh, sd, tilt, deep: v.deep(ax, ay, az) + (shape === "ball" ? Math.min(sw, sd) * .3 : 0) };
+      return { shape, color, ax, ay, az, sw, sh, sd, tilt, own: turn + round * Math.PI / 180, deep: v.deep(ax, ay, az) + (shape === "ball" ? Math.min(sw, sd) * .3 : 0) };
     }).sort((a, b) => a.deep - b.deep);
     g.save(); g.globalAlpha *= alpha;
     for (const p of parts) {
-      const [cx, cy] = v.at(p.ax, p.ay, p.az), t = turn + v.yaw, half = Math.hypot(p.sw / 2 * Math.cos(t), p.sd / 2 * Math.sin(t)), into = Math.hypot(p.sw / 2 * Math.sin(t), p.sd / 2 * Math.cos(t)), S = v.scale;
-      if (p.shape === "box") { block(g, v, p.ax, p.ay, p.az, p.sw, p.sh, p.sd, p.color, turn); continue; }
+      const [cx, cy] = v.at(p.ax, p.ay, p.az), t = p.own + v.yaw, half = Math.hypot(p.sw / 2 * Math.cos(t), p.sd / 2 * Math.sin(t)), into = Math.hypot(p.sw / 2 * Math.sin(t), p.sd / 2 * Math.cos(t)), S = v.scale;
+      if (p.shape === "box") { block(g, v, p.ax, p.ay, p.az, p.sw, p.sh, p.sd, p.color, p.own); continue; }
       if (p.shape === "ball") {
         const ry = Math.hypot(p.sh / 2 * v.cp, into * v.sp);
         g.save(); g.translate(cx, cy); g.rotate(-p.tilt * Math.PI / 180 * Math.cos(t)); const r = Math.max(half, ry) * S, light = g.createRadialGradient(-half * S * .35, -ry * S * .45, 0, 0, 0, r * 1.15);
         light.addColorStop(0, shade(p.color, 1.18)); light.addColorStop(.6, p.color); light.addColorStop(1, shade(p.color, .74)); g.fillStyle = light; g.beginPath(); g.ellipse(0, 0, Math.max(.4, half * S), Math.max(.4, ry * S), 0, 0, 7); g.fill(); g.restore(); continue;
       }
       if (p.shape === "disc") { const facing = Math.abs(Math.cos(t)); g.fillStyle = shade(p.color, .75); g.beginPath(); g.ellipse(cx + p.sd * S / 2 * Math.sin(t), cy, Math.max(p.sw / 2 * facing, p.sd / 2) * S, p.sh / 2 * v.cp * S + 1, 0, 0, 7); g.fill(); g.fillStyle = p.color; g.beginPath(); g.ellipse(cx, cy, Math.max(p.sw / 2 * facing, p.sd / 2) * S, p.sh / 2 * S * .96, 0, 0, 7); g.fill(); continue; }
+      if (p.tilt && p.shape !== "disc") { // um cilindro ou um cone deitado: desenha-se de lado
+        const lean = p.tilt * Math.PI / 180, up = [-Math.sin(lean) * Math.cos(p.own), Math.cos(lean), Math.sin(lean) * Math.sin(p.own)], ends = [1, -1].map(e => v.at(p.ax + up[0] * p.sh / 2 * e, p.ay + up[1] * p.sh / 2 * e, p.az + up[2] * p.sh / 2 * e)), dx = ends[0][0] - ends[1][0], dy = ends[0][1] - ends[1][1], long = Math.hypot(dx, dy) || 1, r = Math.max(p.sw, p.sd) / 2 * S, nx = -dy / long * r, ny = dx / long * r, tip = p.shape === "cone" ? 0 : 1;
+        path(g, [[ends[0][0] + nx * tip, ends[0][1] + ny * tip], [ends[0][0] - nx * tip, ends[0][1] - ny * tip], [ends[1][0] - nx, ends[1][1] - ny], [ends[1][0] + nx, ends[1][1] + ny]], shade(p.color, .92)); continue;
+      }
       const flat = into * v.sp * S, top = cy - p.sh / 2 * v.cp * S, low = cy + p.sh / 2 * v.cp * S, R = half * S, side = g.createLinearGradient(cx - R, 0, cx + R, 0);
       side.addColorStop(0, shade(p.color, 1.04)); side.addColorStop(1, shade(p.color, .7)); g.fillStyle = side; g.beginPath();
       if (p.shape === "cone") { g.moveTo(cx, top); g.lineTo(cx + R, low); g.ellipse(cx, low, R, flat, 0, 0, Math.PI); g.closePath(); g.fill(); continue; }
@@ -50,7 +54,14 @@ globalThis.Paint3D = (() => {
     figure(g, view({ yaw: .5, pitch: .35, scale, x: size / 2, y: size * .52 + (tall / 2 + Math.min(0, tall - .1)) * scale * .94 }), { ...thing, size: 1 }, 0, 0, 0, { time });
   }
   /** As cores de um mundo, por trás de tudo. */
-  function sky(g, w, h, world) { const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, world.skyTop); f.addColorStop(.75, world.skyLow); g.fillStyle = f; g.fillRect(0, 0, w, h); g.fillStyle = shade(world.hills, 1.35); for (let i = -1; i < 7; i++) { g.beginPath(); g.ellipse(w * i / 5.5, h * 1.04, w * .16, h * (.26 + i * 37 % 3 * .06), 0, 0, 7); g.fill(); } }
+  function sky(g, w, h, world, above = false) {
+    const low = world.around === 1 ? shade(world.skyLow, 1.45) : world.around === 2 ? mix(world.ground2, world.side, .45) : world.water, f = g.createLinearGradient(0, 0, 0, h), line = h * .56;
+    if (above) { f.addColorStop(0, mix(low, world.skyLow, .55)); f.addColorStop(.55, low); g.fillStyle = f; g.fillRect(0, 0, w, h); return; } // de cima só se vê o que está em baixo
+    f.addColorStop(0, world.skyTop); f.addColorStop(.56, world.skyLow); g.fillStyle = f; g.fillRect(0, 0, w, h);
+    g.fillStyle = mix(world.hills, world.skyLow, .5); for (const [x, wide, tall] of world.around ? [[0, .3, .2], [.35, .36, .14], [.72, .3, .22], [1, .3, .16]] : [[.12, .16, .09], [.8, .22, .12]]) { g.beginPath(); g.ellipse(w * x, line, w * wide, h * tall, 0, Math.PI, 0); g.fill(); }
+    const ground = g.createLinearGradient(0, line, 0, h); ground.addColorStop(0, world.skyLow); ground.addColorStop(.5, low); g.fillStyle = ground; g.fillRect(0, line, w, h - line);
+  }
+  const mix = (a, b, k) => { const n = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), x = n(a), y = n(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(" ")})`; };
   /** Um nível inteiro: floors são os andares, de baixo para cima, cada um { tiles, thick }. things: [{ thing, x, y, z, w, d, turn, alpha }].
    * picks recebe os topos do andar active, para se saber onde está o rato. Os andares por cima dele ficam transparentes. plane é a altura em que se pinta no vazio. */
   function level(g, v, floors, world, things, { picks, grid = true, time = 0, active = 0, plane = 0 } = {}) {

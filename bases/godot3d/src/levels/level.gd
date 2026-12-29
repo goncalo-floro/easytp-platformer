@@ -44,7 +44,9 @@ func _go_to_checkpoint() -> void:
 
 func _physics_process(_delta: float) -> void:
 	var at := _player.global_position
-	if at.y < -5.0 or (at.y < 0.45 and ($Ground as Ground).is_water(at)):
-		if at.y > -5.0:
+	var high := Scenery.DEPTHS[scenery.around]
+	var wet := ($Ground as Ground).is_water(at) or scenery.around == Scenery.Around.SEA
+	if at.y < high - 2.0 or (at.y < 0.45 and wet):
+		if wet:
 			Burst.at(self, at + Vector3.UP * 0.4, scenery.water, 18, 5.0)
 		_player.fall()

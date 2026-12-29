@@ -29,6 +29,7 @@ var _dash_way := Vector3.ZERO
 var _was_on_floor := true
 var _solid := Vector3.ZERO ## O último sítio firme onde esteve.
 var _held := false
+var _stunned := 0.0 ## Depois de cair, um instante para quem joga largar o botão.
 
 @onready var camera: FollowCamera = $Camera
 @onready var _figure: Figure = $Figure
@@ -61,7 +62,8 @@ func _physics_process(delta: float) -> void:
 	_rest -= delta
 	_wanted += delta
 	var wish := Vector3.ZERO
-	if not dead and not won:
+	_stunned = _stunned - delta if Input.get_vector("move_left", "move_right", "move_up", "move_down") else 0.0
+	if not dead and not won and _stunned <= 0.0:
 		var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		wish = Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, camera.yaw)
 		if Input.is_action_just_pressed("jump"):
@@ -92,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	move_and_slide()
-	if is_on_floor() and get_last_slide_collision() and get_last_slide_collision().get_collider() is Ground and _air == 0.0 and flat.length() < speed * 1.1:
+	if is_on_floor() and get_last_slide_collision() and get_last_slide_collision().get_collider() is Ground and _air == 0.0 and flat.length() < speed * 1.1 and _ground_ahead(flat):
 		_solid = global_position
 	_look(delta, wish)
 	_hit_things()
@@ -189,6 +191,12 @@ func _die() -> void:
 	Game.game_over()
 
 
+## Se à frente ainda há chão. À beira não é um bom sítio para voltar: caía-se logo outra vez.
+func _ground_ahead(flat: Vector3) -> bool:
+	var at := global_position + flat.normalized() * 0.9 + Vector3.UP * 0.5
+	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 1.7, 1, [get_rid()])).is_empty()
+
+
 ## Caiu do nível: perde um coração e volta ao último sítio firme.
 func fall() -> void:
 	if dead or won:
@@ -197,6 +205,7 @@ func fall() -> void:
 	velocity = Vector3.ZERO
 	if not dead:
 		global_position = _solid + Vector3.UP * 0.3
+		_stunned = 0.9
 		camera.snap()
 
 

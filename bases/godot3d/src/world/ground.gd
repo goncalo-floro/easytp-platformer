@@ -22,6 +22,9 @@ const VOID := -100
 		_build()
 
 
+var _edge: SurfaceTool ## A espuma à volta da terra.
+
+
 func _ready() -> void:
 	_build()
 
@@ -40,6 +43,15 @@ func is_water(at: Vector3) -> bool:
 	return z >= 0 and z < rows.size() and x >= 0 and x < rows[z].length() and rows[z][x] == "~"
 
 
+func letter(x: int, z: int) -> String:
+	return rows[z][x] if z >= 0 and z < rows.size() and x >= 0 and x < rows[z].length() else ""
+
+
+## Até onde descem os lados do chão: até ao mar, às nuvens ou à terra.
+func _bottom() -> float:
+	return Scenery.DEPTHS[scenery.around] - 1.2
+
+
 func _build() -> void:
 	if not is_inside_tree() or not scenery:
 		return
@@ -50,10 +62,17 @@ func _build() -> void:
 	var wet := SurfaceTool.new()
 	wet.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var has_water := false
+	_edge = SurfaceTool.new()
+	_edge.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in rows.size():
 		for x in rows[z].length():
 			if rows[z][x] == "~":
+				if scenery.around == Scenery.Around.SEA: # é o mar que lá está
+					continue
 				has_water = true
+				for way: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					if height(x + way.x, z + way.y) == VOID and letter(x + way.x, z + way.y) != "~":
+						_band(tool, x, z, way, 0.6, _bottom(), scenery.side, scenery.deep)
 				_quad(wet, [Vector3(x - 0.5, 0.55, z - 0.5), Vector3(x + 0.5, 0.55, z - 0.5), Vector3(x + 0.5, 0.55, z + 0.5), Vector3(x - 0.5, 0.55, z + 0.5)], Vector3.UP, [scenery.water])
 				continue
 			var top := height(x, z)
@@ -69,12 +88,16 @@ func _build() -> void:
 	_show(tool.commit())
 	if has_water:
 		_show(wet.commit(), true)
+	if thick == 0.0 and scenery.around == Scenery.Around.SEA:
+		_show(_edge.commit(), false, true)
 	_collide()
 
 
 func _side(tool: SurfaceTool, x: int, z: int, top: int, way: Vector2i) -> void:
 	var beside := height(x + way.x, z + way.y)
-	var low := float(beside) if beside != VOID else -1.2
+	var low := float(beside) if beside != VOID else _bottom()
+	if thick == 0.0 and beside == VOID and scenery.around == Scenery.Around.SEA:
+		_foam(x, z, way)
 	if thick > 0.0:
 		var bottom := top - thick
 		if beside >= top: # o do lado é mais alto: vê-se só o que ficar por baixo dele
@@ -87,6 +110,17 @@ func _side(tool: SurfaceTool, x: int, z: int, top: int, way: Vector2i) -> void:
 	var lip := maxf(top - 0.22, low)
 	_band(tool, x, z, way, top, lip, scenery.ground2.darkened(0.06), scenery.ground2.darkened(0.06))
 	_band(tool, x, z, way, lip, low, scenery.side, scenery.deep if beside == VOID and thick == 0.0 else scenery.side.darkened(0.12))
+
+
+## A espuma onde a terra encontra o mar.
+func _foam(x: int, z: int, way: Vector2i) -> void:
+	var out := Vector3(way.x, 0, way.y)
+	var across := Vector3(-way.y, 0, way.x)
+	var edge := Vector3(x, Scenery.DEPTHS[0] + 0.02, z) + out * 0.5
+	var foam := scenery.water.lerp(Color.WHITE, 0.6)
+	for part: Array in [[0.5, 0.13, foam], [0.5, 0.42, scenery.water.lerp(Color.WHITE, 0.22)]]:
+		edge.y -= 0.004
+		_quad(_edge, [edge - across * part[0], edge + across * part[0], edge + across * (part[0] + 0.05) + out * part[1], edge - across * (part[0] + 0.05) + out * part[1]], Vector3.UP, [part[2]])
 
 
 func _band(tool: SurfaceTool, x: int, z: int, way: Vector2i, high: float, low: float, light: Color, dark: Color) -> void:
@@ -117,12 +151,21 @@ func _quad(tool: SurfaceTool, corners: Array, normal: Vector3, colors: Array) ->
 		tool.add_vertex(corners[i])
 
 
-func _show(mesh: Mesh, water := false) -> void:
+func _show(mesh: Mesh, water := false, flat := false) -> void:
+	if water:
+		_put(mesh, SkyView.water_paint(scenery, true))
+		return
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
-	paint.roughness = 0.25 if water else 0.95
+	paint.roughness = 0.95
+	if flat:
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_put(mesh, paint)
+
+
+func _put(mesh: Mesh, paint: Material) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = paint
