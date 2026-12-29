@@ -27,7 +27,7 @@ Também dá na app, em **Ferramentas**, ou [no browser](https://goncalo-floro.gi
 Ao começar escolhes um dos dois. São projetos à parte, e um não se transforma no outro. Podes ter um de cada e passar de um para o outro no botão **2D | 3D**, sem perder nada.
 
 ![O editor de níveis em 3D](demo/3d-editor.png)
-![Um jogo em 3D](demo/3d-jogo.png)
+![Um jogo em 3D, com formas desenhadas por uma IA](demo/3d-jogo.png)
 
 No **3D** anda-se para todos os lados, com a câmara atrás. Pinta-se a altura do chão, juntam-se **andares uns por cima dos outros** e põem-se as coisas em cima. O editor avisa do que estiver fora do alcance do boneco. À volta há **mar, nuvens ou terra até ao horizonte**. As personagens são feitas de formas simples a que mudas as cores, ou usas qualquer modelo `.glb`, que fica logo com o tamanho certo. A IA pode fazer formas novas ou trazer modelos. Quem joga vira a câmara com o botão direito do rato, com as teclas, com o comando ou com o dedo, e troca entre **primeira e terceira pessoa**. No telemóvel aparece um analógico.
 
