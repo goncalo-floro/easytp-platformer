@@ -102,6 +102,7 @@ def main(playwright, name):
         expect(shown().get_by_label("Nome", exact=True)).to_have_value("Nível 4")
 
         def at(x, y, z):  # onde está um ponto do nível, no ecrã
+            page.wait_for_timeout(300)  # até se ter desenhado o que mudou
             box = page.locator("#view3d").bounding_box()
             px, py = page.evaluate("([x, y, z]) => { const c = document.getElementById('view3d'), [a, b] = App.tabs.levels.view().at(x, y, z); return [a / c.width, b / c.height]; }", [x, y, z])
             return box["x"] + px * box["width"], box["y"] + py * box["height"]
