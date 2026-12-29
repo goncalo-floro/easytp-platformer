@@ -146,7 +146,7 @@ async function main() {
         return attempt(page, true);
     }
     if (command === 'update') {
-        const { recipe, model, folder } = load(file), target = path.resolve(where ?? folder);
+        const { recipe, model, folder } = load(file), asked = path.resolve(where ?? folder), inside = path.join(asked, values.name ?? recipe.name ?? ''), target = existsSync(path.join(asked, '.easytp.json')) || !existsSync(path.join(inside, '.easytp.json')) ? asked : inside; // também serve a pasta que se deu ao new
         let mark;
         try { mark = JSON.parse(readFileSync(path.join(target, '.easytp.json'), 'utf8')); } catch { stop(say(`${target} não é um projeto feito com esta ferramenta`, `${target} isn't a project made with this tool`)); }
         if (mark.tool !== TOOL.id || !mark.generated) stop(say('Só dá para atualizar projetos feitos com node game.mjs new', 'Only projects made with node game.mjs new can be updated'));

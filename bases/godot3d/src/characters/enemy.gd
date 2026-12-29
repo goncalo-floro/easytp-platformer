@@ -4,6 +4,8 @@ extends CharacterBody3D
 
 enum Behaviour { WALK, FLY, STILL, CHASE }
 
+const ROAM := 2.5 ## Até onde passeia, em quadrados. Assim não vai ter com quem ainda está parado no começo.
+
 @export var title := ""
 @export var max_health := 1
 @export var speed := 2.0 ## Quadrados por segundo.
@@ -103,9 +105,14 @@ func _fall_down(way: Vector3, delta: float, fast := 0.0) -> void:
 	move_and_slide()
 
 
-## Passeia, e vira-se quando chega a uma borda ou a uma parede.
+## Passeia perto de onde começou, e vira-se quando chega a uma borda ou a uma parede.
 func _wander(delta: float, fast: float) -> void:
 	_turn -= delta
+	var home := _home - global_position
+	home.y = 0.0
+	if home.length() > ROAM and home.dot(_way) < 0.0: # já foi longe demais: volta
+		_way = home.normalized()
+		_turn = 1.6
 	if _turn <= 0.0 or is_on_wall() or not _has_ground(_way.normalized()):
 		_turn = 1.6
 		for i in 8:

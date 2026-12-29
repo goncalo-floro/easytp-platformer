@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as temp:
     for recipe in (example, full, {"kind": "3d"}):
         source = save(os.path.join(temp, "recipe.json"), recipe)
         out = game("check", source)
-        assert "OK" in out and "warning" not in out and "aviso" not in out, out
+        assert "OK" in out and "não se chega" not in out and out.count("aviso") == (1 if recipe is full else 0), out  # o rato está de propósito perto do começo
         project = game("new", source, temp, "--base", "godot", "--name", f"{recipe.get('name', 'Vazio')}").strip()
         levels = os.path.join(project, "src", "levels")
         assert len([n for n in os.listdir(levels) if n.startswith("level_")]) == len(recipe.get("levels", "123")), os.listdir(levels)

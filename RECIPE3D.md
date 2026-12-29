@@ -30,7 +30,7 @@ Write only what differs from the example game. Menus, camera, physics, options, 
         "...F...",
         ".......",
         ".......",
-        "..o.g..",
+        "..o..g.",
         ".......",
         ".o.....",
         "..P...."
@@ -65,11 +65,11 @@ Both grids are the level **seen from above**, one letter per square. The first r
 
 - `legend` adds letters or changes the ones above: `"g": "guard"`, or `{ "use": "lift", "y": 2, "dy": 3 }`.
 - `things` is for what doesn't fit in a letter: `{ "use": "platform", "x": 4, "z": 2, "y": 3, "w": 2, "d": 2 }`. `x` counts columns and `z` counts rows, both from 0.
-- `y` is a height, for what floats; without it, the thing stands on the ground. A platform's `y` is its top, so a coin on it has the same `y`. `dx`, `dy` and `dz` say how far it travels and comes back, in squares. `w` and `d` are the width and depth of a platform or lift.
+- `y` is a height, for what floats; without it, the thing stands on the ground. A platform's `y` is its top, so a coin on it has the same `y`. `dx`, `dy` and `dz` say how far it travels and comes back, in squares. `w` and `d` are the width and depth of a platform or lift, and then `x` and `z` are its corner: it covers `x` to `x + w - 1`.
 - An exit accepts `"to"`: `"next"`, `"end"` or a level number. A trap accepts `delay`, in seconds.
 - A level also has `title` and its own `world`.
 
-**Reach:** with normal values, which include a jump in the air, the character climbs 3 squares and crosses gaps of 4. `check` warns about every coin, checkpoint and exit that can't be reached. Make rooms at least 4 squares wide: the camera needs space.
+**Reach:** with normal values, which include a jump in the air, the character climbs 3 squares and crosses gaps of 4. `check` warns about every coin, checkpoint and exit that can't be reached. Make rooms at least 4 squares wide: the camera needs space. To look at a level of a finished browser game, open `index.html#level=2`.
 
 ## Character, enemies and the rest
 
@@ -83,6 +83,9 @@ In `enemies`, `props`, `traps` and `worlds` each entry has a name, and `from` sa
 | `traps` (`spikes`, `saw`, `spring`) | `damage`, `launch` (squares), `moves`, `speed`, `time_on`, `time_off`, `w`, `h`, `d` |
 | `worlds` (`forest`, `desert`, `snow`) | `ground`, `ground2`, `side`, `deep`, `water`, `sky_top`, `sky_low`, `hills`, `sun`: colors |
 
+- The entry's name is the one players see, on a boss's health bar for example. `"name"` changes it.
+- `w` walks within 2 squares of where it starts, and `chase` follows whoever comes closer than `sight`. Keep enemies 4 squares away from `P`.
+- A lift goes at `speed` 2.5 squares per second and waits `pause` 0.6 seconds at each end.
 - A **boss** has `"boss": true`. It gets a health bar and closes the exit until it dies. Put a `C` before it.
 - Everything except worlds also takes `size` and a look: `figure`, one of `sprout`, `cat`, `robot`, `beetle`, `moth`, `plant`, `king`, `coin`, `flag`, `lantern`, `crate`, `platform`, `lift`, `spikes`, `saw`, `spring`, `tree`, `cactus`, `pine`, `rock`, `torch`, and `colors`, such as `"colors": { "shell": "#c0392b" }`. A wrong color name makes `check` list the right ones.
 - `"model": "hero.glb"` uses the person's own 3D model instead. The front faces +Z and the feet are at 0. Animations with idle, run, jump or fall in their name play by themselves. Leave it out unless the person has the file.
