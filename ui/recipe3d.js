@@ -4,7 +4,7 @@ globalThis.Recipe3D = (() => {
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v), camel = key => key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 const BEHAVIOURS = ['walk', 'fly', 'still', 'chase'], KINDS = { enemies: 'enemy', props: 'prop', traps: 'trap' };
 const FIELDS = {
-    player: ['health', 'speed', 'jump', 'jump_time', 'extra_jumps', 'safe_time', 'size'],
+    player: ['health', 'speed', 'jump', 'jump_time', 'extra_jumps', 'safe_time', 'size', 'camera_distance', 'camera_follows'],
     enemies: ['name', 'health', 'speed', 'sight', 'stompable', 'damage', 'shoots', 'every', 'boss', 'phases', 'rage', 'radius', 'height', 'size'],
     props: ['name', 'solid', 'breaks', 'moves', 'speed', 'pause', 'w', 'h', 'd', 'size'],
     traps: ['name', 'damage', 'launch', 'moves', 'speed', 'time_on', 'time_off', 'w', 'h', 'd', 'size'],
@@ -78,32 +78,34 @@ function read(recipe, say, locate = null) {
         if (!Array.isArray(recipe.levels) || !recipe.levels.length) bad('levels', 'tem de ser uma lista com um nível ou mais', 'must be a list with one or more levels');
         else model.levels = recipe.levels.map((l, i) => {
             const where = `levels[${i}]`, empty = Model3D.level('', first, ['1'], ['P']);
-            if (!only(where, l, ['title', 'world', 'heights', 'map', 'legend', 'things'])) return empty;
+            if (!only(where, l, ['title', 'world', 'heights', 'map', 'floors', 'legend', 'things'])) return empty;
             const rows = key => Array.isArray(l[key]) && l[key].length && l[key].every(r => typeof r === 'string') ? l[key] : (bad(`${where}.${key}`, 'tem de ser uma lista de linhas', 'must be a list of rows'), null), heights = rows('heights'), map = rows('map'); if (!heights || !map) return empty;
             const world = l.world !== undefined ? Model.slug(l.world) : first; oneOf(`${where}.world`, world, worlds);
-            const out = Model3D.level(l.title ?? String(i + 1), world, heights, []), width = out.tiles[0].length, letters = structuredClone(Model3D.LETTERS);
+            const above = l.floors === undefined ? [] : Array.isArray(l.floors) ? l.floors.filter((f, n) => only(`${where}.floors[${n}]`, f, ['heights', 'map', 'thick']) && (Array.isArray(f.heights) && f.heights.every(r => typeof r === 'string') || (bad(`${where}.floors[${n}].heights`, 'tem de ser uma lista de linhas', 'must be a list of rows'), false))) : (bad(`${where}.floors`, 'tem de ser uma lista', 'must be a list'), []);
+            const out = Model3D.level(l.title ?? String(i + 1), world, heights, [], [], above.map(f => ({ heights: f.heights, thick: typeof f.thick === 'number' && f.thick > 0 ? f.thick : 1 }))), width = out.tiles[0].length, letters = structuredClone(Model3D.LETTERS);
+            above.forEach((f, n) => { if (f.heights.length > heights.length || f.heights.some(r => r.length > width) || (f.map ?? []).length > heights.length || (f.map ?? []).some(r => String(r).length > width)) bad(`${where}.floors[${n}]`, `tem de caber em heights: ${width} de largura e ${heights.length} linhas`, `must fit inside heights: ${width} wide and ${heights.length} rows`); if (f.heights.some(r => /[^.1-9a-u]/.test(r))) bad(`${where}.floors[${n}].heights`, 'só pode ter ., 1 a 9 e a a u', 'can only have ., 1 to 9 and a to u'); });
             heights.forEach((row, z) => [...row].forEach((c, x) => { if (!/[.~1-9a-u]/.test(c)) bad(`${where}.heights`, `na linha ${z + 1}, coluna ${x + 1} há um “${c}”. Só pode haver ., ~, 1 a 9 e a a u`, `row ${z + 1}, column ${x + 1} has a “${c}”. Only ., ~, 1 to 9 and a to u are allowed`); }));
             if (map.length > heights.length || map.some(r => r.length > width)) bad(`${where}.map`, `tem de caber em heights: ${width} de largura e ${heights.length} linhas`, `must fit inside heights: ${width} wide and ${heights.length} rows`);
-            const NEAR = ['use', 'y', 'dx', 'dy', 'dz', 'w', 'd', 'to', 'delay'];
+            const NEAR = ['use', 'floor', 'y', 'dx', 'dy', 'dz', 'w', 'd', 'to', 'delay'];
             /** Uma coisa: o nome dela, ou { use, y, dx... }. */
             const thing = (at, value) => {
                 const v = typeof value === 'string' ? { use: value } : value; if (!only(at, v, at.includes('things') ? [...NEAR, 'x', 'z'] : NEAR)) return null;
                 let found = ['player', 'coin', 'exit', 'checkpoint'].includes(v.use) ? { type: v.use } : null;
                 for (const [key, type] of Object.entries(KINDS)) if (!found && model[key].some(t => t.id === Model.slug(v.use ?? ''))) found = { type, ref: Model.slug(v.use) };
                 if (!found) return bad(`${at}.use`, `não conheço “${v.use}”. Há: player, coin, exit, checkpoint, ${Object.keys(KINDS).flatMap(k => model[k].map(t => t.id)).join(', ')}`, `unknown “${v.use}”. There are: player, coin, exit, checkpoint, ${Object.keys(KINDS).flatMap(k => model[k].map(t => t.id)).join(', ')}`), null;
-                const values = {}; for (const key of ['y', 'dx', 'dy', 'dz', 'w', 'd', 'delay']) if (v[key] !== undefined) Number.isFinite(v[key]) ? values[key] = v[key] : bad(`${at}.${key}`, 'tem de ser um número', 'must be a number');
+                const values = {}; for (const key of ['floor', 'y', 'dx', 'dy', 'dz', 'w', 'd', 'delay']) if (v[key] !== undefined) Number.isFinite(v[key]) ? values[key] = v[key] : bad(`${at}.${key}`, 'tem de ser um número', 'must be a number');
                 if (v.to !== undefined) { const to = { next: -1, end: 0 }[v.to] ?? v.to; Number.isInteger(to) && to <= recipe.levels.length ? values.to = to : bad(`${at}.to`, 'tem de ser "next", "end" ou o número de um nível', 'must be "next", "end" or a level number'); }
                 const t = Model3D.find(model, found); if ((values.dx || values.dy || values.dz) && (found.type === 'prop' || found.type === 'trap') && !t.moves) bad(at, `${v.use} não se mexe. Põe "moves": true nele, em ${found.type}s`, `${v.use} doesn't move. Give it "moves": true, in ${found.type}s`);
                 return { ...found, values };
             };
             if (l.legend !== undefined && only(`${where}.legend`, l.legend, Object.keys(l.legend ?? {}))) for (const [letter, value] of Object.entries(l.legend)) { if ([...letter].length !== 1 || '.~ '.includes(letter)) bad(`${where}.legend.${letter}`, 'tem de ser uma letra só', 'must be a single letter'); const found = thing(`${where}.legend.${letter}`, value); if (found) letters[letter] = found; }
-            map.forEach((row, z) => [...row].forEach((c, x) => {
+            [map, ...above.map(f => f.map ?? [])].forEach((rows, floor) => rows.forEach((row, z) => [...row].forEach((c, x) => {
                 if (c === '.' || c === ' ') return;
                 const t = letters[c]; if (!t) return bad(`${where}.map`, `na linha ${z + 1}, coluna ${x + 1} há um “${c}”, que não está em legend`, `row ${z + 1}, column ${x + 1} has a “${c}”, which isn't in legend`);
-                out.objects.push(Model3D.blank(t.type, t.ref, x, z, t.values));
-            }));
+                out.objects.push(Model3D.blank(t.type, t.ref, x, z, { floor, ...t.values }));
+            })));
             if (l.things !== undefined) (Array.isArray(l.things) ? l.things : (bad(`${where}.things`, 'tem de ser uma lista', 'must be a list'), [])).forEach((v, n) => { const at = `${where}.things[${n}]`, t = thing(at, v); if (!t) return; if (!Number.isFinite(v.x) || !Number.isFinite(v.z)) return bad(at, 'faltam x e z', 'x and z are missing'); out.objects.push(Model3D.blank(t.type, t.ref, v.x, v.z, t.values)); });
-            for (const o of out.objects) if (o.type === 'prop' && Figures.LIST[Model3D.find(model, o).figure]?.stretch && o.y === null) o.y = (Model3D.ground(out, o.x, o.z) ?? 0) + 1;
+            for (const o of out.objects) if (o.type === 'prop' && Figures.LIST[Model3D.find(model, o).figure]?.stretch && o.y === null) o.y = (Model3D.ground(out, o.x, o.z, o.floor) ?? 0) + 1;
             return out;
         });
     }
@@ -113,7 +115,7 @@ function read(recipe, say, locate = null) {
     if (!problems.length) model.levels.forEach((l, i) => {
         const names = { coin: ['à moeda', 'the coin'], exit: ['à saída', 'the exit'], checkpoint: ['ao ponto de controlo', 'the checkpoint'] };
         for (const o of l.objects) {
-            const spot = say(`coluna ${o.x + 1}, linha ${o.z + 1}`, `column ${o.x + 1}, row ${o.z + 1}`), y = Model3D.ground(l, Math.round(o.x), Math.round(o.z));
+            const spot = say(`coluna ${o.x + 1}, linha ${o.z + 1}`, `column ${o.x + 1}, row ${o.z + 1}`), y = Model3D.ground(l, Math.round(o.x), Math.round(o.z), o.floor);
             if (o.type !== 'prop' && o.type !== 'coin' && o.y === null && y === null && !(o.type === 'enemy' && Model3D.find(model, o).behaviour === 1)) problems.push(`levels[${i}]: ${say(`${o.ref || o.type} não tem chão por baixo (${spot})`, `${o.ref || o.type} has no ground under it (${spot})`)}`);
         }
         const start = l.objects.find(o => o.type === 'player');

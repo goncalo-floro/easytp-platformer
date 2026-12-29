@@ -4,6 +4,19 @@
 // Falta uma? Aparece em inglês, e node making/lang.mjs diz qual é.
 globalThis.LANGS = ["es", "fr", "de"];
 globalThis.TEXTS = {
+  "{n}.º andar": ["Piso {n}", "Étage {n}", "Stockwerk {n}"],
+  "Andar|Floor": ["Piso", "Étage", "Stockwerk"],
+  "Andares": ["Pisos", "Étages", "Stockwerke"],
+  "+ Andar por cima": ["+ Piso encima", "+ Étage au-dessus", "+ Stockwerk darüber"],
+  "Grossura (quadrados)": ["Grosor (cuadrados)", "Épaisseur (carrés)", "Dicke (Felder)"],
+  "Apagar este andar": ["Borrar este piso", "Supprimer cet étage", "Dieses Stockwerk löschen"],
+  "Uns por cima dos outros": ["Unos encima de otros", "Les uns au-dessus des autres", "Übereinander"],
+  "Junta andares para fazeres pontes, túneis e torres. Os que estão por cima do que escolheste ficam transparentes.": ["Añade pisos para hacer puentes, túneles y torres. Los que están encima del elegido se ven transparentes.", "Ajoute des étages pour faire des ponts, des tunnels et des tours. Ceux au-dessus de l'étage choisi deviennent transparents.", "Füg Stockwerke hinzu, um Brücken, Tunnel und Türme zu bauen. Die über dem gewählten werden durchsichtig."],
+  "Câmara": ["Cámara", "Caméra", "Kamera"],
+  "Quem joga vira-a com o rato, com as teclas, com o comando ou com o dedo. As teclas mudam-se na aba Ecrãs, em Controlos.": ["Quien juega la gira con el ratón, las teclas, el mando o el dedo. Las teclas se cambian en la pestaña Pantallas, en Controles.", "Le joueur la tourne avec la souris, les touches, la manette ou le doigt. Les touches se changent dans l'onglet Écrans, sous Commandes.", "Wer spielt, dreht sie mit Maus, Tasten, Gamepad oder Finger. Die Tasten änderst du im Tab Bildschirme unter Steuerung."],
+  "Distância": ["Distancia", "Distance", "Abstand"],
+  "Também se vira sozinha, se ninguém lhe mexer": ["También gira sola, si nadie la mueve", "Tourne aussi toute seule si personne n'y touche", "Dreht sich auch von selbst, wenn niemand sie bewegt"],
+  "Setas ou WASD para andar, espaço para saltar. Clica no jogo para virar a câmara com o rato, ou usa Q, E, R e F.": ["Flechas o WASD para andar, espacio para saltar. Haz clic en el juego para girar la cámara con el ratón, o usa Q, E, R y F.", "Flèches ou WASD pour marcher, espace pour sauter. Clique sur le jeu pour tourner la caméra avec la souris, ou utilise Q, E, R et F.", "Pfeile oder WASD zum Laufen, Leertaste zum Springen. Klick ins Spiel, um die Kamera mit der Maus zu drehen, oder nimm Q, E, R und F."],
   "+ Nível": ["+ Nivel", "+ Niveau", "+ Level"],
   "A frente do modelo é para +Z, como no Blender ao exportar, e os pés ficam no 0.": ["El frente del modelo mira hacia +Z, como lo exporta Blender, y los pies quedan en 0.", "L'avant du modèle est vers +Z, comme Blender l'exporte, et les pieds sont à 0.", "Die Vorderseite des Modells zeigt nach +Z, wie Blender es exportiert, und die Füße stehen auf 0."],
   "Abrir o meu projeto": ["Abrir mi proyecto", "Ouvrir mon projet", "Mein Projekt öffnen"],

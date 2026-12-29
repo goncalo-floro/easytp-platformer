@@ -21,7 +21,7 @@ globalThis.Godot3D = (() => {
         figure(f, "player", p);
         f.node("Reach", "Area3D", ".", { collision_layer: 0, collision_mask: 5, monitorable: false });
         f.node("Shape", "CollisionShape3D", "Reach", { transform: at(0, .5, 0), shape: f.sub("CylinderShape3D", { height: 1.2, radius: 1.25 }) });
-        f.node("Camera", "Node3D", ".", { script: f.script("characters/follow_camera.gd") });
+        f.node("Camera", "Node3D", ".", { script: f.script("characters/follow_camera.gd"), distance: p.cameraDistance, follows: p.cameraFollows ? .7 : 0, hint: str((Model3D.TEXTS[model.language] ?? Model3D.TEXTS.en).hint) });
         files["src/characters/player.tscn"] = f.toString();
       }
       for (const e of model.enemies) {
@@ -63,6 +63,7 @@ globalThis.Godot3D = (() => {
         const f = new File();
         f.node(`Level${index + 1}`, "Node3D", undefined, { script: f.script("levels/level.gd"), title: str(l.title), scenery: scenery(f, l.world), music: stream(f, l.music), music_volume: l.music.id ? l.music.volume : undefined });
         f.node("Ground", "StaticBody3D", ".", { collision_layer: 17, collision_mask: 0, script: f.script("world/ground.gd"), rows: rows(l.tiles), scenery: scenery(f, l.world) });
+        l.floors.forEach((floor, i) => f.node(`Floor${i + 1}`, "StaticBody3D", ".", { collision_layer: 17, collision_mask: 0, script: f.script("world/ground.gd"), rows: rows(floor.tiles), thick: num(floor.thick), scenery: scenery(f, l.world) }));
         for (const group of ["Props", "Traps", "Coins", "Checkpoints", "Exits", "Enemies"]) f.node(group, "Node3D", ".");
         for (const type of ["prop", "trap", "coin", "checkpoint", "exit", "enemy", "player"]) for (const o of l.objects) {
           const t = o.type === type && Model3D.find(model, o); if (!t) continue;
@@ -87,7 +88,7 @@ globalThis.Godot3D = (() => {
       }
       screens((f, id) => f.node("Scene", "", ".", { scenery: scenery(f, id) }, { instance: f.ext("PackedScene", "src/ui/menu_view.tscn") }));
       const n = model.controlNames, k = model.keys;
-      controls([["move_up", n.up, k.up], ["move_down", n.down, k.down], ["move_left", n.left, k.left], ["move_right", n.right, k.right], ["jump", n.jump, k.jump], ...model.player.moves.map((m, i) => [`action_${i + 1}`, m.name, m.key]), ["turn_left", n.turn_left, k.turn_left], ["turn_right", n.turn_right, k.turn_right], ["pause", n.pause, k.pause]]);
+      controls([["move_up", n.up, k.up], ["move_down", n.down, k.down], ["move_left", n.left, k.left], ["move_right", n.right, k.right], ["jump", n.jump, k.jump], ...model.player.moves.map((m, i) => [`action_${i + 1}`, m.name, m.key]), ["turn_left", n.turn_left, k.turn_left], ["turn_right", n.turn_right, k.turn_right], ["look_up", n.look_up, k.look_up], ["look_down", n.look_down, k.look_down], ["pause", n.pause, k.pause]]);
       return files;
     } });
   }

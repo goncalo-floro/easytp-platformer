@@ -43,6 +43,8 @@ Write only what differs from the example game. Menus, camera, physics, options, 
 
 At the top there is also `description`, `hero` (`sprout`, `cat` or `robot`), `language` (`pt`, `en`, `es`, `fr` or `de`), `world` (`forest`, `desert` or `snow`) and `style` for the buttons.
 
+The player turns the camera with the mouse, with Q, E, R and F, with a gamepad or by dragging a finger, and can change those keys. This already exists.
+
 ## Levels
 
 Both grids are the level **seen from above**, one letter per square. The first row is the farthest away. The camera starts behind the character looking at the first row, so put the start near the bottom and the exit near the top.
@@ -63,6 +65,7 @@ Both grids are the level **seen from above**, one letter per square. The first r
 | `K` | cactus | `R` | rock |
 | `t` | torch | | |
 
+- `floors` puts more ground on top, as many floors as you like, so there can be bridges, tunnels and towers with rooms over rooms. Each one is `{ "heights": [...], "map": [...], "thick": 1 }`, with the same rows and columns as the level. There, a height is the top of that floor, and `thick` is how far down it goes. Leave 2 empty squares between floors, or the character doesn't fit. In `things`, `"floor": 1` is the first of these, and 0 is the ground.
 - `legend` adds letters or changes the ones above: `"g": "guard"`, or `{ "use": "lift", "y": 2, "dy": 3 }`.
 - `things` is for what doesn't fit in a letter: `{ "use": "platform", "x": 4, "z": 2, "y": 3, "w": 2, "d": 2 }`. `x` counts columns and `z` counts rows, both from 0.
 - `y` is a height, for what floats; without it, the thing stands on the ground. A platform's `y` is its top, so a coin on it has the same `y`. `dx`, `dy` and `dz` say how far it travels and comes back, in squares. `w` and `d` are the width and depth of a platform or lift, and then `x` and `z` are its corner: it covers `x` to `x + w - 1`.
@@ -77,7 +80,7 @@ In `enemies`, `props`, `traps` and `worlds` each entry has a name, and `from` sa
 
 | Part | Fields |
 |---|---|
-| `player` | `health` 3, `speed` 6 (squares per second), `jump` 2.3 (squares), `jump_time` 0.38, `extra_jumps` 1, `safe_time` 1.3, `attack` true, `dash` true |
+| `player` | `health` 3, `speed` 6 (squares per second), `jump` 2.3 (squares), `jump_time` 0.38, `extra_jumps` 1, `safe_time` 1.3, `attack` true, `dash` true, `camera_distance` 7.5, `camera_follows` true |
 | `enemies` (`walker`, `flyer`, `plant`, `king`) | `health`, `speed`, `behaviour` (`walk`, `fly`, `still`, `chase`), `sight`, `stompable`, `damage`, `shoots`, `every`, `boss`, `phases`, `rage`, `radius`, `height` |
 | `props` (`crate`, `platform`, `lift`, `tree`, `cactus`, `pine`, `rock`, `torch`) | `solid`, `breaks`, `moves`, `speed`, `pause`, `w`, `h`, `d` |
 | `traps` (`spikes`, `saw`, `spring`) | `damage`, `launch` (squares), `moves`, `speed`, `time_on`, `time_off`, `w`, `h`, `d` |

@@ -41,6 +41,14 @@ actions = [{
 "label": "Turn the camera right",
 "key": "E"
 }, {
+"action": "look_up",
+"label": "Raise the camera",
+"key": "R"
+}, {
+"action": "look_down",
+"label": "Lower the camera",
+"key": "F"
+}, {
 "action": "pause",
 "label": "Pause",
 "key": "Escape"

@@ -6,6 +6,8 @@ globalThis.Paint3D = (() => {
   function view({ yaw = 0, pitch = .7, scale = 32, x = 0, y = 0 }) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     return { yaw, pitch, scale, x, y, cp, sp,
+      /** O sítio (x, z) que está neste ponto do ecrã, a uma altura. */
+      back(px, py, high) { const a = (px - x) / scale, b = ((py - y) / scale + high * cp) / sp; return [a * cy + b * sy, b * cy - a * sy]; },
       at(px, py, pz) { const a = px * cy - pz * sy, b = px * sy + pz * cy; return [x + a * scale, y + (b * sp - py * cp) * scale]; },
       deep: (px, py, pz) => (px * sy + pz * cy) * cp + py * sp, near: (dx, dz) => dx * sy + dz * cy };
   }
@@ -49,28 +51,45 @@ globalThis.Paint3D = (() => {
   }
   /** As cores de um mundo, por trás de tudo. */
   function sky(g, w, h, world) { const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, world.skyTop); f.addColorStop(.75, world.skyLow); g.fillStyle = f; g.fillRect(0, 0, w, h); g.fillStyle = shade(world.hills, 1.35); for (let i = -1; i < 7; i++) { g.beginPath(); g.ellipse(w * i / 5.5, h * 1.04, w * .16, h * (.26 + i * 37 % 3 * .06), 0, 0, 7); g.fill(); } }
-  /** Um nível inteiro. things: [{ thing, x, y, z, w, d, turn, alpha, on }]. pick recebe os topos, para se saber onde está o rato. */
-  function level(g, v, tiles, world, things, { picks, grid = true, time = 0 } = {}) {
-    const cells = [];
-    tiles.forEach((row, z) => [...row].forEach((c, x) => cells.push({ x, z, c, deep: v.near(x, z) })));
-    const height = (x, z) => { const c = tiles[z]?.[x]; return !c || c === "." || c === "~" ? null : Model3D.heightOf(c); }, waiting = things.map(t => ({ ...t, deep: v.near(t.x, t.z) + .02 + Math.max(0, t.y) * .001 })).sort((a, b) => a.deep - b.deep);
+  /** Um nível inteiro: floors são os andares, de baixo para cima, cada um { tiles, thick }. things: [{ thing, x, y, z, w, d, turn, alpha }].
+   * picks recebe os topos do andar active, para se saber onde está o rato. Os andares por cima dele ficam transparentes. plane é a altura em que se pinta no vazio. */
+  function level(g, v, floors, world, things, { picks, grid = true, time = 0, active = 0, plane = 0 } = {}) {
+    if (typeof floors[0] === "string") floors = [{ tiles: floors, thick: 0 }];
+    const cells = [], height = (f, x, z) => { const c = floors[f].tiles[z]?.[x]; return !c || c === "." || c === "~" ? null : Model3D.heightOf(c); }, back = (x, z) => v.near(x, z);
+    floors[0].tiles.forEach((row, z) => [...row].forEach((c, x) => cells.push({ x, z, deep: back(x, z) })));
     cells.sort((a, b) => a.deep - b.deep || a.x - b.x);
-    const put = t => figure(g, v, t.thing, t.x, t.y, t.z, { turn: t.turn ?? 0, w: t.w, d: t.d, alpha: t.alpha ?? 1, time: time + t.x * .7 });
-    for (const { x, z, c, deep } of cells) {
+    const put = t => figure(g, v, t.thing, t.x, t.y, t.z, { turn: t.turn ?? 0, w: t.w, d: t.d, alpha: t.alpha ?? 1, time: time + t.x * .7 }), under = new Map(), waiting = [];
+    // Uma coisa com um andar por cima desenha-se antes desse andar. As outras, depois do que está atrás delas
+    for (const t of things) {
+      const x = Math.round(t.x), z = Math.round(t.z);
+      if (floors.some((f, i) => i && height(i, x, z) !== null && height(i, x, z) - f.thick >= t.y + .1)) { const k = `${x},${z}`; under.set(k, [...under.get(k) ?? [], t]); } else waiting.push({ ...t, deep: back(t.x, t.z) + .02 + Math.max(0, t.y) * .001 });
+    }
+    waiting.sort((a, b) => a.deep - b.deep);
+    for (const { x, z, deep } of cells) {
       while (waiting.length && waiting[0].deep < deep - .55) put(waiting.shift());
-      const y = height(x, z), top = (h, points = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) => points.map(([a, b]) => v.at(x + a, h, z + b));
-      if (y === null) {
-        const spot = top(c === "~" ? .55 : 0);
-        if (c === "~") path(g, spot, world.water); else if (grid) path(g, spot, "rgb(255 255 255 / .1)", "rgb(255 255 255 / .45)");
-        picks?.push({ x, z, y: null, spot });
-        continue;
+      const top = (h, points = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) => points.map(([a, b]) => v.at(x + a, h, z + b)), hidden = (under.get(`${x},${z}`) ?? []).sort((a, b) => a.y - b.y);
+      for (let f = 0; f < floors.length; f++) {
+        const y = height(f, x, z), { thick } = floors[f], water = floors[f].tiles[z]?.[x] === "~";
+        while (hidden.length && (y === null ? false : hidden[0].y < y)) put(hidden.shift());
+        if (y === null) {
+          if (f !== active && !water) continue;
+          const spot = top(water ? .55 : f ? plane : 0);
+          if (water) path(g, spot, world.water); else if (grid) path(g, spot, f ? "rgb(255 255 255 / .06)" : "rgb(255 255 255 / .1)", `rgb(255 255 255 / ${f ? .3 : .45})`);
+          if (f === active) picks?.push({ x, z, y: null, spot });
+          continue;
+        }
+        const old = g.globalAlpha; if (f > active) g.globalAlpha = old * .28;
+        for (const [nx, nz, a, b] of [[0, 1, [-.5, .5], [.5, .5]], [0, -1, [.5, -.5], [-.5, -.5]], [1, 0, [.5, .5], [.5, -.5]], [-1, 0, [-.5, -.5], [-.5, .5]]]) {
+          if (v.near(nx, nz) <= .001) continue;
+          const next = height(f, x + nx, z + nz), light = nz ? 1 : .86, face = (h0, h1, color) => h0 > h1 && path(g, [v.at(x + a[0], h0, z + a[1]), v.at(x + b[0], h0, z + b[1]), v.at(x + b[0], h1, z + b[1]), v.at(x + a[0], h1, z + a[1])], color);
+          if (next !== null && next >= y) { if (thick && next - thick > y - thick) face(Math.min(next - thick, y), y - thick, shade(world.side, .8 * light)); continue; }
+          const low = thick ? Math.max(y - thick, next ?? -9) : next ?? -.6;
+          face(y, low, shade(next === null && !thick ? world.deep : world.side, light)); if (!thick) face(y, Math.max(low, next === null ? y * .35 : low), shade(world.side, light)); face(y, Math.max(low, y - .22), shade(world.ground2, .82 * light));
+        }
+        const spot = top(y); path(g, spot, shade((x + z) % 2 ? world.ground : world.ground2, 1 + (y - 1) * .035), grid ? "rgb(43 34 56 / .16)" : undefined); if (f === active) picks?.push({ x, z, y, spot });
+        g.globalAlpha = old;
       }
-      for (const [nx, nz, a, b] of [[0, 1, [-.5, .5], [.5, .5]], [0, -1, [.5, -.5], [-.5, -.5]], [1, 0, [.5, .5], [.5, -.5]], [-1, 0, [-.5, -.5], [-.5, .5]]]) {
-        const next = height(x + nx, z + nz); if (v.near(nx, nz) <= .001 || next !== null && next >= y) continue;
-        const low = next ?? -.6, face = (h0, h1, color) => path(g, [v.at(x + a[0], h0, z + a[1]), v.at(x + b[0], h0, z + b[1]), v.at(x + b[0], h1, z + b[1]), v.at(x + a[0], h1, z + a[1])], color), light = nz ? 1 : .86;
-        face(y, low, shade(next === null ? world.deep : world.side, light)); face(y, Math.max(low, next === null ? y * .35 : low), shade(world.side, light)); face(y, y - .22, shade(world.ground2, .82 * light));
-      }
-      const spot = top(y); path(g, spot, shade((x + z) % 2 ? world.ground : world.ground2, 1 + (y - 1) * .035), grid ? "rgb(43 34 56 / .16)" : undefined); picks?.push({ x, z, y, spot });
+      hidden.forEach(put);
     }
     waiting.forEach(put);
   }

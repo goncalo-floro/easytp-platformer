@@ -1,5 +1,6 @@
 """Experimenta a interface dos jogos em 3D no site próprio, e joga o que sai de lá. Uso: python tests/ui3d.py [chromium firefox webkit]"""
 import http.server
+import io
 import json
 import os
 import pathlib
@@ -12,6 +13,7 @@ import zipfile
 
 import run
 import ui as flat_ui
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 SHOTS = os.environ.get("SHOTS", "")
@@ -46,6 +48,16 @@ def touch(browser, folder, name):
     after = page.screenshot(path=os.path.join(SHOTS, f"{name}-3d-telemovel-2.png") if SHOTS else None)
     move("touchEnd")
     assert before != after, "o analógico não mexe o boneco"
+    look = lambda: Image.open(io.BytesIO(page.screenshot())).convert("RGB").resize((160, 74))  # noqa: E731
+    page.wait_for_timeout(1200)
+    before = look()
+    move("touchStart", (480, 120))
+    for x in range(470, 280, -20):
+        move("touchMove", (x, 120))
+    page.wait_for_timeout(800)
+    move("touchEnd")
+    moved = sum(max(abs(a - b) for a, b in zip(p, q)) > 40 for p, q in zip(before.getdata(), look().getdata()))
+    assert moved > 2000, f"arrastar o dedo não vira a câmara: {moved}"
     context.close()
 
 
@@ -119,6 +131,26 @@ def main(playwright, name):
         tools.get_by_role("button", name="Barril").click()
         page.mouse.click(*at(2, 1, 6))
         assert page.evaluate("[M().levels[3].tiles[3][3], M().levels[3].tiles[5][7], M().levels[3].objects.map(o => o.type + o.ref).join()]") == ["3", "~", "exit,player,coin,propbarril"]
+        # ---------- uns por cima dos outros: um andar, e plataformas no mesmo quadrado ----------
+        press("+ Andar por cima")
+        height = page.evaluate("App.tabs.levels.state.height")
+        for x in (4, 5, 6):
+            page.mouse.click(*at(x, height, 3))
+        assert page.evaluate("M().levels[3].floors[0].tiles[3]") == "....666....", page.evaluate("M().levels[3].floors[0].tiles")
+        assert page.evaluate("M().levels[3].tiles[3].slice(4, 7)") == "111", "o chão de baixo não pode mudar"
+        tools.get_by_role("button", name="Escaravelho", exact=True).click()
+        page.mouse.click(*at(5, height, 3))
+        page.locator(".floors").get_by_role("button", name="Chão").click()
+        shown().get_by_label("Altura a pintar").fill("3")
+        tools.get_by_role("button", name="Plataforma").click()
+        page.mouse.click(*at(2, 1, 8))
+        shown().get_by_label("Altura a pintar").fill("5")
+        page.mouse.click(*at(2, 1, 8))
+        tools.get_by_role("button", name="Moeda").click()
+        page.mouse.click(*at(2, 5, 8))  # em cima da plataforma mais alta
+        things = page.evaluate("M().levels[3].objects.slice(-4).map(o => [o.ref || o.type, o.x, o.z, o.y, o.floor])")
+        assert things == [["walker", 5, 3, None, 1], ["platform", 2, 8, 3, 0], ["platform", 2, 8, 5, 0], ["coin", 2, 8, 5, 0]], things
+        shot("andares")
         page.wait_for_timeout(300)
         expect(shown().locator(".hint").last).to_contain_text("Carrega no mapa")
         page.evaluate("M().levels[3].objects[2].y = 14; touch()")  # longe demais: avisa
@@ -130,10 +162,28 @@ def main(playwright, name):
 
         # ---------- jogar aqui ----------
         page.locator("#try").click()
-        expect(page.locator("#game-log")).to_contain_text("Setas e espaço", timeout=90000)
+        expect(page.locator("#game-log")).to_contain_text("Setas ou WASD", timeout=90000)
         page.wait_for_timeout(5000)
         shot("jogo")
         assert page.evaluate("Try.problems") == []
+        if name == "chromium":  # um clique prende o rato, e mexê-lo vira a câmara
+            frame = page.locator("#game-box iframe").element_handle().content_frame()
+            box = page.locator("#game-box iframe").bounding_box()
+            middle = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            page.mouse.click(*middle)
+            page.wait_for_timeout(1500)
+            assert frame.evaluate("document.pointerLockElement?.id") == "canvas", "o clique não prendeu o rato"
+            look = lambda: Image.open(io.BytesIO(page.locator("#game-box iframe").screenshot())).convert("RGB").resize((160, 90))  # noqa: E731
+            before = look()
+            # O rato preso não tem sítio, só quanto andou, e isso o Playwright não sabe fazer
+            frame.evaluate("for (let i = 0; i < 10; i++) document.getElementById('canvas').dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 4, bubbles: true }))")
+            page.wait_for_timeout(1500)
+            shot("camara")
+            moved = sum(max(abs(a - b) for a, b in zip(p, q)) > 40 for p, q in zip(before.getdata(), look().getdata()))
+            assert moved > 2500, f"a câmara não virou com o rato: {moved}"
+            frame.evaluate("document.exitPointerLock()")  # é o que o Esc faz num browser: o jogo pára
+            page.wait_for_timeout(1500)
+            shot("pausa")
         press("Voltar a editar")
 
         # ---------- 2D à parte: pergunta, começa um novo, e nada se perde ----------

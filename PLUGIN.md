@@ -4,7 +4,7 @@ This tool makes complete platform games. The menu, keys, phone buttons, coins, l
 
 They are separate kinds of game, and neither turns into the other. Make 2D unless the person asks for 3D, or for walking in every direction. If they already have a 2D game and want 3D, say that it will be a new game.
 
-**For 3D**, everything under “From an idea” works the same, with `TOOL help 3d` for the format, `"kind": "3d"` in the file, and the bases `ready` and `godot`. A drawing seen from the side can't become a 3D level: read it yourself as a view from above, or ask.
+**For 3D**, everything under “From an idea” works the same, with `TOOL help 3d` for the format, `"kind": "3d"` in the file, and the bases `ready` and `godot`. Drawings are only for 2D.
 
 ## From a drawing or a photo
 

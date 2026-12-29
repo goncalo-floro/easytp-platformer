@@ -40,6 +40,7 @@ with tempfile.TemporaryDirectory() as temp:
             "enemies": {"rato": {"from": "walker", "behaviour": "chase", "figure": "cat", "health": 3, "size": 0.7}, "chefe": {"from": "king", "phases": 2, "health": 4}, "player": {"from": "flyer"}},
             "props": {"torre": {"from": "crate", "h": 2, "breaks": False, "figure": "rock", "size": 1.2}, "nave": {"from": "lift", "speed": 4}}, "traps": {"lava": {"from": "spikes", "time_on": 1, "time_off": 2, "figure": "torch"}, "mola": {"from": "spring", "launch": 7}},
             "levels": [{"title": "Um", "heights": ["22222222", "22222222", "........", "........", "11111111", "1111~~11", "11111111", "11111111"], "map": ["......F.", "..C.....", "", "", ".r....t.", ".o.....v", "...h...m", "P......."],
+                        "floors": [{"heights": ["", "", "", "", "555", "555"], "thick": 0.5, "map": ["", "", "", "", "o"]}, {"heights": ["", "", "", "", "777"], "map": ["", "", "", "", "..o"]}],
                         "legend": {"r": "rato", "v": {"use": "lava", "delay": 0.5}, "m": "mola", "h": "torre", "F": {"use": "exit", "to": 2}},
                         "things": [{"use": "nave", "x": 3, "z": 3, "y": 1, "dy": 1.5, "w": 2, "d": 1}, {"use": "coin", "x": 7, "z": 6, "y": 7}, {"use": "player" if False else "flyer", "x": 5, "z": 6, "y": 3, "dx": 2}]},
                        {"title": "Dois", "world": "desert", "heights": ["111111", "111111", "111111", "111111", "111111"], "map": ["..F...", "", "..c...", "", "..P..."], "legend": {"c": "chefe"}}]}
@@ -70,7 +71,7 @@ with tempfile.TemporaryDirectory() as temp:
     level = example["levels"][0]
     for broken, words in (({"jumps": 1}, "recipe.jumps"), ({"player": {"jump": "alto"}}, "player.jump"), ({"player": {"colors": {"fur": "azul"}}}, "colors.fur"), ({"enemies": {"x": {"from": "nada"}}}, "enemies.x.from"), ({"player": {"model": "nada.glb"}}, "nada.glb"),
                           ({"levels": [{**level, "map": ["P"]}]}, "levels[0]"), ({"levels": [{**level, "heights": ["1x1"]}]}, "levels[0].heights"), ({"levels": [{**level, "legend": {"g": "nada"}}]}, "legend.g"),
-                          ({"levels": [{"heights": ["1.1"], "map": ["PwF"]}]}, "walker"), ({"levels": [{"heights": ["11"], "map": ["PF"], "things": [{"use": "platform"}]}]}, "things[0]"), ({"levels": [{"heights": ["11"], "map": ["P1"]}]}, "levels[0].map")):
+                          ({"levels": [{"heights": ["1.1"], "map": ["PwF"]}]}, "walker"), ({"levels": [{"heights": ["11"], "map": ["PF"], "things": [{"use": "platform"}]}]}, "things[0]"), ({"levels": [{"heights": ["11"], "map": ["P1"]}]}, "levels[0].map"), ({"levels": [{**level, "floors": [{"heights": ["~~"]}]}]}, "floors[0].heights"), ({"levels": [{**level, "floors": [{"heights": ["1" * 99]}]}]}, "floors[0]")):
         out = game("check", save(os.path.join(temp, "recipe.json"), {**example, **broken}), ok=False)
         assert words in out, (broken, out)
     out = game("check", save(os.path.join(temp, "recipe.json"), {"kind": "3d", "levels": [{"heights": ["1.........1"], "map": ["P.........F"]}]}))

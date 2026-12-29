@@ -11,6 +11,7 @@ func _ready() -> void:
 	var paths: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://caminhos.json"))
 	if paths.limits:
 		await _limits(paths.limits)
+		await _arenas(paths.arenas)
 	for level: Dictionary in paths.levels:
 		for target: Variant in level.targets:
 			await _try(level.level, target)
@@ -136,6 +137,45 @@ func _limits(limits: Array) -> void:
 	_say(failed == 0, "%d saltos no limite" % limits.size())
 
 
+## Saltos em níveis com andares por cima uns dos outros.
+func _arenas(arenas: Array) -> void:
+	await _open(1)
+	var level := get_tree().current_scene
+	for group: String in ["Props", "Traps", "Coins", "Checkpoints", "Exits"]:
+		level.get_node(group).free()
+	var empty := Node3D.new()
+	empty.name = "Coins"
+	level.add_child(empty)
+	var ground: Ground = level.get_node("Ground")
+	var count := 0
+	var failed := 0
+	for arena: Dictionary in arenas:
+		for old in level.get_children():
+			if old is Ground and old != ground:
+				old.free()
+		ground.rows = PackedStringArray(arena.rows)
+		for floor: Dictionary in arena.floors:
+			var above := Ground.new()
+			above.collision_layer = 17
+			above.thick = floor.thick
+			above.scenery = ground.scenery
+			above.rows = PackedStringArray(floor.tiles)
+			level.add_child(above)
+		for jump: Array in arena.jumps:
+			_let_go()
+			player.velocity = Vector3.ZERO
+			player.health = player.max_health
+			player._safe = 0.0
+			player.global_position = _spot(jump[0]) + Vector3.UP * 0.05
+			for i in 5:
+				await get_tree().physics_frame
+			count += 1
+			if not await _go(jump[0], jump[1]):
+				failed += 1
+				print("  não chegou: arena ", arenas.find(arena), " de ", _spot(jump[0]), " para ", _spot(jump[1]), ", ficou em ", player.global_position)
+	_say(failed == 0, "%d saltos com andares por cima" % count)
+
+
 func _tap() -> void:
 	Input.action_release("jump")
 	await get_tree().physics_frame
@@ -151,7 +191,7 @@ func _go(from: Dictionary, to: Dictionary) -> bool:
 	var lift := _lift(to)
 	var on := _lift(from)
 	var flat := Vector2(goal.x - start.x, goal.z - start.z)
-	var walk: bool = from.launch == 0 and flat.length() < 1.5 and absf(goal.y - start.y) < 0.1 or on != null and on == lift
+	var walk: bool = from.launch == 0 and flat.length() < 1.5 and absf(goal.y - start.y) < 0.1 or on != null and on == lift or goal.y < start.y - 0.1 and flat.length() < 1.6 # descer um degrau não precisa de salto
 	var gravity := player._gravity()
 	for i in 900:
 		var at := player.global_position
@@ -175,16 +215,19 @@ func _go(from: Dictionary, to: Dictionary) -> bool:
 		elif from.launch > 0 and player.is_on_floor():
 			_steer(Vector2(start.x - at.x, start.z - at.z) * 3.0)
 		else:
-			_steer(left.normalized() * minf(sqrt(40.0 * maxf(left.length() - 0.08, 0.0)) / player.speed, 1.0)) # trava a tempo de não passar o sítio
+			var aim := left
+			if at.y < goal.y - 0.02 and to.get("hold", 99.0) < 90.0: # sobe primeiro, e só depois entra por cima do andar
+				aim = Vector2(start.x - at.x, start.z - at.z) + flat.normalized() * to.hold
+			_steer(aim.normalized() * minf(sqrt(40.0 * maxf(aim.length() - 0.08, 0.0)) / player.speed, 1.0)) # trava a tempo de não passar o sítio
 			if player.is_on_floor() and left.length() < 0.95 and absf(at.y - goal.y) < 0.35: # já lá está, falta chegar ao meio
 				pass
 			elif player.is_on_floor() and not walk:
 				var gone := Vector2(at.x - start.x, at.z - start.z).dot(flat.normalized())
-				if gone > 0.25 or i > 90:
+				if gone > minf(0.25, to.get("hold", 99.0) - 0.1) or i > 90:
 					await _tap()
 			elif not player.is_on_floor() and player.velocity.y < 1.0 and player._jumps < player.extra_jumps:
 				var falls := (player.velocity.y + sqrt(maxf(player.velocity.y ** 2 + 2.0 * gravity * (at.y - goal.y), 0.0))) / gravity
-				if left.length() > 0.9 and (at.y < goal.y + 0.1 or falls * player.speed < left.length() - 0.3):
+				if at.y < goal.y + 0.1 and (at.y < goal.y - 0.3 or left.length() > 0.9) or left.length() > 0.9 and falls * player.speed < left.length() - 0.3:
 					await _tap()
 		await get_tree().physics_frame
 		if not is_instance_valid(player) or player.won: # a saída estava a caminho
@@ -196,6 +239,21 @@ func _go(from: Dictionary, to: Dictionary) -> bool:
 
 ## O que o jogo tem de fazer, além de se poder acabar.
 func _rules() -> void:
+	await _open(1)
+	var yaw := player.camera.yaw
+	var pitch := player.camera.pitch
+	Input.action_press("turn_right")
+	Input.action_press("look_down")
+	await _wait(0.4)
+	_say(absf(player.camera.yaw - yaw) > 0.5 and player.camera.pitch < pitch - 0.2, "as teclas da câmara viram-na")
+	Input.action_release("turn_right")
+	Input.action_release("look_down")
+	player.camera.follows = 0.7
+	yaw = player.camera.yaw
+	Input.action_press("move_left")
+	await _wait(0.5)
+	Input.action_release("move_left")
+	_say(is_equal_approx(player.camera.yaw, yaw), "depois de alguém lhe mexer, a câmara não se vira sozinha")
 	await _open(1, false)
 	var walker: Enemy = get_tree().get_nodes_in_group("enemies")[0]
 	player.global_position = walker.global_position + Vector3(0, 0, 0.6)

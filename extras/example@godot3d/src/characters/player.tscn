@@ -45,3 +45,6 @@ shape = SubResource("CylinderShape3D_2")
 
 [node name="Camera" type="Node3D" parent="."]
 script = ExtResource("3_follow_camera_gd")
+distance = 7.5
+follows = 0.7
+hint = "Clica no jogo para virar a câmara com o rato"

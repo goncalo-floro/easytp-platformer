@@ -9,10 +9,10 @@ Um jogo em 3D. Abre o `project.godot` no Godot 4.3 ou mais recente e carrega em 
 | Setas, ou W A S D | Andar |
 | Espaço | Saltar, e outra vez no ar |
 | J e L | Rodopio e investida, se não as mudaste |
-| Q e E, ou arrastar o rato | Rodar a câmara |
+| O rato, depois de clicar no jogo, ou Q, E, R e F | Virar a câmara. O Esc solta o rato |
 | Esc ou P | Pausa |
 
-Também dá com comando. Num telemóvel anda-se com o lado esquerdo do ecrã, os botões ficam à direita, e arrastar no resto roda a câmara. Em **Opções**, quem joga muda as teclas e os volumes.
+Também dá com comando, e o analógico direito vira a câmara. Num telemóvel anda-se com o lado esquerdo do ecrã, os botões ficam à direita, e arrastar no resto roda a câmara. Em **Opções**, quem joga muda as teclas e os volumes.
 
 ## Exportar
 

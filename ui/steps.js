@@ -22,6 +22,7 @@ function tutorialSteps() {
       [one(".tools"), L("Escolhe o que vais pôr", "Choose what to place"), L("Primeiro o chão, depois o que fica em cima.", "First the ground, then what goes on it.")],
       [one("#view3d"), L("E pinta no mapa", "And paint on the map"), L("Carrega ou arrasta. Com Mexer, arrasta no vazio para rodar a vista.", "Click or drag. With Select, drag on empty space to turn the view.")],
       [one(".range"), L("A altura do chão", "The height of the ground"), L("Escolhe-a antes de pintar, ou usa Subir e Descer.", "Choose it before painting, or use Raise and Lower.")],
+      [one(".floors"), L("Uns por cima dos outros", "One above another"), L("Junta andares para fazeres pontes, túneis e torres. Os que estão por cima do que escolheste ficam transparentes.", "Add floors to make bridges, tunnels and towers. The ones above the chosen one turn see-through.")],
       [top("try"), L("Experimenta este nível", "Try this level"), L("Aqui, o Experimentar começa no nível que está aberto.", "Here, Try it starts at the open level.")]
     ],
     "3d-screens": [[section(0), L("Os ecrãs do jogo", "The game's screens"), L("O menu, as opções, a pausa, a vitória e a derrota.", "The menu, options, pause, victory and defeat.")], [one(".screen"), L("Arruma como quiseres", "Arrange it your way"), L("Arrasta para mover, e puxa o canto azul para mudar o tamanho.", "Drag to move, and pull the blue corner to resize.")]],

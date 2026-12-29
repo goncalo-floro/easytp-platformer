@@ -11,6 +11,11 @@ const VOID := -100
 	set(value):
 		rows = value
 		_build()
+## A grossura, para um andar por cima de outro. Com 0, o chão vai até ao fundo.
+@export var thick := 0.0:
+	set(value):
+		thick = value
+		_build()
 @export var scenery: Scenery:
 	set(value):
 		scenery = value
@@ -57,6 +62,9 @@ func _build() -> void:
 			_quad(tool, [Vector3(x - 0.5, top, z - 0.5), Vector3(x + 0.5, top, z - 0.5), Vector3(x + 0.5, top, z + 0.5), Vector3(x - 0.5, top, z + 0.5)], Vector3.UP, [scenery.ground if (x + z) % 2 else scenery.ground2])
 			for way: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 				_side(tool, x, z, top, way)
+			if thick > 0.0:
+				var low := top - thick
+				_quad(tool, [Vector3(x - 0.5, low, z + 0.5), Vector3(x + 0.5, low, z + 0.5), Vector3(x + 0.5, low, z - 0.5), Vector3(x - 0.5, low, z - 0.5)], Vector3.DOWN, [scenery.side.darkened(0.25)])
 			_tuft(tool, x, z, top)
 	_show(tool.commit())
 	if has_water:
@@ -66,15 +74,26 @@ func _build() -> void:
 
 func _side(tool: SurfaceTool, x: int, z: int, top: int, way: Vector2i) -> void:
 	var beside := height(x + way.x, z + way.y)
-	if beside >= top:
-		return
 	var low := float(beside) if beside != VOID else -1.2
+	if thick > 0.0:
+		var bottom := top - thick
+		if beside >= top: # o do lado é mais alto: vê-se só o que ficar por baixo dele
+			if beside != VOID and beside - thick > bottom:
+				_band(tool, x, z, way, minf(beside - thick, top), bottom, scenery.side.darkened(0.1), scenery.side.darkened(0.2))
+			return
+		low = maxf(bottom, low) if beside != VOID else bottom
+	elif beside >= top:
+		return
+	var lip := maxf(top - 0.22, low)
+	_band(tool, x, z, way, top, lip, scenery.ground2.darkened(0.06), scenery.ground2.darkened(0.06))
+	_band(tool, x, z, way, lip, low, scenery.side, scenery.deep if beside == VOID and thick == 0.0 else scenery.side.darkened(0.12))
+
+
+func _band(tool: SurfaceTool, x: int, z: int, way: Vector2i, high: float, low: float, light: Color, dark: Color) -> void:
 	var normal := Vector3(way.x, 0, way.y)
 	var across := Vector3(-way.y, 0, way.x) * 0.5
 	var middle := Vector3(x, 0, z) + normal * 0.5
-	var lip := top - 0.22
-	for band: Array in [[float(top), lip, scenery.ground2.darkened(0.06), scenery.ground2.darkened(0.06)], [lip, low, scenery.side, scenery.deep if beside == VOID else scenery.side.darkened(0.12)]]:
-		_quad(tool, [middle - across + Vector3.UP * band[0], middle + across + Vector3.UP * band[0], middle + across + Vector3.UP * band[1], middle - across + Vector3.UP * band[1]], normal, [band[2], band[2], band[3], band[3]])
+	_quad(tool, [middle - across + Vector3.UP * high, middle + across + Vector3.UP * high, middle + across + Vector3.UP * low, middle - across + Vector3.UP * low], normal, [light, light, dark, dark])
 
 
 ## Erva aqui e ali, sempre nos mesmos sítios.
@@ -128,8 +147,10 @@ func _collide() -> void:
 				for j in deep:
 					done[Vector2i(x + i, z + j)] = true
 			var shape := BoxShape3D.new()
-			shape.size = Vector3(wide, top + 1.2, deep)
+			var tall := thick if thick > 0.0 else top + 1.2
+			shape.size = Vector3(wide, tall, deep)
 			var node := CollisionShape3D.new()
 			node.shape = shape
 			node.position = Vector3(x + (wide - 1) / 2.0, (top - 1.2) / 2.0, z + (deep - 1) / 2.0)
+			node.position.y = top - tall / 2.0
 			add_child(node, false, Node.INTERNAL_MODE_FRONT)

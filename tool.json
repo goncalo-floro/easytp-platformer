@@ -5,10 +5,10 @@
     "pt": "Platformer",
     "en": "Platformer"
   },
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": {
-    "pt": "Faz o teu jogo de plataformas em 2D ou em 3D, até de uma fotografia de um desenho, e exporta-o para Godot ou Pygame, ou já pronto a jogar no browser e no telemóvel.",
-    "en": "Make your own platform game in 2D or 3D, even from a photo of a drawing, and export it to Godot or Pygame, or ready to play in browsers and on phones."
+    "pt": "Faz o teu jogo de plataformas em 2D ou em 3D, e exporta-o para Godot ou Pygame, ou já pronto a jogar no browser e no telemóvel.",
+    "en": "Make your own platform game in 2D or 3D, and export it to Godot or Pygame, or ready to play in browsers and on phones."
   },
   "bases": {
     "godot": "Godot 4",

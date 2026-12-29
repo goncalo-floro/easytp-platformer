@@ -39,7 +39,7 @@ async function play(args = []) {
   const [x, y] = Runner.spot(); $("game").style.setProperty("--at", `${x}px ${y}px`); $("game").hidden = false; $("game-log").textContent = L("A preparar o jogo...", "Getting the game ready...");
   const problems = [];
   Try.stop = Engine2D.run($("game-box"), M(), args, (type, text) => {
-    if (type === "started") $("game-log").textContent = L("Setas e espaço para jogar. Os ataques estão nas teclas que escolheste.", "Arrows and space to play. Attacks are on the keys you chose.");
+    if (type === "started") $("game-log").textContent = is3d() ? L("Setas ou WASD para andar, espaço para saltar. Clica no jogo para virar a câmara com o rato, ou usa Q, E, R e F.", "Arrows or WASD to walk, space to jump. Click the game to turn the camera with the mouse, or use Q, E, R and F.") : L("Setas e espaço para jogar. Os ataques estão nas teclas que escolheste.", "Arrows and space to play. Attacks are on the keys you chose.");
     if (type === "failed") $("game-log").textContent = L("O jogo não arrancou: ", "The game didn't start: ") + (text === "webgl" ? L("este browser não tem o WebGL 2 ligado. Liga a aceleração por hardware nas definições dele, ou usa outro. Podes exportar o jogo na mesma.", "this browser has WebGL 2 turned off. Turn on hardware acceleration in its settings, or use another one. You can still export the game.") : text);
     if (type === "error" && /SCRIPT ERROR|Failed loading|Parse Error/i.test(text)) { problems.push(text); console.warn(text); }
     if (type === "exit") stopPlaying();
