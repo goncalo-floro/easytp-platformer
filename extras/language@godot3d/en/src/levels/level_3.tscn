@@ -1,0 +1,72 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/levels/level.gd" id="1_level_gd"]
+[ext_resource type="Resource" path="res://src/world/scenery/snow.tres" id="2_snow_tres"]
+[ext_resource type="Script" path="res://src/world/ground.gd" id="3_ground_gd"]
+[ext_resource type="PackedScene" path="res://src/world/props/pine.tscn" id="4_pine_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/props/crate.tscn" id="5_crate_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/coin.tscn" id="6_coin_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/checkpoint.tscn" id="7_checkpoint_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="8_exit_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/king.tscn" id="9_king_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/player.tscn" id="10_player_tscn"]
+
+[node name="Level3" type="Node3D"]
+script = ExtResource("1_level_gd")
+title = "The throne"
+scenery = ExtResource("2_snow_tres")
+
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 17
+collision_mask = 0
+script = ExtResource("3_ground_gd")
+rows = PackedStringArray("....11111....", "....11111....", ".............", ".11111111111.", "1111111111111", "1111111111111", "1111111111111", "1111111111111", "1111111111111", ".11111111111.", ".............", "....111......", "....111......", "....111......")
+scenery = ExtResource("2_snow_tres")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Traps" type="Node3D" parent="."]
+
+[node name="Coins" type="Node3D" parent="."]
+
+[node name="Checkpoints" type="Node3D" parent="."]
+
+[node name="Exits" type="Node3D" parent="."]
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Pine" parent="Props" instance=ExtResource("4_pine_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, 0)
+
+[node name="Pine2" parent="Props" instance=ExtResource("4_pine_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1, 0)
+
+[node name="Pine3" parent="Props" instance=ExtResource("4_pine_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 3)
+
+[node name="Pine4" parent="Props" instance=ExtResource("4_pine_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, 3)
+
+[node name="Crate" parent="Props" instance=ExtResource("5_crate_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 8)
+
+[node name="Crate2" parent="Props" instance=ExtResource("5_crate_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, 8)
+
+[node name="Coin" parent="Coins" instance=ExtResource("6_coin_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1, 9)
+
+[node name="Coin2" parent="Coins" instance=ExtResource("6_coin_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1, 9)
+
+[node name="Checkpoint" parent="Checkpoints" instance=ExtResource("7_checkpoint_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, 9)
+
+[node name="Exit" parent="Exits" instance=ExtResource("8_exit_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 1)
+
+[node name="King" parent="Enemies" instance=ExtResource("9_king_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 5)
+
+[node name="Player" parent="." instance=ExtResource("10_player_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1.05, 12)

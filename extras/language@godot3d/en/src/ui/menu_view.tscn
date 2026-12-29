@@ -1,0 +1,32 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/menu_view.gd" id="1_menu_view_gd"]
+[ext_resource type="Script" path="res://src/world/ground.gd" id="2_ground_gd"]
+[ext_resource type="Script" path="res://src/world/figure.gd" id="3_figure_gd"]
+
+[node name="Scene" type="Node3D"]
+script = ExtResource("1_menu_view_gd")
+
+[node name="Ground" type="StaticBody3D" parent="."]
+script = ExtResource("2_ground_gd")
+rows = PackedStringArray("...22..", "..2222.", ".112221", ".111111", ".111111", "..1111.", "...11..")
+
+[node name="Figure" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1, 3.6)
+script = ExtResource("3_figure_gd")
+kind = "player"
+
+[node name="Figure2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1, 4)
+script = ExtResource("3_figure_gd")
+kind = "coin"
+
+[node name="Figure3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 1, 4.2)
+script = ExtResource("3_figure_gd")
+kind = "coin"
+
+[node name="Figure4" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 1, 2.6)
+script = ExtResource("3_figure_gd")
+kind = "enemies/walker"

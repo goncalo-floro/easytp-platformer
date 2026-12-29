@@ -1,0 +1,32 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/characters/enemy.gd" id="1_enemy_gd"]
+[ext_resource type="Script" path="res://src/world/figure.gd" id="2_figure_gd"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.42
+height = 1.1
+
+[node name="Plant" type="CharacterBody3D" groups=["enemies"]]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_enemy_gd")
+title = "Planta"
+max_health = 2
+speed = 2
+behaviour = 2
+sight = 7
+can_be_stomped = true
+damage = 1
+shoots = true
+every = 2.2
+radius = 0.42
+tall = 1.1
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="Figure" type="Node3D" parent="."]
+script = ExtResource("2_figure_gd")
+kind = "enemies/plant"

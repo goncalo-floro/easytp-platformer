@@ -1,0 +1,136 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://src/levels/level.gd" id="1_level_gd"]
+[ext_resource type="Resource" path="res://src/world/scenery/desert.tres" id="2_desert_tres"]
+[ext_resource type="Script" path="res://src/world/ground.gd" id="3_ground_gd"]
+[ext_resource type="PackedScene" path="res://src/world/props/cactus.tscn" id="4_cactus_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/props/rock.tscn" id="5_rock_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/props/platform.tscn" id="6_platform_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/props/lift.tscn" id="7_lift_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/traps/spring.tscn" id="8_spring_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/traps/saw.tscn" id="9_saw_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/coin.tscn" id="10_coin_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/checkpoint.tscn" id="11_checkpoint_tscn"]
+[ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="12_exit_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/plant.tscn" id="13_plant_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/walker.tscn" id="14_walker_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/flyer.tscn" id="15_flyer_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/player.tscn" id="16_player_tscn"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(2, 0.3, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(2, 0.3, 2)
+
+[node name="Level2" type="Node3D"]
+script = ExtResource("1_level_gd")
+title = "The islands"
+scenery = ExtResource("2_desert_tres")
+
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 17
+collision_mask = 0
+script = ExtResource("3_ground_gd")
+rows = PackedStringArray("....22222......", "....22222......", "....22222......", "...............", "...............", "...............", "4444...........", "4444......111..", "4444......111..", "..........111..", "...............", "...............", "......1111.....", "......1111.....", "......1111.....", "...............", "...............", ".....11111.....", ".....11111.....", ".....11111.....")
+scenery = ExtResource("2_desert_tres")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Traps" type="Node3D" parent="."]
+
+[node name="Coins" type="Node3D" parent="."]
+
+[node name="Checkpoints" type="Node3D" parent="."]
+
+[node name="Exits" type="Node3D" parent="."]
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Cactus" parent="Props" instance=ExtResource("4_cactus_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 2, 0)
+
+[node name="Cactus2" parent="Props" instance=ExtResource("4_cactus_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0)
+
+[node name="Cactus3" parent="Props" instance=ExtResource("4_cactus_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 4, 6)
+
+[node name="Cactus4" parent="Props" instance=ExtResource("4_cactus_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 12)
+
+[node name="Rock" parent="Props" instance=ExtResource("5_rock_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, 17)
+
+[node name="Platform" parent="Props" instance=ExtResource("6_platform_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 1, 15)
+
+[node name="Shape" parent="Props/Platform" index="0"]
+shape = SubResource("BoxShape3D_1")
+
+[node name="Figure" parent="Props/Platform" index="1"]
+stretch = Vector3(2, 1, 1)
+
+[node name="Platform2" parent="Props" instance=ExtResource("6_platform_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2, 10)
+
+[node name="Lift" parent="Props" instance=ExtResource("7_lift_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 2, 9.5)
+travel = Vector3(0, 2.5, 0)
+
+[node name="Shape" parent="Props/Lift" index="0"]
+shape = SubResource("BoxShape3D_2")
+
+[node name="Figure" parent="Props/Lift" index="1"]
+stretch = Vector3(2, 1, 2)
+
+[node name="Platform3" parent="Props" instance=ExtResource("6_platform_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4, 4)
+
+[node name="Platform4" parent="Props" instance=ExtResource("6_platform_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 3, 4)
+
+[node name="Spring" parent="Traps" instance=ExtResource("8_spring_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, 12)
+
+[node name="Saw" parent="Traps" instance=ExtResource("9_saw_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 4, 8)
+travel = Vector3(2, 0, 0)
+
+[node name="Coin" parent="Coins" instance=ExtResource("10_coin_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1, 8)
+
+[node name="Coin2" parent="Coins" instance=ExtResource("10_coin_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, 17)
+
+[node name="Coin3" parent="Coins" instance=ExtResource("10_coin_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 15)
+
+[node name="Coin4" parent="Coins" instance=ExtResource("10_coin_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 6, 9)
+
+[node name="Coin5" parent="Coins" instance=ExtResource("10_coin_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 3, 4)
+
+[node name="Checkpoint" parent="Checkpoints" instance=ExtResource("11_checkpoint_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4, 7)
+
+[node name="Exit" parent="Exits" instance=ExtResource("12_exit_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2, 1)
+
+[node name="Plant" parent="Enemies" instance=ExtResource("13_plant_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, 7)
+
+[node name="Walker" parent="Enemies" instance=ExtResource("14_walker_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 13)
+
+[node name="Flyer" parent="Enemies" instance=ExtResource("15_flyer_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.5, 6)
+travel = Vector3(3, 0, 0)
+
+[node name="Player" parent="." instance=ExtResource("16_player_tscn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1.05, 18)
+
+[editable path="Props/Platform"]
+
+[editable path="Props/Lift"]

@@ -1,0 +1,70 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="1_theme_tres"]
+[ext_resource type="Script" path="res://src/ui/screen.gd" id="2_screen_gd"]
+[ext_resource type="Resource" path="res://src/world/scenery/snow.tres" id="3_snow_tres"]
+[ext_resource type="PackedScene" path="res://src/ui/menu_view.tscn" id="4_menu_view_tscn"]
+[ext_resource type="Script" path="res://src/ui/counter.gd" id="5_counter_gd"]
+[ext_resource type="Script" path="res://src/ui/choice.gd" id="6_choice_gd"]
+
+[node name="Won" type="CanvasLayer"]
+script = ExtResource("2_screen_gd")
+
+[node name="Scene" parent="." instance=ExtResource("4_menu_view_tscn")]
+scenery = ExtResource("3_snow_tres")
+
+[node name="Shade" type="ColorRect" parent="."]
+offset_right = 320
+offset_bottom = 180
+color = Color(0.098, 0.0745, 0.1373, 0.5)
+
+[node name="Text" type="Label" parent="."]
+offset_left = 20
+offset_top = 30
+offset_right = 300
+offset_bottom = 60
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 22
+text = "You made it!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text2" type="Label" parent="."]
+offset_left = 20
+offset_top = 66
+offset_right = 300
+offset_bottom = 84
+theme = ExtResource("1_theme_tres")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1686, 0.1333, 0.2196, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "Coins: {coins}"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("5_counter_gd")
+
+[node name="Play" type="Button" parent="."]
+offset_left = 110
+offset_top = 96
+offset_right = 210
+offset_bottom = 116
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Play again"
+script = ExtResource("6_choice_gd")
+action = "play"
+
+[node name="Menu" type="Button" parent="."]
+offset_left = 110
+offset_top = 122
+offset_right = 210
+offset_bottom = 142
+theme = ExtResource("1_theme_tres")
+theme_override_font_sizes/font_size = 10
+text = "Menu"
+script = ExtResource("6_choice_gd")
+action = "menu"

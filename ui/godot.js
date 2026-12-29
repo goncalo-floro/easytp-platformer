@@ -36,7 +36,7 @@ globalThis.Godot = (() => {
   }
 
   /** preview: true escreve para correr dentro da interface, onde as imagens e os sons da pessoa vão como recursos .tres. */
-  function build(model, { preview = false, wrap = (_, value) => value } = {}) {
+  function build(model, { preview = false, wrap = (_, value) => value, three } = {}) {
     const files = {};
     const asset = id => Model.asset(model, id);
     const raw = a => preview && (!a.builtin || (a.id === "player" && model.hero !== "sprout"));
@@ -78,6 +78,7 @@ globalThis.Godot = (() => {
     const sprite = (f, frames, values = {}) => f.node("Sprite", "AnimatedSprite2D", ".", { sprite_frames: f.ext("SpriteFrames", frames), animation: '&"idle"', ...values });
     const box = (f, w, h, x, y, parent = ".", extra = {}) => f.node("Shape", "CollisionShape2D", parent, { position: vec(x, y), shape: f.sub("RectangleShape2D", { size: vec(w, h) }), ...extra });
 
+    if (three) return three({ files, image, stream, texture, screens, controls });
     // ---------- boneco ----------
     {
       const p = model.player, f = new File(), frames = spriteFrames("src/characters/player/player_frames.tres", anims(p));
@@ -178,6 +179,8 @@ globalThis.Godot = (() => {
     });
 
     // ---------- ecrãs ----------
+    screens((f, id) => background(f, model.worlds.find(w => w.id === id) ?? model.worlds[0]));
+    function screens(world) {
     {
       const f = new File(), s = model.style, pad = { content_margin_left: 6, content_margin_top: 2, content_margin_right: 6, content_margin_bottom: 2 };
       const edges = (n, bottom = n) => ({ border_width_left: n, border_width_top: n, border_width_right: n, border_width_bottom: bottom });
@@ -196,7 +199,7 @@ globalThis.Godot = (() => {
       f.node(root, "CanvasLayer", undefined, { process_mode: OVERLAYS.includes(id) || id === "pause" ? 3 : undefined, layer: OVERLAYS.includes(id) ? 20 : id === "pause" ? 10 : undefined, script: id === "hud" ? undefined : f.script(id === "pause" ? "ui/pause.gd" : "ui/screen.gd"),
         ...(id !== "pause" && id !== "hud" && { music: stream(f, s.music), music_volume: s.music.id ? s.music.volume : undefined, sound: s.sound ? str(s.sound) : undefined }) }, { groups: OVERLAYS.includes(id) ? ["overlay"] : id === "pause" ? ["pause"] : undefined });
       const full = { offset_right: 320, offset_bottom: 180 }, b = s.background;
-      if (b.kind === "world") background(f, model.worlds.find(w => w.id === b.world) ?? model.worlds[0]);
+      if (b.kind === "world") world(f, b.world);
       if (b.kind === "color") f.node("Color", "ColorRect", ".", { ...full, color: color(b.color) });
       if (b.kind === "image" && b.image) f.node("Picture", "TextureRect", ".", { ...full, texture: image(f, b.image), expand_mode: 1, stretch_mode: 6 });
       if (b.dim > 0) f.node("Shade", "ColorRect", ".", { ...full, color: color("#191323", b.dim) });
@@ -214,15 +217,17 @@ globalThis.Godot = (() => {
       }
       files[`src/ui/${id}.tscn`] = f.toString();
     }
+    }
     // ---------- controlos e sons ----------
-    {
-      const f = new File(), n = model.controlNames, k = model.keys, dict = o => `{\n${Object.entries(o).map(([a, b]) => `${str(a)}: ${b}`).join(",\n")}\n}`;
-      const list = [["move_left", n.left, k.left], ["move_right", n.right, k.right], ["jump", n.jump, k.jump], ...model.player.moves.map((m, i) => [`action_${i + 1}`, m.name, m.key]), ["pause", n.pause, k.pause]];
+    const n = model.controlNames, k = model.keys;
+    controls([["move_left", n.left, k.left], ["move_right", n.right, k.right], ["jump", n.jump, k.jump], ...model.player.moves.map((m, i) => [`action_${i + 1}`, m.name, m.key]), ["pause", n.pause, k.pause]]);
+    function controls(list) {
+      const f = new File(), dict = o => `{\n${Object.entries(o).map(([a, b]) => `${str(a)}: ${b}`).join(",\n")}\n}`;
       files["src/core/controls.tres"] = (f.script("core/controls.gd"), f.toString("Resource", { class: "Controls", script: f.script("core/controls.gd"), actions: `[${list.map(([action, label, key]) => dict({ action: str(action), label: str(label), key: str(key) })).join(", ")}]`, smooth: model.smooth || undefined }));
       const g = new File(), sounds = Object.entries(model.sounds).filter(([, s]) => s.id && asset(s.id)).map(([event, s]) => `${str(event)}: ${dict({ stream: stream(g, s), volume: s.volume, bus: str(Model.EVENTS[event] ?? "SFX") })}`);
       files["src/core/sounds.tres"] = g.toString("Resource", { class: "SoundBank", script: g.script("core/sound_bank.gd"), sounds: `{\n${sounds.join(",\n")}\n}`, ...model.volumes });
     }
     return files;
   }
-  return { build };
+  return { build, File, str, color, name };
 })();

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Scenery" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/scenery.gd" id="1_scenery_gd"]
+
+[resource]
+script = ExtResource("1_scenery_gd")
+ground = Color(0.4471, 0.7608, 0.3059, 1)
+ground2 = Color(0.4, 0.7098, 0.2706, 1)
+side = Color(0.6039, 0.3961, 0.251, 1)
+deep = Color(0.3686, 0.2392, 0.2, 1)
+water = Color(0.3098, 0.7176, 0.8667, 1)
+sky_top = Color(0.3647, 0.7176, 0.9098, 1)
+sky_low = Color(0.8039, 0.9412, 0.9176, 1)
+hills = Color(0.3569, 0.6431, 0.5294, 1)
+sun = Color(1, 0.9529, 0.8392, 1)

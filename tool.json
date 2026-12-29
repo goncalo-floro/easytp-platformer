@@ -12,6 +12,7 @@
   },
   "bases": {
     "godot": "Godot 4",
+    "godot3d": "Godot 4 (3D)",
     "pygame": "Python (Pygame)",
     "ready": "Pronto a jogar (só pela interface)"
   },

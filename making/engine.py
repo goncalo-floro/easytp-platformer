@@ -1,4 +1,4 @@
-"""Exporta o jogo para a web, para se experimentar dentro da interface. Uso: GODOT=caminho python making/engine.py
+"""Exporta o jogo para a web, para se experimentar dentro da interface. Uso: GODOT=caminho python making/engine.py [3d]
 
 Precisa do Easy Templates e dos export templates web (nothreads) da mesma versão do Godot.
 """
@@ -9,6 +9,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from easy_templates import tools
@@ -34,25 +35,42 @@ html/export_icon=false
 """
 
 
+def prepare(base, temp):
+    """O projeto de exemplo, pronto a que o jogo da pessoa fique por cima dele."""
+    project = tools.create(ROOT, tools.read(ROOT), temp, "Platformer", base=base)["path"]
+    shutil.copy(os.path.join(ROOT, "making", "preview.gd"), project)
+    path = os.path.join(project, "project.godot")
+    with open(path, encoding="utf-8") as file:
+        text = file.read()
+    text = text.replace("[autoload]\n", '[autoload]\n\nPreview="*res://preview.gd"', 1)
+    text += "\n[editor]\n\nexport/convert_text_resources_to_binary=false\n"  # para o jogo da pessoa poder ficar por cima
+    with open(path, "w", encoding="utf-8") as file:
+        file.write(text)
+    for level in pathlib.Path(project, "src", "levels").glob("level_*.tscn"):  # senão, a saída do último nível da pessoa ia parar a um do exemplo
+        if level.stem != "level_1":
+            level.unlink()
+    with open(os.path.join(project, "export_presets.cfg"), "w", encoding="utf-8") as file:
+        file.write(PRESET)
+    os.mkdir(os.path.join(project, "out"))
+    open(os.path.join(project, "out", ".gdignore"), "w").close()
+    subprocess.run([GODOT, "--headless", "--path", project, "--import"], check=True, capture_output=True)
+    return project
+
+
+def pack3d():
+    """O jogo em 3D corre no mesmo motor: só muda o godot3d.pck."""
+    with tempfile.TemporaryDirectory() as temp:
+        project = prepare("godot3d", temp)
+        result = subprocess.run([GODOT, "--headless", "--path", project, "--export-pack", "Web", "out/godot3d.pck"], capture_output=True, text=True)
+        made = os.path.join(project, "out", "godot3d.pck")
+        if not os.path.exists(made):
+            raise SystemExit(result.stdout + result.stderr)
+        shutil.copy(made, OUT)
+
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
-        project = tools.create(ROOT, tools.read(ROOT), temp, "Platformer")["path"]
-        shutil.copy(os.path.join(ROOT, "making", "preview.gd"), project)
-        path = os.path.join(project, "project.godot")
-        with open(path, encoding="utf-8") as file:
-            text = file.read()
-        text = text.replace("[autoload]\n", '[autoload]\n\nPreview="*res://preview.gd"', 1)
-        text += "\n[editor]\n\nexport/convert_text_resources_to_binary=false\n"  # para o jogo da pessoa poder ficar por cima
-        with open(path, "w", encoding="utf-8") as file:
-            file.write(text)
-        for level in pathlib.Path(project, "src", "levels").glob("level_*.tscn"):  # senão, a saída do último nível da pessoa ia parar a um do exemplo
-            if level.stem != "level_1":
-                level.unlink()
-        with open(os.path.join(project, "export_presets.cfg"), "w", encoding="utf-8") as file:
-            file.write(PRESET)
-        os.mkdir(os.path.join(project, "out"))
-        open(os.path.join(project, "out", ".gdignore"), "w").close()
-        subprocess.run([GODOT, "--headless", "--path", project, "--import"], check=True, capture_output=True)
+        project = prepare("godot", temp)
         result = subprocess.run([GODOT, "--headless", "--path", project, "--export-release", "Web"], capture_output=True, text=True)
         if not os.path.exists(os.path.join(project, "out", "godot.pck")):
             raise SystemExit(result.stdout + result.stderr)
@@ -65,13 +83,22 @@ def main():
         # Comprimido, porque são 40 MB. A interface descomprime-o.
         with open(os.path.join(project, "out", "godot.wasm"), "rb") as file, open(os.path.join(OUT, "godot.wasm.gz"), "wb") as out:
             out.write(gzip.compress(file.read(), 9, mtime=0))
-    big = ["godot.js", "godot.pck", "godot.wasm.gz"]  # não cabem num plugin, que os descarrega e confirma com isto
+    pack3d()
+    hashes()
+
+
+def hashes():
+    big = ["godot.js", "godot.pck", "godot3d.pck", "godot.wasm.gz"]  # não cabem num plugin, que os descarrega e confirma com isto
     with open(os.path.join(OUT, "sha256.json"), "w", encoding="utf-8") as file:
-        hashes = {name: hashlib.sha256(pathlib.Path(OUT, name).read_bytes()).hexdigest() for name in big}
-        file.write(json.dumps(hashes, indent=2) + "\n")
+        found = {name: hashlib.sha256(pathlib.Path(OUT, name).read_bytes()).hexdigest() for name in big}
+        file.write(json.dumps(found, indent=2) + "\n")
     for name in sorted(os.listdir(OUT)):
         print(name, os.path.getsize(os.path.join(OUT, name)))
 
 
 if __name__ == "__main__":
-    main()
+    if "3d" in sys.argv:  # só o jogo em 3D, que não precisa dos export templates
+        pack3d()
+        hashes()
+    else:
+        main()

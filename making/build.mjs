@@ -1,11 +1,14 @@
 // Escreve o jogo de exemplo, para quem usa só os comandos. Uso: node making/build.mjs
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../ui/tileset.js';
 import '../ui/model.js';
 import '../ui/godot.js';
 import '../ui/pygame.js';
+import '../ui/figures.js';
+import '../ui/model3d.js';
+import '../ui/godot3d.js';
 
 const extras = fileURLToPath(new URL('../extras/', import.meta.url));
 const write = (folder, files) => {
@@ -15,7 +18,7 @@ const write = (folder, files) => {
         writeFileSync(file, text);
     }
 };
-for (const folder of ['example', 'language', 'example@pygame', 'language@pygame']) rmSync(path.join(extras, folder), { recursive: true, force: true });
+for (const folder of ['example', 'language', 'example@pygame', 'language@pygame', 'example@godot3d', 'language@godot3d']) rmSync(path.join(extras, folder), { recursive: true, force: true });
 // O que tem textos é diferente em cada língua. O resto é igual.
 const perLanguage = name => name.startsWith('src/ui/') || name === 'src/core/controls.tres' || name.startsWith('data/');
 for (const language of ['pt', 'en']) {
@@ -29,4 +32,16 @@ for (const language of ['pt', 'en']) {
     if (language === 'pt') write('example@pygame', Object.fromEntries(data.filter(isLevel))); // quem não quer o exemplo não fica com os níveis dele
     write(`language/${language}`, Object.fromEntries(files.filter(([name]) => perLanguage(name))));
     if (language === 'pt') write('example', Object.fromEntries(files.filter(([name]) => !perLanguage(name))));
+}
+
+// ---------- 3D: o exemplo, e o que é igual ao 2D ----------
+const bases = fileURLToPath(new URL('../bases/', import.meta.url));
+for (const file of ['.gitignore', 'src/core/audio_buses.tres', 'src/core/controls.gd', 'src/core/game.gd', 'src/core/settings.gd', 'src/core/sound.gd', 'src/core/sound_bank.gd', ...['boss', 'choice', 'counter', 'fullscreen', 'hearts', 'keys', 'levels', 'pause', 'screen', 'volume', 'wide'].map(n => `src/ui/${n}.gd`)]) cpSync(path.join(bases, 'godot', file), path.join(bases, 'godot3d', file));
+for (const name of ['heart', 'heart_empty', 'coin']) cpSync(path.join(bases, '..', 'common', 'assets', 'sprites', `${name}.png`), path.join(bases, '..', 'common@godot3d', 'assets', 'sprites', `${name}.png`));
+for (const language of ['pt', 'en']) {
+    const model = Model3D.create(language);
+    if (Model3D.problems(model).length || model.levels.some(l => Model3D.missed(model, l).length)) throw new Error('o exemplo em 3D não está bem');
+    const files = Object.entries(Godot3D.build(model)), own = name => /^src\/(ui\/|levels\/|characters\/|core\/controls)/.test(name);
+    write(`language@godot3d/${language}`, Object.fromEntries(files.filter(([name]) => own(name))));
+    if (language === 'pt') write('example@godot3d', Object.fromEntries(files.filter(([name]) => !own(name))));
 }

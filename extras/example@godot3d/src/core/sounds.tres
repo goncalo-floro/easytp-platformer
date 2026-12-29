@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundBank" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/sound_bank.gd" id="1_sound_bank_gd"]
+
+[resource]
+script = ExtResource("1_sound_bank_gd")
+sounds = {
+
+}
+master = 1
+music = 0.6
+sfx = 0.8
+ui = 0.8

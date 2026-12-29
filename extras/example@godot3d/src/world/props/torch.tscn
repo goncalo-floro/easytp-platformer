@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/prop.gd" id="1_prop_gd"]
+[ext_resource type="Script" path="res://src/world/figure.gd" id="2_figure_gd"]
+
+[node name="Torch" type="AnimatableBody3D"]
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("1_prop_gd")
+speed = 2.5
+pause = 0.6
+
+[node name="Figure" type="Node3D" parent="."]
+script = ExtResource("2_figure_gd")
+kind = "props/torch"
