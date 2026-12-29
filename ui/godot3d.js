@@ -29,7 +29,7 @@ globalThis.Godot3D = (() => {
         f.node(name(e.id), "CharacterBody3D", undefined, { collision_layer: 4, collision_mask: 1, script: f.script("characters/enemy.gd"), title: str(e.name), max_health: e.health, speed: e.speed, behaviour: e.behaviour, sight: e.sight, can_be_stomped: e.stompable, damage: e.damage, shoots: e.shoots, every: e.every, ...(e.boss && { boss: true, phases: e.phases, rage: e.rage }), radius: num(e.radius * e.size), tall: num(e.height * e.size) }, { groups: ["enemies"] });
         capsule(f, e.radius * e.size, e.height * e.size);
         figure(f, `enemies/${e.id}`, e);
-        files[`src/characters/${e.id}.tscn`] = f.toString();
+        files[`src/characters/enemies/${e.id}.tscn`] = f.toString();
       }
       for (const p of model.props) {
         const f = new File(), flat = Figures.LIST[p.figure]?.stretch;
@@ -57,7 +57,7 @@ globalThis.Godot3D = (() => {
       const world = id => model.worlds.find(w => w.id === id) ?? model.worlds[0];
       for (const w of model.worlds) { const f = new File(); files[`src/world/scenery/${w.id}.tres`] = f.toString("Resource", { class: "Scenery", script: f.script("core/scenery.gd"), ...Object.fromEntries([["ground", "ground"], ["ground2", "ground2"], ["side", "side"], ["deep", "deep"], ["water", "water"], ["sky_top", "skyTop"], ["sky_low", "skyLow"], ["hills", "hills"], ["sun", "sun"]].map(([key, own]) => [key, color(w[own])])) }); }
       const scenery = (f, id) => f.ext("Resource", `src/world/scenery/${world(id).id}.tres`), rows = list => `PackedStringArray(${list.map(str).join(", ")})`;
-      const PATHS = { player: () => "src/characters/player.tscn", enemy: r => `src/characters/${r}.tscn`, prop: r => `src/world/props/${r}.tscn`, trap: r => `src/world/traps/${r}.tscn`, coin: () => "src/world/coin.tscn", exit: () => "src/world/exit.tscn", checkpoint: () => "src/world/checkpoint.tscn" };
+      const PATHS = { player: () => "src/characters/player.tscn", enemy: r => `src/characters/enemies/${r}.tscn`, prop: r => `src/world/props/${r}.tscn`, trap: r => `src/world/traps/${r}.tscn`, coin: () => "src/world/coin.tscn", exit: () => "src/world/exit.tscn", checkpoint: () => "src/world/checkpoint.tscn" };
       const GROUPS = { player: ".", coin: "Coins", exit: "Exits", checkpoint: "Checkpoints", enemy: "Enemies", prop: "Props", trap: "Traps" };
       model.levels.forEach((l, index) => {
         const f = new File();

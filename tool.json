@@ -125,6 +125,12 @@
         "en": "Windows programs (only on the website)"
       }
     },
+    "windows3d": {
+      "name": {
+        "pt": "Programa de Windows do 3D (só na versão pronta a jogar)",
+        "en": "Windows program for 3D (only when ready to play)"
+      }
+    },
     "web": {
       "name": {
         "pt": "Página para o browser e o telemóvel (só pela interface)",

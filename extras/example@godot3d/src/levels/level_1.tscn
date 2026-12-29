@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" path="res://src/world/traps/spikes.tscn" id="6_spikes_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/coin.tscn" id="7_coin_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="8_exit_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/walker.tscn" id="9_walker_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/walker.tscn" id="9_walker_tscn"]
 [ext_resource type="PackedScene" path="res://src/characters/player.tscn" id="10_player_tscn"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
@@ -16,7 +16,7 @@ size = Vector3(2, 0.3, 2)
 
 [node name="Level1" type="Node3D"]
 script = ExtResource("1_level_gd")
-title = "The meadow"
+title = "O prado"
 scenery = ExtResource("2_forest_tres")
 
 [node name="Ground" type="StaticBody3D" parent="."]

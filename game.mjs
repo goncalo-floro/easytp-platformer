@@ -9,6 +9,7 @@ import { icon, readPng, readWav } from './cli/media.mjs';
 import { engine } from './cli/engine.mjs';
 import { read } from './cli/recipe.mjs';
 import './ui/godot.js';
+import './ui/godot3d.js';
 import './ui/pygame.js';
 import './ui/targets.js';
 import './ui/engine.js';
@@ -44,8 +45,8 @@ export function skeleton(base, options, name, description) {
 
 /** Os ficheiros que vêm da descrição, e que o update volta a escrever. */
 async function generated(recipe, folder, model, base, platforms, tested = false) {
-    const files = {}, used = Object.values(model.assets), frame = model.player.anims.idle.frames[0], drawn = Model.asset(model, frame.image), sheet = drawn.file ? drawn : frame.image === 'player' ? hero(model.hero) : { ...drawn, file: path.join(ROOT, 'common', drawn.path) };
-    const picture = side => /\.png$/i.test(sheet.file) ? icon(readPng(readFileSync(sheet.file)), frame.i, frame.n, side) : readFileSync(path.join(ROOT, 'extras', 'hero', model.hero, 'assets', 'icon.png'));
+    const files = {}, used = Object.values(model.assets), three = model.kind === '3d', frame = three ? null : model.player.anims.idle.frames[0], drawn = three ? null : Model.asset(model, frame.image), sheet = three ? {} : drawn.file ? drawn : frame.image === 'player' ? hero(model.hero) : { ...drawn, file: path.join(ROOT, 'common', drawn.path) };
+    const picture = side => /\.png$/i.test(sheet.file ?? '') ? icon(readPng(readFileSync(sheet.file)), frame.i, frame.n, side) : readFileSync(path.join(ROOT, 'extras', 'hero', model.hero, 'assets', 'icon.png'));
     if (base === 'ready') {
         if (platforms.includes('windows')) files['windows/game/game.zip'] = Buffer.from(await Engine2D.pack(model));
         if (platforms.includes('web')) {
@@ -55,9 +56,9 @@ async function generated(recipe, folder, model, base, platforms, tested = false)
         }
         return files;
     }
-    for (const [name, text] of Object.entries(base === 'pygame' ? Pygame.build(model) : { ...Godot.build(model), ...Targets.presets(platforms) })) files[name] = Buffer.from(text);
+    for (const [name, text] of Object.entries(base === 'pygame' ? Pygame.build(model) : { ...(three ? Godot3D : Godot).build(model), ...Targets.presets(platforms) })) files[name] = Buffer.from(text);
     for (const a of used) files[a.path] = readFileSync(a.file);
-    files['assets/icon.png'] = picture(base === 'godot' ? 512 : 128);
+    files['assets/icon.png'] = picture(base === 'pygame' ? 128 : 512);
     files['platformer.json'] = Buffer.from(JSON.stringify(model, (key, value) => key === 'file' ? undefined : value));
     // A descrição vai no projeto, com os caminhos das cópias, para se poder continuar a partir dela.
     const moved = value => typeof value === 'string' ? used.find(a => a.file === path.resolve(folder, value))?.path ?? value : Array.isArray(value) ? value.map(moved) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, moved(v)])) : value;
@@ -114,13 +115,13 @@ async function bring() {
 
 async function main() {
     let { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
-    if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, 'RECIPE.md'), 'utf8'));
+    if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, /^3d$/i.test(file ?? '') ? 'RECIPE3D.md' : 'RECIPE.md'), 'utf8'));
     if (command === 'draw') return sketch(file, where ?? 'recipe.json', values);
     if (command === 'check') { const { model } = load(file); return console.log(`OK: ${model.levels.length} ${say('níveis', 'levels')}`); }
     if (command === 'new') {
         const drawn = /\.(png|jpe?g)$/i.test(file ?? '');
         if (drawn) { const at = path.join(mkdtempSync(path.join(tmpdir(), 'jogo-')), 'recipe.json'); await sketch(file, at, values, true); file = at; }
-        const { recipe, model, folder } = load(file), base = values.base ?? 'godot', can = Object.fromEntries(Targets.list((pt, en) => en).map(([id, , , list]) => [id, list]));
+        const { recipe, model, folder } = load(file), three = model.kind === '3d', base = three && (values.base ?? 'godot') === 'godot' ? 'godot3d' : values.base ?? 'godot', can = Object.fromEntries(Targets.list((pt, en) => en, three).map(([id, , , list]) => [id, list]));
         can.ready = ['web', 'windows'];
         if (!can[base]) stop(say(`--base tem de ser ${Object.keys(can).join(', ')}`, `--base must be ${Object.keys(can).join(', ')}`));
         const platforms = (values.for ?? (base === 'ready' ? 'web' : 'windows,web')).split(',').filter(p => values.for || can[base].includes(p)), wrong = platforms.filter(p => !can[base].includes(p));
@@ -129,9 +130,9 @@ async function main() {
         if (/[<>:"/\\|?*\u0000-\u001f]|^\.|[. ]$/.test(name) || !name) stop(say(`“${name}” não serve para nome de uma pasta`, `“${name}” can't be a folder name`));
         if (existsSync(target)) stop(say(`Já existe ${target}. Para o atualizar: node game.mjs update ${file} "${target}"`, `${target} already exists. To update it: node game.mjs update ${file} "${target}"`));
         if (base === 'ready' && platforms.includes('web')) await bring();
-        const onWindows = platforms.includes('windows') && existsSync(path.join(ROOT, 'extras', `windows@${base}`));
+        const program = three ? 'windows3d' : 'windows', onWindows = platforms.includes('windows') && existsSync(path.join(ROOT, 'extras', `${program}@${base}`));
         if (base === 'ready' && platforms.includes('windows') && !onWindows) stop(say('Esta cópia não traz o programa de Windows. Descarrega o repositório com git clone.', 'This copy doesn\'t include the Windows program. Get the repository with git clone.'));
-        const tests = base === 'ready' && platforms.includes('web') && !values['no-tests'], files = skeleton(base, { tests, hero: model.hero, language: model.language === 'pt' ? 'pt' : 'en', example: false, windows: onWindows, web: base === 'ready' && platforms.includes('web') }, name, recipe.description ?? ''), made = await generated(recipe, folder, model, base, platforms, tests);
+        const tests = base === 'ready' && platforms.includes('web') && !values['no-tests'], files = skeleton(base, { tests, hero: model.hero, language: model.language === 'pt' ? 'pt' : 'en', example: false, [program]: onWindows, web: base === 'ready' && platforms.includes('web') }, name, recipe.description ?? ''), made = await generated(recipe, folder, model, base, platforms, tests);
         keep(files, made);
         if (base === 'ready' && drawn) files['recipe.json'] = readFileSync(file);
         write(target, { ...files, ...made });
@@ -150,7 +151,7 @@ async function main() {
         try { mark = JSON.parse(readFileSync(path.join(target, '.easytp.json'), 'utf8')); } catch { stop(say(`${target} não é um projeto feito com esta ferramenta`, `${target} isn't a project made with this tool`)); }
         if (mark.tool !== TOOL.id || !mark.generated) stop(say('Só dá para atualizar projetos feitos com node game.mjs new', 'Only projects made with node game.mjs new can be updated'));
         if (mark.base === 'ready' && mark.options.web) await bring();
-        const presets = mark.base === 'ready' ? ['windows', 'web'].filter(p => mark.options[p]) : mark.generated.filter(f => f.startsWith('build/') && f.endsWith('.gitkeep')).map(f => f.split('/')[1]), made = await generated(recipe, folder, model, mark.base, presets, mark.options.tests);
+        const presets = mark.base === 'ready' ? ['windows', 'web'].filter(p => mark.options[p] || mark.options[`${p}3d`]) : mark.generated.filter(f => f.startsWith('build/') && f.endsWith('.gitkeep')).map(f => f.split('/')[1]), made = await generated(recipe, folder, model, mark.base, presets, mark.options.tests);
         // As plataformas são da pessoa: o Godot guarda lá as escolhas que ela fizer.
         for (const name of Object.keys(made)) if (name === 'export_presets.cfg' || name.startsWith('build/')) delete made[name];
         const old = mark.generated.filter(f => !(f in made) && f !== 'export_presets.cfg' && !f.startsWith('build/') && /^(src|data|assets)\//.test(f) && !f.split('/').includes('..'));

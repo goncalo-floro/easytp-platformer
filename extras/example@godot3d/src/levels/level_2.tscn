@@ -12,9 +12,9 @@
 [ext_resource type="PackedScene" path="res://src/world/coin.tscn" id="10_coin_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/checkpoint.tscn" id="11_checkpoint_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="12_exit_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/plant.tscn" id="13_plant_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/walker.tscn" id="14_walker_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/flyer.tscn" id="15_flyer_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/plant.tscn" id="13_plant_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/walker.tscn" id="14_walker_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/flyer.tscn" id="15_flyer_tscn"]
 [ext_resource type="PackedScene" path="res://src/characters/player.tscn" id="16_player_tscn"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
@@ -25,7 +25,7 @@ size = Vector3(2, 0.3, 2)
 
 [node name="Level2" type="Node3D"]
 script = ExtResource("1_level_gd")
-title = "The islands"
+title = "As ilhas"
 scenery = ExtResource("2_desert_tres")
 
 [node name="Ground" type="StaticBody3D" parent="."]

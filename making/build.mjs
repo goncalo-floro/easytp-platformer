@@ -18,7 +18,7 @@ const write = (folder, files) => {
         writeFileSync(file, text);
     }
 };
-for (const folder of ['example', 'language', 'example@pygame', 'language@pygame', 'example@godot3d', 'language@godot3d']) rmSync(path.join(extras, folder), { recursive: true, force: true });
+for (const folder of ['example', 'language', 'example@pygame', 'language@pygame', 'example@godot3d', 'language@godot3d', 'hero@godot3d']) rmSync(path.join(extras, folder), { recursive: true, force: true });
 // O que tem textos é diferente em cada língua. O resto é igual.
 const perLanguage = name => name.startsWith('src/ui/') || name === 'src/core/controls.tres' || name.startsWith('data/');
 for (const language of ['pt', 'en']) {
@@ -41,7 +41,12 @@ for (const name of ['heart', 'heart_empty', 'coin']) cpSync(path.join(bases, '..
 for (const language of ['pt', 'en']) {
     const model = Model3D.create(language);
     if (Model3D.problems(model).length || model.levels.some(l => Model3D.missed(model, l).length)) throw new Error('o exemplo em 3D não está bem');
-    const files = Object.entries(Godot3D.build(model)), own = name => /^src\/(ui\/|levels\/|characters\/|core\/controls)/.test(name);
+    const files = Object.entries(Godot3D.build(model)), own = name => /^src\/(ui\/|core\/controls)/.test(name);
     write(`language@godot3d/${language}`, Object.fromEntries(files.filter(([name]) => own(name))));
-    if (language === 'pt') write('example@godot3d', Object.fromEntries(files.filter(([name]) => !own(name))));
+    if (language === 'pt') write('example@godot3d', Object.fromEntries(files.filter(([name]) => !own(name) && name !== 'src/core/figures.tres')));
+}
+for (const hero of Figures.HEROES) {
+    const model = Model3D.create('pt'); model.player.figure = hero;
+    write(`hero@godot3d/${hero}`, { 'src/core/figures.tres': Godot3D.build(model)['src/core/figures.tres'] });
+    cpSync(path.join(extras, 'hero', hero, 'assets', 'icon.png'), path.join(extras, 'hero@godot3d', hero, 'assets', 'icon.png'));
 }

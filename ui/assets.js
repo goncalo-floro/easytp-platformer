@@ -40,7 +40,7 @@ globalThis.Assets = (() => {
     const known = Object.values(model.assets).find(a => a.file === file && a.kind === kind);
     if (known) return known.id;
     const label = name.replace(/\.[^.]*$/, ""), extension = name.slice(label.length).toLowerCase(), id = Model.slug(label, [...Object.keys(model.assets), ...Object.keys(Model.BUILTIN)]);
-    const asset = { id, kind, name: label, from: name, path: `assets/${kind === "image" ? "sprites" : `audio/${track}`}/${id}${extension}`, file };
+    const asset = { id, kind, name: label, from: name, path: `assets/${kind === "image" ? "sprites" : kind === "model" ? "models" : `audio/${track}`}/${id}${extension}`, file };
     if (!await load(asset)) throw new Error("type");
     if (kind === "image" && (asset.w > 4096 || asset.h > 4096)) throw new Error("big");
     model.assets[id] = asset;
@@ -51,7 +51,7 @@ globalThis.Assets = (() => {
     if (!asset.file) return false;
     versions.set(asset.file, (versions.get(asset.file) ?? 0) + 1);
     try {
-      if (asset.kind === "image") { const img = await bitmap(asset); asset.w = img.naturalWidth; asset.h = img.naturalHeight; } else await audio(asset);
+      if (asset.kind === "image") { const img = await bitmap(asset); asset.w = img.naturalWidth; asset.h = img.naturalHeight; } else if (asset.kind === "model") { const b = await bytes(asset); if (b.length > 20971520 || String.fromCharCode(...b.slice(0, 4)) !== "glTF") return false; } else await audio(asset);
       return true;
     } catch { return false; }
   }

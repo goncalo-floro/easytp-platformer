@@ -21,6 +21,7 @@ const Runner = (() => {
     for (let i = 0; i < Math.ceil(W / 90) + 1; i++) { const span = W + 60, x = Math.round((i * 97 + t * (1.5 + i % 3 * 0.8)) % span) - 30, y = 3 + i * 7 % 13; g.fillRect(x, y + 3, 22, 4); g.fillRect(x + 5, y, 10, 3); }
     for (const [color, high, wide, move] of dark ? [["#2b2163", 13, 23, 0.6], ["#1f1a4c", 8, 15, 1.4]] : [["#8ccbad", 13, 23, 0.6], ["#69b492", 8, 15, 1.4]]) { g.fillStyle = color; for (let x = 0; x < W; x++) { const y = Math.round(Math.abs(Math.sin((x + t * move) / wide)) * high); g.fillRect(x, H - 6 - y, 1, y + 6); } }
   }
+  const runner = Model.create().player; // no 3D, em cima das abas anda o mesmo boneco em 2D
   const place = tab => { const a = document.querySelector("header").getBoundingClientRect(), b = tab.getBoundingClientRect(); return [b.left + b.width / 2 - a.left, b.top - a.top]; };
   /** O sítio do boneco na janela, para a cortina do jogo abrir a partir dele. */
   const spot = () => { const a = document.querySelector("header").getBoundingClientRect(); return [Math.round(a.left + S.x), Math.round(a.top + S.y - 16)]; };
@@ -38,7 +39,7 @@ const Runner = (() => {
       if (S.t === 1) { tab.classList.remove("landed"); void tab.offsetWidth; tab.classList.add("landed"); for (let i = 0; i < 10; i++) S.dust.push({ x: tx, y: ty, vx: (Math.random() - 0.5) * 130, vy: -Math.random() * 50, age: 0 }); }
     } else [S.x, S.y] = [tx, ty];
     fit(front, w, h, k);
-    const g = front.getContext("2d"), { anims, facesLeft } = M().player, up = S.t < 0.5, anim = S.t < 1 ? (up ? anims.jump : anims.fall ?? anims.jump) : null, frame = Assets.frameAt(anim?.frames.length ? anim : anims.idle, t);
+    const g = front.getContext("2d"), { anims, facesLeft } = M().player.anims ? M().player : runner, up = S.t < 0.5, anim = S.t < 1 ? (up ? anims.jump : anims.fall ?? anims.jump) : null, frame = Assets.frameAt(anim?.frames.length ? anim : anims.idle, t);
     g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = M().smooth;
     S.dust = S.dust.filter(d => (d.age += delta) < 0.4);
     for (const d of S.dust) { d.x += d.vx * delta; d.y += d.vy * delta; const size = 7 * (1 - d.age / 0.4); g.fillStyle = "#fffbe8"; g.fillRect(d.x - size / 2, d.y - size / 2, size, size); }

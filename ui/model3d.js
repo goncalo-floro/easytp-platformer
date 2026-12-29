@@ -55,7 +55,7 @@ globalThis.Model3D = (() => {
     screens.main.elements = screens.main.elements.filter(e => e.type !== "image"); // o boneco aparece a sério, atrás do menu
     return {
       kind: "3d", version: 1, language, hero: "sprout", smooth: false, assets: {},
-      player: { ...look("sprout"), name: "Player", health: 3, speed: 6, jump: 2.3, jumpTime: .38, extraJumps: 1, safeTime: 1.3, moves: [{ id: "attack", name: t.attack, key: "J" }, { id: "dash", name: t.dash, key: "L" }] },
+      player: { ...look("sprout"), name: "Player", health: 3, speed: 6, jump: 2.3, jumpTime: .38, extraJumps: 1, safeTime: 1.3, moves: [{ id: "attack", name: t.attack, key: "J", effects: [] }, { id: "dash", name: t.dash, key: "L", effects: [] }] },
       enemies: [enemy("walker", t.walker, {}), enemy("flyer", t.flyer, { figure: "moth", behaviour: 1, speed: 2.2, radius: .4, height: .6 }), enemy("plant", t.plant, { figure: "plant", behaviour: 2, health: 2, shoots: true, height: 1.1 }),
         enemy("king", t.king, { figure: "king", behaviour: 3, health: 6, speed: 2.4, sight: 9, boss: true, phases: 3, rage: 1.25, shoots: true, every: 3, radius: .95, height: 1.7 })],
       props: [prop("crate", t.crate, { breaks: true }), prop("platform", t.platform, { figure: "platform", h: .3 }), prop("lift", t.lift, { figure: "lift", h: .3, moves: true }), prop("tree", t.tree, { figure: "tree", w: .4, h: 2, d: .4 }), prop("cactus", t.cactus, { figure: "cactus", w: .5, h: 1.6, d: .5 }),

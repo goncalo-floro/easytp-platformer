@@ -14,6 +14,8 @@ const button = (text, onclick, className = "", props = {}) => el("button", { typ
 
 const App = { model: null, tab: "player", clock: 0, tabs: {}, pending: null, past: [], future: [], last: "", refresh() { this.tabs[this.tab]?.refresh?.(); } };
 const M = () => App.model;
+/** 2D e 3D são dois tipos de jogo à parte: cada um tem os seus dados, as suas abas e os seus ficheiros. */
+const is3d = (model = M()) => model?.kind === "3d", rules = () => is3d() ? Model3D : Model;
 
 // ---------- desfazer: guarda o jogo sem as imagens, que nunca mudam depois de juntas ----------
 const snapshot = () => JSON.stringify({ ...M(), assets: undefined });
@@ -39,7 +41,7 @@ function undo() { settle(); if (App.past.length) { App.future.push(App.last); re
 function redo() { settle(); if (App.future.length) { App.past.push(App.last); restore(App.future.pop()); } }
 let saving = 0;
 /** O que se guarda: o jogo, só com os ficheiros que usa, e as abas em que já se viu o tutorial. */
-const draftOf = () => JSON.stringify({ ...M(), assets: Assets.used(M()), seen: Tutorial.seen });
+const draftOf = () => JSON.stringify({ ...M(), assets: Assets.used(M()), seen: Tutorial.seen, other: App.other ? { ...App.other, assets: Assets.used(App.other) } : undefined });
 function save() { clearTimeout(saving); saving = setTimeout(() => easytp.save(draftOf()), 1200); }
 
 const PROBLEMS = {
@@ -49,7 +51,7 @@ const PROBLEMS = {
   many_moves: () => L("O boneco pode ter até 6 movimentos.", "The character can have up to 6 moves.")
 };
 function status() {
-  const [first] = Model.problems(M());
+  const [first] = rules().problems(M());
   $("problem").textContent = first ? PROBLEMS[first[0]](first[1]) : "";
   $("create").disabled = $("try").disabled = Boolean(first);
   $("undo").disabled = !App.past.length && snapshot() === App.last;
@@ -122,12 +124,12 @@ const Field = {
 const group = (title, ...children) => el("fieldset", {}, el("legend", {}, title), children);
 const pair = (...children) => el("div", { className: "pair" }, children);
 
-const ACCEPT = { image: [".png", ".webp", ".jpg", ".jpeg"], sound: [".wav", ".ogg", ".mp3"], game: [".json"] };
+const ACCEPT = { image: [".png", ".webp", ".jpg", ".jpeg"], sound: [".wav", ".ogg", ".mp3"], game: [".json"], model: [".glb"] };
 /** Pede ficheiros do computador. Vêm só referências, porque ficam onde estão até se criar o projeto. */
 const pickFiles = (kind, multiple = false) => easytp.pick(ACCEPT[kind], multiple);
 async function addFile(file, kind, done, track) {
   try { const id = await Assets.add(M(), file, kind, track); done(id); touch(); return id; } catch (e) {
-    notice(e.message === "big" ? L("Essa imagem é grande demais: o máximo é 4096 por 4096.", "That image is too big: the limit is 4096 by 4096.") : kind === "image" ? L("Não consegui abrir essa imagem. Usa PNG, JPG ou WebP.", "I couldn't open that image. Use PNG, JPG or WebP.") : L("Não consegui abrir esse som. Usa WAV, OGG ou MP3.", "I couldn't open that sound. Use WAV, OGG or MP3."));
+    notice(e.message === "big" ? L("Essa imagem é grande demais: o máximo é 4096 por 4096.", "That image is too big: the limit is 4096 by 4096.") : kind === "model" ? L("Não consegui abrir esse modelo. Usa um .glb, com menos de 20 MB.", "I couldn't open that model. Use a .glb under 20 MB.") : kind === "image" ? L("Não consegui abrir essa imagem. Usa PNG, JPG ou WebP.", "I couldn't open that image. Use PNG, JPG or WebP.") : L("Não consegui abrir esse som. Usa WAV, OGG ou MP3.", "I couldn't open that sound. Use WAV, OGG or MP3."));
   }
 }
 /** Pergunta em quantos quadros se corta uma imagem. Devolve 0 se a pessoa desistir. */
@@ -187,8 +189,9 @@ const mouse = (event, canvas) => { const r = canvas.getBoundingClientRect(); ret
 /** Azulejos e fundo de um mundo. */
 const Scenery = {
   world: id => M().worlds.find(w => w.id === id) ?? M().worlds[0],
-  tile(g, world, column, row, x, y) { const img = Assets.image(world.tiles); if (Assets.ready(img)) g.drawImage(img, column * 16, row * 16, 16, 16, x, y, 16, 16); },
+  tile(g, world, column, row, x, y) { if (world.skyTop) return; const img = Assets.image(world.tiles); if (Assets.ready(img)) g.drawImage(img, column * 16, row * 16, 16, 16, x, y, 16, 16); },
   background(g, world, left, top, width, height, camera = left) {
+    if (world.skyTop) { g.save(); g.translate(left, top); g.beginPath(); g.rect(0, 0, width, height); g.clip(); Paint3D.sky(g, width, height, world); g.restore(); return; } // um cenário em 3D são só cores
     const sky = Assets.image(world.sky);
     if (Assets.ready(sky)) g.drawImage(sky, 0, 0, sky.naturalWidth, sky.naturalHeight, left, top, width, height);
     for (const [part, speed] of [["far", 0.2], ["near", 0.45]]) {

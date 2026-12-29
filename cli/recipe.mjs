@@ -5,8 +5,11 @@ import { sizeOf } from './media.mjs';
 import '../ui/tileset.js';
 import '../ui/model.js';
 import '../ui/recipe.js';
+import '../ui/figures.js';
+import '../ui/model3d.js';
+import '../ui/recipe3d.js';
 
-export const read = (recipe, folder, say) => Recipe.read(recipe, name => {
+export const read = (recipe, folder, say) => recipe?.kind === '3d' ? Recipe3D.read(recipe, say, name => { const file = path.resolve(folder, name); return existsSync(file) ? file : null; }) : Recipe.read(recipe, name => {
     const file = path.resolve(folder, name);
     return existsSync(file) ? { file, size: /\.(png|jpe?g|webp)$/i.test(name) ? sizeOf(readFileSync(file)) : null } : null;
 }, say);

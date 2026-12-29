@@ -1,6 +1,6 @@
 name: Motor de Windows
 
-# Compila o Godot só com o que o jogo usa, para o .exe ser pequeno. Só corre quando se pede, e deixa o resultado no ramo "motor".
+# Compila o Godot só com o que o jogo usa, para o .exe ser pequeno. Só corre quando se pede. O do 2D fica no ramo "motor", e o do 3D, que é maior, no ramo "motor3d".
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,10 @@ env:
 
 jobs:
   windows:
+    strategy:
+      matrix:
+        include: # para voltar a fazer o do 2D: - { branch: motor, without: "yes", more: "" }
+          - { branch: motor3d, without: "no", more: "gltf jpg godot_physics_3d" }
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -28,25 +32,25 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/scons
-          key: scons-${{ env.GODOT }}-${{ github.run_id }}
-          restore-keys: scons-${{ env.GODOT }}-
+          key: scons-${{ matrix.branch }}-${{ env.GODOT }}-${{ github.run_id }}
+          restore-keys: scons-${{ matrix.branch }}-${{ env.GODOT }}-
       - name: Compilar # o astcenc é do ANGLE, que desenha com o Direct3D em computadores sem OpenGL
         run: |
           cd ../godot
           modules=""
-          for m in gdscript freetype text_server_fb webp svg ogg vorbis minimp3 regex astcenc; do modules="$modules module_${m}_enabled=yes"; done
+          for m in gdscript freetype text_server_fb webp svg ogg vorbis minimp3 regex astcenc ${{ matrix.more }}; do modules="$modules module_${m}_enabled=yes"; done
           scons cache_path="$HOME/scons" platform=windows arch=x86_64 use_mingw=yes target=template_release optimize=size lto=none debug_symbols=no ccflags="-ffunction-sections -fdata-sections" linkflags="-Wl,--gc-sections" \
-            disable_3d=yes vulkan=no d3d12=no opengl3=yes angle_libs="$(realpath ../angle)" modules_enabled_by_default=no $modules -j"$(nproc)"
+            disable_3d=${{ matrix.without }} vulkan=no d3d12=no opengl3=yes angle_libs="$(realpath ../angle)" modules_enabled_by_default=no $modules -j"$(nproc)"
           ls -la bin
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: ~/scons
-          key: scons-${{ env.GODOT }}-${{ github.run_id }}
-      - name: Guardar no ramo motor
+          key: scons-${{ matrix.branch }}-${{ env.GODOT }}-${{ github.run_id }}
+      - name: Guardar no ramo dele
         run: |
           mkdir ../out && cp ../godot/bin/godot.windows.template_release.x86_64.exe ../out/windows.exe
           cp ../godot/COPYRIGHT.txt ../out/
-          cd ../out && git init -q -b motor && git add -A
+          cd ../out && git init -q -b ${{ matrix.branch }} && git add -A
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Motor $GODOT"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" motor
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.branch }}

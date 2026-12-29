@@ -8,12 +8,12 @@
 [ext_resource type="PackedScene" path="res://src/world/coin.tscn" id="6_coin_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/checkpoint.tscn" id="7_checkpoint_tscn"]
 [ext_resource type="PackedScene" path="res://src/world/exit.tscn" id="8_exit_tscn"]
-[ext_resource type="PackedScene" path="res://src/characters/king.tscn" id="9_king_tscn"]
+[ext_resource type="PackedScene" path="res://src/characters/enemies/king.tscn" id="9_king_tscn"]
 [ext_resource type="PackedScene" path="res://src/characters/player.tscn" id="10_player_tscn"]
 
 [node name="Level3" type="Node3D"]
 script = ExtResource("1_level_gd")
-title = "The throne"
+title = "O trono"
 scenery = ExtResource("2_snow_tres")
 
 [node name="Ground" type="StaticBody3D" parent="."]

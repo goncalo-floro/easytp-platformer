@@ -20,7 +20,7 @@ function clean(kind, id) {
   if (kind === "projectile") for (const c of [M().player, ...M().enemies]) for (const m of c.moves) for (const e of m.effects) if (e.projectile === id) e.projectile = "";
   if (kind === "particle") for (const [target, key] of particlePlaces()) if (target[key] === id) target[key] = "";
 }
-const TABS = () => ({
+const TABS = () => is3d() ? TABS3D() : ({
   player: [L("Personagem", "Character"), root => studio(root, () => [{ kind: "player", title: "", fixed: true, list: () => [Object.assign(M().player, { id: "player", name: L("Boneco", "Character") })] }])],
   enemies: [L("Inimigos", "Enemies"), root => studio(root, () => [listOf("enemy", L("Inimigos", "Enemies"), "enemies", () => ({ ...Model.make.enemy("", L("Inimigo novo", "New enemy"), "walker", 2, {}) }), L("Novo inimigo", "New enemy"))])],
   projectiles: [L("Projéteis", "Projectiles"), root => studio(root, () => [listOf("projectile", L("Projéteis", "Projectiles"), "projectiles", () => Model.make.projectile("", L("Projétil novo", "New projectile"), "spark", 2, {}), L("Novo projétil", "New projectile"))])],
@@ -56,6 +56,7 @@ async function openText(text, file = "") {
   text = text.replace(/^[^{]*```\w*\s*|\s*```[^}]*$/g, ""); // copiado de uma conversa
   try { data = JSON.parse(text); } catch (e) { return showProblems([`${L("Isto não é um JSON certo", "This isn't valid JSON")}: ${e.message}`]); }
   try {
+    if (data?.kind === "3d" && !data.levels?.[0]?.tiles) return openRecipe3d(data);
     if (!data?.levels?.[0]?.tiles) {
       const wanted = new Set(); JSON.stringify(data, (_, v) => { if (typeof v === "string" && /\.(png|jpe?g|webp|wav|ogg|mp3)$/i.test(v)) wanted.add(v); return v; });
       const known = {}, near = file && wanted.size ? await easytp.near(file, [...wanted]).catch(() => ({})) : {};
@@ -64,22 +65,30 @@ async function openText(text, file = "") {
       let made = make();
       if (made.problems.length) return showProblems(made.problems);
       const asked = Object.values(made.model.assets).filter(a => a.file.startsWith("?")).map(a => { const name = a.file.slice(1); a.file = ""; return [name, a]; }); // pedem-se a seguir
-      if (typeof data.name === "string") made.model.project = data.name; open(made.model); save();
+      if (typeof data.name === "string") made.model.project = data.name; replace(made.model);
       if (asked.length && await findFiles()) { // já se sabe o tamanho das imagens: faz-se outra vez, com as medidas certas
         for (const [name, a] of asked) if (a.file) known[name] = { file: a.file, size: [a.w, a.h] };
         made = make();
         if (made.problems.length) return showProblems(made.problems);
-        if (typeof data.name === "string") made.model.project = data.name; open(made.model); save();
+        if (typeof data.name === "string") made.model.project = data.name; replace(made.model);
       }
       if (made.warnings.length) notice(made.warnings[0], 12000);
       return;
     } else {
-      const model = Model.upgrade(data, lang), assets = Object.values(model.assets), near = file ? await easytp.near(file, assets.map(a => a.path)).catch(() => ({})) : {};
+      const model = (data.kind === "3d" ? Model3D : Model).upgrade(data, lang), assets = Object.values(model.assets), near = file ? await easytp.near(file, assets.map(a => a.path)).catch(() => ({})) : {};
       for (const a of assets) a.file = near[a.path] ?? "";
-      open(model);
+      replace(model);
     }
-    save(); await findFiles();
+    await findFiles();
   } catch { notice(L("Esse ficheiro não é um jogo desta ferramenta.", "That file isn't a game from this tool.")); }
+}
+/** Uma descrição curta de um jogo em 3D (ver RECIPE3D.md). */
+async function openRecipe3d(data) {
+  const made = Recipe3D.read(data, (pt, en) => lang === "pt" ? pt : en);
+  if (made.problems.length) return showProblems(made.problems);
+  if (typeof data.name === "string") made.model.project = data.name;
+  replace(made.model);
+  if (made.warnings.length) notice(made.warnings[0], 12000);
 }
 /** O que está mal numa descrição, pronto a devolver a quem a escreveu. */
 function showProblems(problems) {
@@ -110,7 +119,9 @@ async function findFiles() {
 
 // ---------- criar o projeto ----------
 async function iconOf(side = 128) {
-  const frame = M().player.anims.idle.frames[0], [w, h] = Assets.size(frame), canvas = el("canvas", { width: side, height: side }), g = canvas.getContext("2d");
+  const canvas = el("canvas", { width: side, height: side }), g = canvas.getContext("2d");
+  if (is3d()) { g.fillStyle = "#a9e0d4"; g.beginPath(); g.roundRect(0, 0, side, side, side * .19); g.fill(); Paint3D.thumb(g, M().player, side); return new Promise(resolve => canvas.toBlob(resolve, "image/png")); }
+  const frame = M().player.anims.idle.frames[0], [w, h] = Assets.size(frame);
   g.scale(side / 128, side / 128);
   g.fillStyle = "#a9e0d4"; g.beginPath(); g.roundRect(0, 0, 128, 128, 24); g.fill(); g.imageSmoothingEnabled = M().smooth;
   await Assets.bitmap(Assets.get(frame.image));
@@ -119,7 +130,7 @@ async function iconOf(side = 128) {
 }
 /** O que se leva e para que plataformas: { base, platforms }, ou null se a pessoa desistir. */
 function askTarget() {
-  const list = Targets.list(L), names = Targets.names(L), chosen = Object.assign({ base: "ready", platforms: ["windows", "web"], tests: true }, askTarget.last);
+  const list = Targets.list(L, is3d()), names = Targets.names(L), chosen = Object.assign({ base: "ready", platforms: ["windows", "web"], tests: true }, askTarget.last); if (!list.some(([id]) => id === chosen.base)) chosen.base = is3d() ? "godot3d" : "godot";
   return new Promise(resolve => {
     const platforms = el("div", { className: "platforms" }), hint = el("p", { className: "hint", id: "platform-hint" }), go = el("button", { value: "ok", className: "main" }, L("Exportar", "Export"));
     const tests = el("label", { className: "check" }, el("input", { type: "checkbox", name: "tests", checked: chosen.tests, onchange: e => { chosen.tests = e.target.checked; } }), el("span", {}, L("Levar também os testes: no GitHub, cada mudança é confirmada sozinha", "Take the tests too: on GitHub, each change is checked by itself")));
@@ -144,7 +155,7 @@ async function create() {
   if (!await findFiles()) return;
   const target = await askTarget();
   if (!target) return;
-  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: lang === "pt" ? "pt" : "en", example: false, windows: Boolean(globalThis.SITE) && on("windows"), web: on("web"), tests: base === "ready" && on("web") && target.tests };
+  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: lang === "pt" ? "pt" : "en", example: false, [is3d() ? "windows3d" : "windows"]: Boolean(globalThis.SITE) && on("windows"), web: on("web"), tests: base === "ready" && on("web") && target.tests };
   let files = {};
   if (base === "ready") {
     notice(L("A juntar o jogo...", "Putting the game together..."), 60000);
@@ -154,9 +165,9 @@ async function create() {
     } catch (e) { return notice(L("Não consegui exportar: ", "The export failed: ") + e.message); }
     notice("");
   } else {
-    files = base === "pygame" ? Pygame.build(model) : { ...Godot.build(model), ...Targets.presets(platforms) };
+    files = base === "pygame" ? Pygame.build(model) : { ...(is3d() ? Godot3D : Godot).build(model), ...Targets.presets(platforms) };
     for (const a of Object.values(model.assets)) files[a.path] = { file: a.file };
-    files["assets/icon.png"] = await iconOf(base === "godot" ? 512 : 128); // o Android quer um grande
+    files["assets/icon.png"] = await iconOf(base === "pygame" ? 128 : 512); // o Android quer um grande
   }
   // Assim qualquer uma destas pastas se pode voltar a abrir aqui. Na versão pronta a jogar não vai, porque é para dar a outras pessoas.
   if (base !== "ready") files["platformer.json"] = JSON.stringify(model, (key, value) => key === "file" ? undefined : value);
@@ -166,9 +177,55 @@ async function create() {
 
 function open(model) {
   App.model = model; Assets.use(model); App.last = snapshot(); App.past = []; App.future = [];
+  layTabs();
   for (const [id, [, make]] of Object.entries(TABS())) { $(id).replaceChildren(); App.tabs[id] = make($(id)); }
-  go(App.tab); App.last = snapshot(); status();
+  go(TABS()[App.tab] ? App.tab : "player"); App.last = snapshot(); status();
 }
+/** As abas do tipo de jogo que está aberto. */
+function layTabs() {
+  const kind = is3d() ? "3d" : "2d", ids = Object.keys(TABS());
+  for (const b of $("kinds").children) b.setAttribute("aria-pressed", String(b.value === kind));
+  if (layTabs.kind === kind) return;
+  layTabs.kind = kind; App.tabs = {};
+  $("tabs").replaceChildren(...ids.map(id => button(TABS()[id][0], () => go(id), "", { role: "tab", id: `tab-${id}`, "aria-controls": id, onkeydown: event => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length]; go(next); $(`tab-${next}`).focus(); } } })));
+  $("view-tabs").replaceChildren(...ids.map(id => el("main", { id, role: "tabpanel", "aria-labelledby": `tab-${id}`, className: id === "levels" ? "wide" : id === "sounds" ? "plain" : "studio" })));
+}
+
+// ---------- 2D ou 3D: são projetos à parte, e um nunca se transforma no outro ----------
+const kindPicture = three => { const c = el("canvas", { width: 320, height: 180, "aria-hidden": "true" }), g = c.getContext("2d"), w = Model3D.WORLDS.forest;
+  if (three) { Paint3D.sky(g, 320, 180, w); const l = Model3D.create("en"); Paint3D.level(g, Paint3D.view({ yaw: .5, pitch: .62, scale: 27, x: 100, y: 78 }), ["..222..", ".1222~.", ".1111~.", ".11111.", "..111.."], w, [{ thing: l.exit, x: 3, y: 2, z: 0 }, { thing: l.player, x: 2, y: 1, z: 3 }, { thing: l.coin, x: 4, y: 1, z: 3 }, { thing: l.enemies[0], x: 3, y: 1, z: 2 }, { thing: l.props[3], x: 1, y: 1, z: 1 }], { grid: false }); return c; }
+  const flat = Model.create("en"), world = flat.worlds[0], pictures = [world.sky, world.far, world.near, world.tiles, "walker", "coin", "player", "exit"].map(id => Assets.image(id === "player" ? Assets.hero("sprout") : Model.BUILTIN[id]));
+  Promise.all(pictures.map(p => p?.decode().catch(() => {}))).then(() => { const [sky, far, near, tiles, walker, coin, player, exit] = pictures; g.imageSmoothingEnabled = false; for (const p of [sky, far, near]) g.drawImage(p, 0, 0, 320, 180); const put = (img, n, i, x, y, k = 2) => g.drawImage(img, img.naturalWidth / n * i, 0, img.naturalWidth / n, img.naturalHeight, x, y - img.naturalHeight * k, img.naturalWidth / n * k, img.naturalHeight * k); for (let x = 0; x < 10; x++) { if (x === 6) continue; g.drawImage(tiles, 32, 32, 16, 16, x * 32, 148, 32, 32); } for (let x = 3; x < 6; x++) g.drawImage(tiles, x === 3 ? 16 : x === 5 ? 48 : 32, 64, 16, 16, x * 32, 84, 32, 32); put(player, 17, 0, 44, 148); put(walker, 2, 0, 140, 148); put(coin, 4, 0, 100, 80); put(coin, 4, 0, 144, 80); put(exit, 2, 0, 250, 148); }).catch(() => {});
+  return c; };
+const freshModel = three => three ? Model3D.create(lang) : Model.create(lang);
+/** Começar um projeto: em 2D ou em 3D. Devolve "2d", "3d" ou null. */
+function askKind(first = false) {
+  return new Promise(resolve => {
+    const card = (value, title, text, three) => el("button", { value, className: "kind" }, kindPicture(three), el("b", {}, title), el("span", {}, text));
+    const dialog = el("dialog", { className: "kinds" }, el("form", { method: "dialog" }, el("h2", {}, first ? L("Que jogo vais fazer?", "What game will you make?") : L("Começar um jogo novo", "Start a new game")),
+      el("div", { className: "cards2" }, card("2d", "2D", L("Visto de lado, em pixel art. Também dá para o fazer de um desenho.", "Seen from the side, in pixel art. You can also make it from a drawing."), false), card("3d", "3D", L("Anda-se para todos os lados, com a câmara atrás.", "Walk in every direction, with the camera behind."), true)),
+      el("p", { className: "hint" }, L("São dois tipos de projeto à parte: um não se transforma no outro. Podes ter um de cada.", "They are two separate kinds of project: one doesn't turn into the other. You can have one of each.")), !first && el("div", { className: "bar" }, el("button", { value: "" }, L("Cancelar", "Cancel")))));
+    if (first) dialog.addEventListener("cancel", event => event.preventDefault());
+    dialog.addEventListener("close", () => { dialog.remove(); resolve(dialog.returnValue || null); });
+    document.body.append(dialog); dialog.showModal();
+  });
+}
+/** Trocar entre 2D e 3D: abre o projeto do outro tipo, ou pergunta se se começa um. O que está aberto fica guardado. */
+async function switchKind(kind) {
+  const three = kind === "3d"; if (three === is3d()) return;
+  settle(); stopPlaying();
+  const other = App.other, name = three ? "3D" : "2D", now = three ? "2D" : "3D";
+  const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, other ? L("Passar para o teu projeto em {name}?", "Go to your {name} project?", { name }) : L("Começar um projeto novo em {name}?", "Start a new {name} project?", { name })),
+    el("p", {}, L("O 2D e o 3D são projetos à parte, por isso este não é convertido. O teu jogo em {now} fica guardado tal como está, e voltas a ele no botão {now}.", "2D and 3D are separate projects, so this one isn't converted. Your {now} game stays saved just as it is, and the {now} button brings you back to it.", { now })),
+    el("div", { className: "bar" }, el("button", { value: "go", className: "main" }, other ? L("Abrir o meu projeto", "Open my project") : L("Começar em {name}", "Start in {name}", { name })), other && el("button", { value: "new" }, L("Começar outro do zero", "Start another from scratch")), el("button", { value: "" }, L("Ficar aqui", "Stay here")))));
+  const answer = await new Promise(resolve => { dialog.addEventListener("close", () => { dialog.remove(); resolve(dialog.returnValue); }); document.body.append(dialog); dialog.showModal(); });
+  if (!answer) return;
+  const next = answer === "go" && other ? other : freshModel(three);
+  App.other = M(); open(next); save(); await findFiles();
+}
+/** Abre um projeto novo no lugar do que há do mesmo tipo. O do outro tipo fica como está. */
+function replace(model) { if (App.model && is3d(model) !== is3d()) App.other = M(); open(model); save(); }
+
 function go(tab) {
   settle();
   App.tab = tab;
@@ -179,20 +236,24 @@ function go(tab) {
 
 easytp.ready.then(({ lang: wanted, draft }) => {
   lang = ["pt", ...LANGS].includes(wanted) ? wanted : "en"; document.documentElement.lang = lang === "pt" ? "pt-PT" : lang;
-  const ids = Object.keys(TABS());
-  $("tabs").replaceChildren(...ids.map(id => button(TABS()[id][0], () => go(id), "", { role: "tab", id: `tab-${id}`, "aria-controls": id, onkeydown: event => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length]; go(next); $(`tab-${next}`).focus(); } } })));
-  $("view-tabs").replaceChildren(...ids.map(id => el("main", { id, role: "tabpanel", "aria-labelledby": `tab-${id}`, className: id === "levels" ? "wide" : id === "sounds" ? "plain" : "studio" })));
+  $("kinds").setAttribute("aria-label", L("Tipo de jogo", "Kind of game"));
+  $("kinds").replaceChildren(...["2d", "3d"].map(kind => button(kind.toUpperCase(), () => switchKind(kind), "", { value: kind })));
   const names = { undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), help: L("Tutorial", "Tutorial"), try: L("Experimentar", "Try it"), create: L("Exportar", "Export"), "game-stop": L("Voltar a editar", "Back to editing"), "game-again": L("Recomeçar", "Restart") };
   for (const [id, text] of Object.entries(names)) $(id).append(text);
   let saved = null, seen;
-  try { saved = draft && Model.upgrade(JSON.parse(draft), lang); if (saved) { seen = saved.seen; delete saved.seen; } } catch { /* um rascunho estragado não impede de começar */ }
-  open(saved || Model.create(lang));
+  try { const old = draft && JSON.parse(draft), up = one => one && (one.kind === "3d" ? Model3D : Model).upgrade(one, lang), other = old?.other;
+    if (old) delete old.other;
+    saved = up(old); if (saved) { seen = saved.seen; delete saved.seen; }
+    try { App.other = up(other) || null; } catch { /* um projeto estragado não estraga o outro */ } } catch { /* um rascunho estragado não impede de começar */ }
+  open(saved || freshModel(false));
+  if (!saved) askKind(true).then(kind => { if (kind === "3d") open(freshModel(true)); save(); if (go.ready) Tutorial.visit(); });
   let looking = Boolean(saved);
   if (saved) findFiles().finally(() => { looking = false; });
   go.ready = true;
   Tutorial.setup({ button: $("help"), lang, key: "platformer-tutorial", page: () => App.tab, steps: tutorialSteps, seen, save, blocked: () => looking || !$("game").hidden,
     changed: on => { if (!on) notice(L("Tutorial desligado. Liga-o outra vez quando quiseres.", "Tutorial off. Turn it on again whenever you like.")); },
     face(g, step) { // quem fala é o boneco da pessoa
+      if (is3d()) { Paint3D.thumb(g, M().player, 24, App.clock); return; }
       const { idle, win } = M().player.anims, frame = Assets.frameAt(step % 2 || !win?.frames.length ? idle : win, App.clock);
       if (frame) Assets.draw(g, frame, 12, 24, { scale: Math.min(1, 24 / Math.max(...Assets.size(frame))) });
     } });
@@ -203,11 +264,11 @@ easytp.ready.then(({ lang: wanted, draft }) => {
   $("file").onclick = () => {
     const pasted = el("textarea", { rows: 4, spellcheck: false, placeholder: "{ … }", "aria-label": L("O texto do jogo", "The game's text") });
     const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Abrir ou recomeçar", "Open or start over")), el("p", {}, L("O que tens agora é substituído. Se ainda o quiseres, exporta-o primeiro para Godot ou Pygame: fica lá um platformer.json que podes abrir aqui.", "What you have now is replaced. If you still want it, export it to Godot or Pygame first: they include a platformer.json you can open here.")),
-      el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um ficheiro", "Open a file")), el("button", { value: "new" }, L("Começar do exemplo", "Start from the example")), el("button", { value: "" }, L("Cancelar", "Cancel"))),
+      el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um ficheiro", "Open a file")), el("button", { value: "new" }, L("Jogo novo", "New game")), el("button", { value: "" }, L("Cancelar", "Cancel"))),
       el("p", {}, L("Uma IA escreveu-te o jogo? Abre o ficheiro que ela te deu, ou cola aqui o texto.", "Did an AI write your game? Open the file it gave you, or paste the text here."), globalThis.SITE && [" ", el("a", { href: "https://claude.ai/customize/plugins/id/35d8e358-7fca-4007-9054-a715f9166ed2%40anthropic-plugin-directory?via=directory", target: "_blank", rel: "noopener" }, L("Fazer com o Claude", "Make it with Claude"))]), pasted, el("div", { className: "bar" }, el("button", { value: "paste" }, L("Abrir o texto colado", "Open the pasted text")))));
     dialog.addEventListener("close", async () => {
       dialog.remove();
-      if (dialog.returnValue === "new") { open(Model.create(lang)); save(); }
+      if (dialog.returnValue === "new") { const kind = await askKind(); if (kind) replace(freshModel(kind === "3d")); }
       if (dialog.returnValue === "open") { const [file] = await pickFiles("game"); if (file) openText(await (await fetch(easytp.url(file.file))).text(), file.file); }
       if (dialog.returnValue === "paste") openText(pasted.value);
     });

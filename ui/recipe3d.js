@@ -1,0 +1,125 @@
+"use strict";
+// Transforma uma descrição curta de um jogo em 3D (ver RECIPE3D.md) no jogo completo. É igual na interface e no comando.
+globalThis.Recipe3D = (() => {
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v), camel = key => key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+const BEHAVIOURS = ['walk', 'fly', 'still', 'chase'], KINDS = { enemies: 'enemy', props: 'prop', traps: 'trap' };
+const FIELDS = {
+    player: ['health', 'speed', 'jump', 'jump_time', 'extra_jumps', 'safe_time', 'size'],
+    enemies: ['name', 'health', 'speed', 'sight', 'stompable', 'damage', 'shoots', 'every', 'boss', 'phases', 'rage', 'radius', 'height', 'size'],
+    props: ['name', 'solid', 'breaks', 'moves', 'speed', 'pause', 'w', 'h', 'd', 'size'],
+    traps: ['name', 'damage', 'launch', 'moves', 'speed', 'time_on', 'time_off', 'w', 'h', 'd', 'size'],
+    worlds: ['name', 'ground', 'ground2', 'side', 'deep', 'water', 'sky_top', 'sky_low', 'hills', 'sun']
+};
+/** { model, problems, warnings }. locate(caminho) diz onde está um .glb, ou null; sem ele, o modelo escolhe-se depois na interface. */
+function read(recipe, say, locate = null) {
+    const problems = [], warnings = [], bad = (where, pt, en) => { problems.push(`${where}: ${say(pt, en)}`); };
+    if (!isObject(recipe)) return { problems: [say('a descrição tem de ser um objeto {...}', 'the recipe must be an object {...}')], warnings };
+    const only = (where, value, known) => {
+        if (!isObject(value)) { bad(where, 'tem de ser um objeto {...}', 'must be an object {...}'); return false; }
+        for (const key of Object.keys(value)) if (!known.includes(key)) bad(`${where}.${key}`, `não existe. Podes usar: ${known.join(', ')}`, `doesn't exist. You can use: ${known.join(', ')}`);
+        return true;
+    };
+    const oneOf = (where, value, list) => list.includes(value) || (bad(where, `tem de ser ${list.join(', ')}`, `must be ${list.join(', ')}`), false);
+    only('recipe', recipe, ['kind', 'name', 'description', 'language', 'hero', 'world', 'player', 'enemies', 'props', 'traps', 'worlds', 'coin', 'exit', 'checkpoint', 'levels', 'style']);
+    const language = recipe.language ?? 'pt'; oneOf('language', language, ['pt', 'en', 'es', 'fr', 'de']);
+    const model = Model3D.create(language), hex = v => /^#[0-9a-f]{6}$/i.test(v);
+    function simple(where, target, value, keys) {
+        for (const key of keys) if (value[key] !== undefined) {
+            const before = target[camel(key)], now = value[key];
+            if (typeof before !== typeof now || typeof now === 'number' && (!Number.isFinite(now) || now < 0)) bad(`${where}.${key}`, `tem de ser do tipo ${typeof before}`, `must be a ${typeof before}`);
+            else if (typeof before === 'string' && before[0] === '#' && !hex(now)) bad(`${where}.${key}`, 'tem de ser uma cor como #ff8800', 'must be a color like #ff8800');
+            else target[camel(key)] = now;
+        }
+    }
+    /** figure, colors e model: como uma coisa é. */
+    function look(where, target, value) {
+        if (value.figure !== undefined && oneOf(`${where}.figure`, value.figure, Object.keys(Figures.LIST))) { target.figure = value.figure; target.colors = {}; }
+        const slots = Object.keys(Figures.LIST[target.figure].colors);
+        if (value.colors !== undefined && only(`${where}.colors`, value.colors, slots)) for (const [slot, color] of Object.entries(value.colors)) hex(color) ? target.colors[slot] = color : bad(`${where}.colors.${slot}`, 'tem de ser uma cor como #ff8800', 'must be a color like #ff8800');
+        if (value.model !== undefined) {
+            if (typeof value.model !== 'string' || !/\.glb$/i.test(value.model)) return bad(`${where}.model`, 'tem de ser um ficheiro .glb', 'must be a .glb file');
+            if (!locate) return void warnings.push(say(`Escolhe tu o ficheiro ${value.model}, em “Usar um modelo meu”.`, `Choose the file ${value.model} yourself, in “Use my own model”.`));
+            const file = locate(value.model); if (!file) return bad(`${where}.model`, `não encontro ${value.model}`, `can't find ${value.model}`);
+            const known = Object.values(model.assets).find(a => a.file === file), base = value.model.split(/[\\/]/).pop(), id = known?.id ?? Model.slug(base.replace(/\.glb$/i, ''), Object.keys(model.assets));
+            model.assets[id] ??= { id, kind: 'model', name: base, from: base, path: `assets/models/${id}.glb`, file }; target.model = id;
+        }
+    }
+    const LOOK = ['figure', 'colors', 'model'];
+
+    // ---------- personagem ----------
+    if (recipe.hero !== undefined && oneOf('hero', recipe.hero, Figures.HEROES)) { model.hero = recipe.hero; model.player.figure = recipe.hero; }
+    if (recipe.player !== undefined && only('player', recipe.player, [...FIELDS.player, ...LOOK, 'attack', 'dash'])) {
+        simple('player', model.player, recipe.player, FIELDS.player); look('player', model.player, recipe.player);
+        for (const move of ['attack', 'dash']) if (recipe.player[move] === false) model.player.moves = model.player.moves.filter(m => m.id !== move); else if (recipe.player[move] !== undefined && recipe.player[move] !== true) bad(`player.${move}`, 'tem de ser true ou false', 'must be true or false');
+        if (!(model.player.jumpTime > .1)) bad('player.jump_time', 'tem de ser mais do que 0.1', 'must be more than 0.1');
+    }
+    // ---------- listas: from diz de qual se parte ----------
+    for (const [key, type] of Object.entries(KINDS)) if (recipe[key] !== undefined && only(key, recipe[key], Object.keys(recipe[key] ?? {}))) for (const [id, value] of Object.entries(recipe[key])) {
+        const where = `${key}.${id}`;
+        if (!only(where, value, ['from', ...FIELDS[key], ...LOOK, ...(type === 'enemy' ? ['behaviour'] : [])])) continue;
+        const known = model[key].map(t => t.id), start = value.from ?? (known.includes(id) ? id : known[0]); if (!oneOf(`${where}.from`, start, known)) continue;
+        const own = Model.slug(id); let thing = model[key].find(t => t.id === own);
+        if (!thing) model[key].push(thing = { ...structuredClone(model[key].find(t => t.id === start)), id: own, name: id });
+        look(where, thing, value); simple(where, thing, value, FIELDS[key]);
+        if (value.behaviour !== undefined && oneOf(`${where}.behaviour`, value.behaviour, BEHAVIOURS)) thing.behaviour = BEHAVIOURS.indexOf(value.behaviour);
+    }
+    for (const key of ['coin', 'exit', 'checkpoint']) if (recipe[key] !== undefined && only(key, recipe[key], [...LOOK, 'size'])) { look(key, model[key], recipe[key]); simple(key, model[key], recipe[key], ['size']); }
+    if (recipe.worlds !== undefined && only('worlds', recipe.worlds, Object.keys(recipe.worlds ?? {}))) for (const [id, value] of Object.entries(recipe.worlds)) {
+        if (!only(`worlds.${id}`, value, ['from', ...FIELDS.worlds])) continue;
+        const own = Model.slug(id), start = model.worlds.find(w => w.id === (value.from ?? own)) ?? model.worlds[0]; let world = model.worlds.find(w => w.id === own);
+        if (!world) model.worlds.push(world = { ...start, id: own, name: id });
+        simple(`worlds.${id}`, world, value, FIELDS.worlds);
+    }
+    if (recipe.style !== undefined && only('style', recipe.style, ['button', 'chosen', 'text', 'border', 'border_width', 'radius'])) simple('style', model.style, recipe.style, ['button', 'chosen', 'text', 'border', 'border_width', 'radius']);
+    const worlds = model.worlds.map(w => w.id), first = recipe.world !== undefined ? Model.slug(recipe.world) : 'forest'; if (oneOf('world', first, worlds)) for (const s of Object.values(model.screens)) if (s.background.kind === 'world') s.background.world = first;
+
+    // ---------- níveis ----------
+    if (recipe.levels !== undefined) {
+        if (!Array.isArray(recipe.levels) || !recipe.levels.length) bad('levels', 'tem de ser uma lista com um nível ou mais', 'must be a list with one or more levels');
+        else model.levels = recipe.levels.map((l, i) => {
+            const where = `levels[${i}]`, empty = Model3D.level('', first, ['1'], ['P']);
+            if (!only(where, l, ['title', 'world', 'heights', 'map', 'legend', 'things'])) return empty;
+            const rows = key => Array.isArray(l[key]) && l[key].length && l[key].every(r => typeof r === 'string') ? l[key] : (bad(`${where}.${key}`, 'tem de ser uma lista de linhas', 'must be a list of rows'), null), heights = rows('heights'), map = rows('map'); if (!heights || !map) return empty;
+            const world = l.world !== undefined ? Model.slug(l.world) : first; oneOf(`${where}.world`, world, worlds);
+            const out = Model3D.level(l.title ?? String(i + 1), world, heights, []), width = out.tiles[0].length, letters = structuredClone(Model3D.LETTERS);
+            heights.forEach((row, z) => [...row].forEach((c, x) => { if (!/[.~1-9a-u]/.test(c)) bad(`${where}.heights`, `na linha ${z + 1}, coluna ${x + 1} há um “${c}”. Só pode haver ., ~, 1 a 9 e a a u`, `row ${z + 1}, column ${x + 1} has a “${c}”. Only ., ~, 1 to 9 and a to u are allowed`); }));
+            if (map.length > heights.length || map.some(r => r.length > width)) bad(`${where}.map`, `tem de caber em heights: ${width} de largura e ${heights.length} linhas`, `must fit inside heights: ${width} wide and ${heights.length} rows`);
+            const NEAR = ['use', 'y', 'dx', 'dy', 'dz', 'w', 'd', 'to', 'delay'];
+            /** Uma coisa: o nome dela, ou { use, y, dx... }. */
+            const thing = (at, value) => {
+                const v = typeof value === 'string' ? { use: value } : value; if (!only(at, v, at.includes('things') ? [...NEAR, 'x', 'z'] : NEAR)) return null;
+                let found = ['player', 'coin', 'exit', 'checkpoint'].includes(v.use) ? { type: v.use } : null;
+                for (const [key, type] of Object.entries(KINDS)) if (!found && model[key].some(t => t.id === Model.slug(v.use ?? ''))) found = { type, ref: Model.slug(v.use) };
+                if (!found) return bad(`${at}.use`, `não conheço “${v.use}”. Há: player, coin, exit, checkpoint, ${Object.keys(KINDS).flatMap(k => model[k].map(t => t.id)).join(', ')}`, `unknown “${v.use}”. There are: player, coin, exit, checkpoint, ${Object.keys(KINDS).flatMap(k => model[k].map(t => t.id)).join(', ')}`), null;
+                const values = {}; for (const key of ['y', 'dx', 'dy', 'dz', 'w', 'd', 'delay']) if (v[key] !== undefined) Number.isFinite(v[key]) ? values[key] = v[key] : bad(`${at}.${key}`, 'tem de ser um número', 'must be a number');
+                if (v.to !== undefined) { const to = { next: -1, end: 0 }[v.to] ?? v.to; Number.isInteger(to) && to <= recipe.levels.length ? values.to = to : bad(`${at}.to`, 'tem de ser "next", "end" ou o número de um nível', 'must be "next", "end" or a level number'); }
+                const t = Model3D.find(model, found); if ((values.dx || values.dy || values.dz) && (found.type === 'prop' || found.type === 'trap') && !t.moves) bad(at, `${v.use} não se mexe. Põe "moves": true nele, em ${found.type}s`, `${v.use} doesn't move. Give it "moves": true, in ${found.type}s`);
+                return { ...found, values };
+            };
+            if (l.legend !== undefined && only(`${where}.legend`, l.legend, Object.keys(l.legend ?? {}))) for (const [letter, value] of Object.entries(l.legend)) { if ([...letter].length !== 1 || '.~ '.includes(letter)) bad(`${where}.legend.${letter}`, 'tem de ser uma letra só', 'must be a single letter'); const found = thing(`${where}.legend.${letter}`, value); if (found) letters[letter] = found; }
+            map.forEach((row, z) => [...row].forEach((c, x) => {
+                if (c === '.' || c === ' ') return;
+                const t = letters[c]; if (!t) return bad(`${where}.map`, `na linha ${z + 1}, coluna ${x + 1} há um “${c}”, que não está em legend`, `row ${z + 1}, column ${x + 1} has a “${c}”, which isn't in legend`);
+                out.objects.push(Model3D.blank(t.type, t.ref, x, z, t.values));
+            }));
+            if (l.things !== undefined) (Array.isArray(l.things) ? l.things : (bad(`${where}.things`, 'tem de ser uma lista', 'must be a list'), [])).forEach((v, n) => { const at = `${where}.things[${n}]`, t = thing(at, v); if (!t) return; if (!Number.isFinite(v.x) || !Number.isFinite(v.z)) return bad(at, 'faltam x e z', 'x and z are missing'); out.objects.push(Model3D.blank(t.type, t.ref, v.x, v.z, t.values)); });
+            for (const o of out.objects) if (o.type === 'prop' && Figures.LIST[Model3D.find(model, o).figure]?.stretch && o.y === null) o.y = (Model3D.ground(out, o.x, o.z) ?? 0) + 1;
+            return out;
+        });
+    }
+    // ---------- o que não deixa o jogo existir, e o que parece engano ----------
+    const TEXTS = { one_player: ['tem de haver um P, e só um', 'there must be exactly one P'], one_goal: ['falta uma saída, F', 'an exit, F, is missing'], no_ground: ['falta o chão', 'there is no ground'], bad_exit: ['uma saída leva a um nível que não existe', 'an exit leads to a missing level'] };
+    if (!problems.length) for (const [key, { n }] of Model3D.problems(model)) bad(`levels[${n - 1}]`, ...TEXTS[key]);
+    if (!problems.length) model.levels.forEach((l, i) => {
+        const names = { coin: ['à moeda', 'the coin'], exit: ['à saída', 'the exit'], checkpoint: ['ao ponto de controlo', 'the checkpoint'] };
+        for (const o of l.objects) {
+            const spot = say(`coluna ${o.x + 1}, linha ${o.z + 1}`, `column ${o.x + 1}, row ${o.z + 1}`), y = Model3D.ground(l, Math.round(o.x), Math.round(o.z));
+            if (o.type !== 'prop' && o.type !== 'coin' && o.y === null && y === null && !(o.type === 'enemy' && Model3D.find(model, o).behaviour === 1)) problems.push(`levels[${i}]: ${say(`${o.ref || o.type} não tem chão por baixo (${spot})`, `${o.ref || o.type} has no ground under it (${spot})`)}`);
+        }
+        if (l.tiles.length * l.tiles[0].length <= 6400) for (const o of Model3D.missed(model, l)) warnings.push(`levels[${i}]: ${say(`não se chega ${names[o.type][0]} da coluna ${o.x + 1}, linha ${o.z + 1}`, `${names[o.type][1]} at column ${o.x + 1}, row ${o.z + 1} can't be reached`)}`);
+    });
+    if (problems.length) return { problems, warnings };
+    return { model, problems, warnings };
+}
+return { read };
+})();
