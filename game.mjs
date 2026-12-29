@@ -76,7 +76,7 @@ function load(file) {
     if (result.problems.length) stop(result.problems.map(text => `${say('erro', 'error')}  ${text}`).join('\n'));
     const { model } = result, text = JSON.stringify({ ...model, assets: 0 });
     model.assets = Object.fromEntries(Object.entries(model.assets).filter(([id]) => text.includes(`"${id}"`)));
-    return { recipe, warnings: result.warnings, model, folder: path.dirname(path.resolve(file)) };
+    return { recipe, model, folder: path.dirname(path.resolve(file)) };
 }
 function write(target, files) {
     for (const [name, data] of Object.entries(files)) {
@@ -127,7 +127,7 @@ async function main() {
     let { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
     if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, /^3d$/i.test(file ?? '') ? 'RECIPE3D.md' : 'RECIPE.md'), 'utf8'));
     if (command === 'draw') return sketch(file, where ?? 'recipe.json', values);
-    if (command === 'check') { const { model, warnings } = load(file); return console.log(`OK: ${model.levels.length} ${say('níveis', 'levels')}${model.kind === '3d' && !warnings.length ? say('. Chega-se a todas as moedas, pontos de controlo e saídas', '. Every coin, checkpoint and exit can be reached') : ''}`); }
+    if (command === 'check') { const { model } = load(file); return console.log(`OK: ${model.levels.length} ${say('níveis', 'levels')}${model.kind === '3d' && model.levels.every(l => !Model3D.missed(model, l).length) ? say('. Chega-se a todas as moedas, pontos de controlo e saídas', '. Every coin, checkpoint and exit can be reached') : ''}`); }
     if (command === 'new') {
         const drawn = /\.(png|jpe?g)$/i.test(file ?? '');
         if (drawn) { const at = path.join(mkdtempSync(path.join(tmpdir(), 'jogo-')), 'recipe.json'); await sketch(file, at, values, true); file = at; }
@@ -168,7 +168,7 @@ async function main() {
         const old = mark.generated.filter(f => !(f in made) && f !== 'export_presets.cfg' && !f.startsWith('build/') && /^(src|data|assets)\//.test(f) && !f.split('/').includes('..'));
         for (const name of old) rmSync(path.join(target, name), { force: true });
         write(target, { ...made, '.easytp.json': Buffer.from(JSON.stringify({ ...mark, generated: [...new Set([...mark.generated.filter(f => !old.includes(f)), ...Object.keys(made)])] }, null, 2) + '\n') });
-        return console.log(`${target}: ${Object.keys(made).length} ${say('ficheiros escritos', 'files written')}, ${old.length} ${say('apagados', 'deleted')}`), mark.base === 'ready' && mark.options.web ? attempt(path.join(target, 'browser', 'index.html')) : undefined;
+        return console.log(`${target}: ${Object.keys(made).length} ${say('ficheiros escritos', 'files written')}, ${old.length} ${say('apagados', 'deleted')}`), mark.base === 'ready' && mark.options.web ? attempt(path.join(target, 'browser', 'index.html')) : /^godot/.test(mark.base) ? runGodot(target) : undefined;
     }
     stop(say(`Não conheço “${command}”. Há draw, new, try, update, check e help.`, `Unknown “${command}”. There are draw, new, try, update, check and help.`));
 }
