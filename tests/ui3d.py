@@ -115,6 +115,7 @@ def main(playwright, name):
 
         def at(x, y, z):  # onde está um ponto do nível, no ecrã
             page.wait_for_timeout(300)  # até se ter desenhado o que mudou
+            page.evaluate("async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); }")  # numa máquina lenta demora mais
             box = page.locator("#view3d").bounding_box()
             px, py = page.evaluate("([x, y, z]) => { const c = document.getElementById('view3d'), [a, b] = App.tabs.levels.view().at(x, y, z); return [a / c.width, b / c.height]; }", [x, y, z])
             return box["x"] + px * box["width"], box["y"] + py * box["height"]
@@ -130,7 +131,8 @@ def main(playwright, name):
         page.mouse.click(*at(5, 1, 4))
         tools.get_by_role("button", name="Barril").click()
         page.mouse.click(*at(2, 1, 6))
-        assert page.evaluate("[M().levels[3].tiles[3][3], M().levels[3].tiles[5][7], M().levels[3].objects.map(o => o.type + o.ref).join()]") == ["3", "~", "exit,player,coin,propbarril"]
+        made = page.evaluate("[M().levels[3].tiles[3][3], M().levels[3].tiles[5][7], M().levels[3].objects.map(o => o.type + o.ref).join()]")
+        assert made == ["3", "~", "exit,player,coin,propbarril"], made
         # ---------- o botão direito: arrastar roda a vista, um clique apaga ----------
         look_at, tiles = "[App.tabs.levels.state.yaw, App.tabs.levels.state.pitch]", "JSON.stringify(M().levels[3])"
         was, drawn = page.evaluate(look_at), page.evaluate(tiles)
