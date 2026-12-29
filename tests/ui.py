@@ -134,7 +134,12 @@ def tutorial(playwright, name, address, find=lambda page: page):
     page.set_viewport_size({"width": 390, "height": 780})
     for _ in range(5):
         page.wait_for_timeout(600)
-        assert box.evaluate("""d => { const c = d.querySelector(".card").getBoundingClientRect(); return c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight; }"""), title.inner_text()
+        for _ in range(20):  # quando a janela encolhe, o balão desliza para o sítio: numa máquina lenta, demora mais
+            inside = box.evaluate("""d => { const c = d.querySelector(".card").getBoundingClientRect(); return c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight; }""")
+            if inside:
+                break
+            page.wait_for_timeout(250)
+        assert inside, title.inner_text()
         ui.locator("dialog.tutorial .card").click()
         page.wait_for_timeout(500)
     expect(box).to_have_count(0)
