@@ -6,7 +6,9 @@ Don't open the picture, and don't read the help. One command reads the handwriti
 
 `TOOL new drawing.jpg FOLDER --base ready`
 
-It prints the map, the new folder and `OK`. That is the whole job: tell the person to open `browser/index.html`. Only if it warns that it doesn't know a thing, run it again with `--names "red circle=enemy"`. Other options: `--name "Game name"`, and `--base godot` or `--base pygame` for a project to keep programming.
+It prints the map, how many coins and enemies there are, the new folder and `OK`. That is the whole job, also when you were asked to confirm that it works: it already did. Don't play the game yourself or take pictures of it. Tell the person to open `browser/index.html`. Only if it warns that it doesn't know a thing, run it again with `--names "red circle=enemy"`. Other options: `--name "Game name"`, and `--base godot` or `--base pygame` for a project to keep programming.
+
+To move something, change the letters of the `map` in the project's `recipe.json` and run `TOOL update recipe.json FOLDER`: `.` empty, `#` ground, `=` platform, `P` start, `F` exit, `o` coin, `w` enemy that walks, `f` enemy that flies, `^` spikes. In the same file, `"player": { "health": 1 }` makes any fall the end of the game.
 
 ## From an idea
 

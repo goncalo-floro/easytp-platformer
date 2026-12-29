@@ -96,7 +96,7 @@ async function sketch(file, to, values, quiet) {
     if (floor) console.error(say('aviso  o chão não tinha nome: usei a forma comprida que está por baixo', 'warning  the ground had no name: I used the long shape at the bottom'));
     if (odd.length) console.error(say(`aviso  não sei o que são: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Diz com --names "${odd[0][0]}=inimigo"`, `warning  I don't know what these are: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Say it with --names "${odd[0][0]}=enemy"`));
     if (doubts.length) console.error(say(`aviso  li mal: ${doubts.join(', ')}`, `warning  not sure I read: ${doubts.join(', ')}`));
-    const { model } = load(to), { unreachable } = await import('./cli/recipe.mjs'); if (!unreachable(model, model.levels[0], true)) console.log(say('Dá para apanhar tudo e chegar à saída.', 'Everything can be collected, and the exit can be reached.'));
+    const { model } = load(to), { unreachable } = await import('./cli/recipe.mjs'); if (!unreachable(model, model.levels[0], true)) { const all = recipe.levels[0].map.join(''), n = l => all.split(l).length - 1, jump = recipe.player?.jump ?? 3; console.log(say(`Dá para apanhar tudo e chegar à saída, às vezes dando a volta por outra plataforma. ${n('o')} moedas, ${[...'wfpB'].reduce((s, l) => s + n(l), 0)} inimigos, saltos de ${jump} quadrados, 3 corações: cair tira um.`, `Everything can be collected, and the exit can be reached, sometimes by going round another platform. ${n('o')} coins, ${[...'wfpB'].reduce((s, l) => s + n(l), 0)} enemies, jumps of ${jump} tiles, 3 hearts: falling takes one.`)); }
 }
 /** Abre um jogo do browser, joga um bocadinho e diz se está bem. */
 async function attempt(page, must) {
