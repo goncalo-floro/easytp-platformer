@@ -49,13 +49,18 @@ function read(recipe, say, locate = null) {
 
     // ---------- formas só deste jogo ----------
     Figures.use();
-    if (recipe.figures !== undefined && only('figures', recipe.figures, Object.keys(recipe.figures ?? {}))) for (const [id, own] of Object.entries(recipe.figures)) {
+    /** { "mirror": [partes] } faz também o outro lado, e { "ring": 6, "parts": [partes] } repete-as à volta. */
+    const turned = (p, k, side) => { if (!Array.isArray(p)) return p; const o = [...p]; while (o.length < 11) o.push(o.length === 8 ? '' : 0); if (side) { o[2] = -o[2]; o[9] = -o[9]; o[10] = -o[10]; o[8] = String(o[8]).replace(/left|right/, w => w === 'left' ? 'right' : 'left'); return o; } const c = Math.cos(k), s = Math.sin(k); o[2] = +(p[2] * c + p[4] * s).toFixed(3); o[4] = +(p[4] * c - p[2] * s).toFixed(3); o[10] = +(o[10] + k * 180 / Math.PI).toFixed(1); return o; };
+    const many = p => !isObject(p) ? [p] : Array.isArray(p.mirror) ? p.mirror.flatMap(q => [q, turned(q, 0, true)]) : Array.isArray(p.parts) && Number.isInteger(p.ring) && p.ring > 1 && p.ring <= 24 ? Array.from({ length: p.ring }, (_, i) => p.parts.map(q => turned(q, i * 2 * Math.PI / p.ring))).flat() : [p];
+    if (recipe.figures !== undefined && only('figures', recipe.figures, Object.keys(recipe.figures ?? {}))) for (let [id, own] of Object.entries(recipe.figures)) {
         const where = `figures.${id}`;
         if (Figures.BUILTIN.includes(id) || !/^[a-z][a-z0-9_]*$/.test(id)) { bad(where, 'escolhe outro nome, com letras pequenas: este já existe ou não serve', 'choose another name, in small letters: this one exists or is not valid'); continue; }
         if (!only(where, own, ['colors', 'parts'])) continue;
         const colors = isObject(own.colors) ? own.colors : {}, limit = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 60;
         for (const [slot, color] of Object.entries(colors)) if (!hex(color)) bad(`${where}.colors.${slot}`, 'tem de ser uma cor como #ff8800', 'must be a color like #ff8800');
         if (!Array.isArray(own.parts) || !own.parts.length || own.parts.length > 80) { bad(`${where}.parts`, 'tem de ser uma lista com 1 a 80 partes', 'must be a list of 1 to 80 parts'); continue; }
+        own = { ...own, parts: own.parts.flatMap(p => many(p)) };
+        if (own.parts.length > 160) { bad(`${where}.parts`, 'tem partes a mais: 160 no máximo', 'has too many parts: 160 at most'); continue; }
         const wrong = own.parts.findIndex(p => !Array.isArray(p) || p.length < 8 || p.length > 11 || !Figures.SHAPES.includes(p[0]) || !(hex(p[1]) || p[1] in colors) || !p.slice(2, 8).every(limit) || !p.slice(5, 8).every(v => v > 0) || !(p[8] === undefined || p[8] === '' || Figures.TAGS.includes(p[8])) || !p.slice(9).every(v => typeof v === 'number' && Number.isFinite(v)));
         if (wrong >= 0) { bad(`${where}.parts[${wrong}]`, `tem de ser [forma, cor, x, y, z, largura, altura, fundo, nome, inclinação, volta]. Formas: ${Figures.SHAPES.join(', ')}. A cor é uma de colors ou #ff8800. Nomes: ${Figures.TAGS.join(', ')}`, `must be [shape, color, x, y, z, width, height, depth, name, tilt, turn]. Shapes: ${Figures.SHAPES.join(', ')}. The color is one of colors or #ff8800. Names: ${Figures.TAGS.join(', ')}`); continue; }
         (model.figures ??= {})[id] = { colors: { ...colors }, parts: structuredClone(own.parts) };
@@ -95,7 +100,16 @@ function read(recipe, say, locate = null) {
         if (!Array.isArray(recipe.levels) || !recipe.levels.length) bad('levels', 'tem de ser uma lista com um nível ou mais', 'must be a list with one or more levels');
         else model.levels = recipe.levels.map((l, i) => {
             const where = `levels[${i}]`, empty = Model3D.level('', first, ['1'], ['P']);
-            if (!only(where, l, ['title', 'world', 'heights', 'map', 'floors', 'legend', 'things'])) return empty;
+            if (!only(where, l, ['title', 'world', 'ground', 'put', 'heights', 'map', 'floors', 'legend', 'things'])) return empty;
+            if (l.ground !== undefined && l.heights !== undefined) return bad(`${where}.heights`, 'usa ground ou heights, não os dois', 'use ground or heights, not both'), empty;
+            if (l.ground !== undefined) { // retângulos em vez de um mapa: passam a mapa, e o resto é igual
+                const all = [l.ground, ...(Array.isArray(l.floors) ? l.floors.map(f => f?.ground).filter(Boolean) : [])], fine = list => Array.isArray(list) && list.length && list.every(r => Array.isArray(r) && r.length === 5 && r.slice(0, 4).every(Number.isInteger) && r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= 200 && r[1] + r[3] <= 200 && (r[4] === '~' || Number.isInteger(r[4]) && r[4] >= 0 && r[4] <= 30));
+                if (!all.every(fine)) return bad(`${where}.ground`, 'tem de ser uma lista de [x, z, largura, fundo, altura], com números inteiros. A altura vai de 0 a 30, ou é "~"', 'must be a list of [x, z, width, depth, height], in whole numbers. The height goes from 0 to 30, or is "~"'), empty;
+                const size = [0, 1].map(k => Math.max(...all.flat().map(r => r[k] + r[k + 2]))), draw = list => { const grid = Array.from({ length: size[1] }, () => Array(size[0]).fill('.')); for (const [x, z, w, d, h] of list) for (let j = z; j < z + d; j++) for (let i = x; i < x + w; i++) grid[j][i] = h === '~' ? '~' : h ? Model3D.HEIGHTS[h] : '.'; return grid.map(r => r.join('')); };
+                l = { ...l, heights: draw(l.ground), map: l.map ?? ['.'], ...(Array.isArray(l.floors) && { floors: l.floors.map(f => { if (!f?.ground) return f; const { ground, ...rest } = f; return { ...rest, heights: draw(ground) }; }) }) };
+                delete l.ground;
+            }
+            l = { ...l, map: l.map ?? (l.put ? ['.'] : l.map) };
             const rows = key => Array.isArray(l[key]) && l[key].length && l[key].every(r => typeof r === 'string') ? l[key] : (bad(`${where}.${key}`, 'tem de ser uma lista de linhas', 'must be a list of rows'), null), heights = rows('heights'), map = rows('map'); if (!heights || !map) return empty;
             const world = l.world !== undefined ? Model.slug(l.world) : first; oneOf(`${where}.world`, world, worlds);
             const above = l.floors === undefined ? [] : Array.isArray(l.floors) ? l.floors.filter((f, n) => only(`${where}.floors[${n}]`, f, ['heights', 'map', 'thick']) && (Array.isArray(f.heights) && f.heights.every(r => typeof r === 'string') || (bad(`${where}.floors[${n}].heights`, 'tem de ser uma lista de linhas', 'must be a list of rows'), false))) : (bad(`${where}.floors`, 'tem de ser uma lista', 'must be a list'), []);
@@ -122,6 +136,11 @@ function read(recipe, say, locate = null) {
                 out.objects.push(Model3D.blank(t.type, t.ref, x, z, { floor, ...t.values }));
             })));
             if (l.things !== undefined) (Array.isArray(l.things) ? l.things : (bad(`${where}.things`, 'tem de ser uma lista', 'must be a list'), [])).forEach((v, n) => { const at = `${where}.things[${n}]`, t = thing(at, v); if (!t) return; if (!Number.isFinite(v.x) || !Number.isFinite(v.z)) return bad(at, 'faltam x e z', 'x and z are missing'); out.objects.push(Model3D.blank(t.type, t.ref, v.x, v.z, t.values)); });
+            if (l.put !== undefined && only(`${where}.put`, l.put, Object.keys(l.put ?? {}))) for (const [use, places] of Object.entries(l.put)) {
+                const at = `${where}.put.${use}`, t = [...use].length === 1 && letters[use] ? { ...letters[use], values: letters[use].values ?? {} } : thing(at, use); if (!t) continue;
+                if (!Array.isArray(places) || !places.length || !places.every(p => Array.isArray(p) && p.length > 1 && p.length < 6 && p.every(Number.isFinite))) { bad(at, 'tem de ser uma lista de [x, z], [x, z, y] ou [x, z, y, largura, fundo]', 'must be a list of [x, z], [x, z, y] or [x, z, y, width, depth]'); continue; }
+                for (const [x, z, y, w, d] of places) out.objects.push(Model3D.blank(t.type, t.ref, x, z, { ...t.values, ...(y !== undefined && { y }), ...(w !== undefined && { w }), ...(d !== undefined && { d }) }));
+            }
             for (const o of out.objects) if (o.type === 'prop' && Figures.LIST[Model3D.find(model, o).figure]?.stretch && o.y === null) o.y = (Model3D.ground(out, o.x, o.z, o.floor) ?? 0) + 1;
             return out;
         });
