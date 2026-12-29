@@ -43,7 +43,7 @@ Write only what differs from the example game. Menus, camera, physics, options, 
 
 At the top there is also `description`, `hero` (`sprout`, `cat` or `robot`), `language` (`pt`, `en`, `es`, `fr` or `de`), `world` (`forest`, `desert` or `snow`) and `style` for the buttons.
 
-The player turns the camera with the mouse, with Q, E, R and F, with a gamepad or by dragging a finger, and switches between third and first person with V. All of it already exists, and those keys can be changed. `first_person` is the view the game starts in, and `"view_switch": false` keeps it there.
+The player turns the camera by holding the right mouse button, with Q, E, R and F, with a gamepad or by dragging a finger, and switches between third and first person with V. All of it already exists, and those keys can be changed. `first_person` is the view the game starts in, and `"view_switch": false` keeps it there.
 
 ## Levels
 

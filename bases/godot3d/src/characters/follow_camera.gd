@@ -1,6 +1,6 @@
 class_name FollowCamera
 extends Node3D
-## A câmara, atrás do boneco ou nos olhos dele. Quem joga vira-a com o rato, com as teclas, com o analógico direito ou com o dedo, e troca de vista com V.
+## A câmara, atrás do boneco ou nos olhos dele. Quem joga vira-a com o botão direito do rato carregado, com as teclas, com o analógico direito ou com o dedo, e troca de vista com V.
 ## Se ninguém lhe mexer, vai-se virando devagar para onde se anda.
 
 @export var distance := 7.5
@@ -13,18 +13,15 @@ extends Node3D
 
 const EYES := 0.95 ## A altura dos olhos.
 const AHEAD := -0.15 ## Em primeira pessoa começa-se a olhar quase em frente.
-const WAIT := 1.4 ## Os browsers só deixam voltar a prender o rato passado este tempo.
 
 static var _chosen := -1 ## A vista que quem joga escolheu, para o nível seguinte: 0 é a terceira pessoa, 1 a primeira.
-static var _freed := -9999.0 ## Quando se soltou o rato.
 
 var yaw := 0.0
 var pitch := -0.5
 
 var _camera := Camera3D.new()
 var _resting := 0.0 ## Quanto falta para se voltar a virar sozinha.
-var _held := false ## Se o rato está preso ao jogo.
-var _grab := 0.1 ## Quanto falta para tentar prender o rato.
+var _from := Vector2.ZERO ## Onde estava o rato quando se carregou no botão direito.
 var _focus := Vector3.ZERO
 
 @onready var _player: Player = get_parent()
@@ -77,48 +74,33 @@ func turn(by: Vector2) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION: # um dedo a fazer de rato: disso trata o touch.gd
 		return
-	if event is InputEventMouseMotion: # mesmo antes de estar preso
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		turn(event.screen_relative * mouse)
-	elif (event is InputEventMouseButton or event is InputEventKey) and event.pressed and not _held and _grab <= 0.0:
-		_grab = 0.01 # num browser, o rato só se prende depois de uma tecla ou de um clique
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		_hold_mouse(event.pressed)
 	if switches and event.is_action_pressed("view"):
 		switch_view()
 
 
-## Prende o rato, para se poder virar sem ele chegar à borda da janela.
-func _hold_mouse(delta: float) -> void:
-	if _held or _grab <= 0.0 or _on_phone():
+## Enquanto se vira a câmara, o rato fica preso para não chegar à borda do ecrã, e no fim volta ao sítio. Num browser não é preciso.
+func _hold_mouse(hold: bool) -> void:
+	if OS.has_feature("web") or hold == (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
 		return
-	_grab -= delta
-	if _grab <= 0.0 and Time.get_ticks_msec() / 1000.0 - _freed < WAIT:
-		_grab = 0.1
-	elif _grab <= 0.0:
+	if hold:
+		_from = get_viewport().get_mouse_position()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().warp_mouse(_from)
 
 
 ## Nos menus o rato tem de estar solto.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_UNPAUSED:
-		_grab = 0.1
-	elif what == NOTIFICATION_PAUSED or what == NOTIFICATION_EXIT_TREE:
-		if _held:
-			_freed = Time.get_ticks_msec() / 1000.0
-		_held = false
+	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_EXIT_TREE) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-## Num browser, o Esc solta o rato e não chega ao jogo: conta como pausa.
-func _watch_mouse() -> void:
-	var held := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	if _held and not held and OS.has_feature("web"):
-		_freed = Time.get_ticks_msec() / 1000.0
-		get_tree().call_group.call_deferred("pause", "set_paused", true)
-	_held = held
-
-
 func _process(delta: float) -> void:
-	_watch_mouse()
-	_hold_mouse(delta)
 	var stick := Input.get_vector("turn_left", "turn_right", "look_up", "look_down")
 	if stick:
 		turn(stick * Vector2(2.6, 1.6) * delta)

@@ -131,6 +131,21 @@ def main(playwright, name):
         tools.get_by_role("button", name="Barril").click()
         page.mouse.click(*at(2, 1, 6))
         assert page.evaluate("[M().levels[3].tiles[3][3], M().levels[3].tiles[5][7], M().levels[3].objects.map(o => o.type + o.ref).join()]") == ["3", "~", "exit,player,coin,propbarril"]
+        # ---------- o botão direito: arrastar roda a vista, um clique apaga ----------
+        look_at, tiles = "[App.tabs.levels.state.yaw, App.tabs.levels.state.pitch]", "JSON.stringify(M().levels[3])"
+        was, drawn = page.evaluate(look_at), page.evaluate(tiles)
+        page.mouse.move(*at(4, 1, 4))
+        page.mouse.down(button="right")
+        page.mouse.move(at(4, 1, 4)[0] + 90, at(4, 1, 4)[1] + 40, steps=5)
+        page.mouse.up(button="right")
+        turned = page.evaluate(look_at)
+        assert abs(turned[0] - was[0]) > .3 and abs(turned[1] - was[1]) > .1 and page.evaluate(tiles) == drawn, (was, turned)
+        shot("vista-rodada")
+        page.evaluate("([a, b]) => Object.assign(App.tabs.levels.state, { yaw: a, pitch: b })", was)
+        page.mouse.click(*at(6, 1, 6), button="right")
+        assert page.evaluate("M().levels[3].tiles[6][6]") == ".", "um clique com o botão direito apaga"
+        page.locator("#undo").click()
+        assert page.evaluate(tiles) == drawn
         # ---------- uns por cima dos outros: um andar, e plataformas no mesmo quadrado ----------
         press("+ Andar por cima")
         height = page.evaluate("App.tabs.levels.state.height")
@@ -166,13 +181,21 @@ def main(playwright, name):
         page.wait_for_timeout(5000)
         shot("jogo")
         assert page.evaluate("Try.problems") == []
-        if name == "chromium":  # o rato vira a câmara sem ser preciso clicar no jogo
+        if name == "chromium":  # o rato só vira a câmara com o botão direito carregado
             frame = page.locator("#game-box iframe").element_handle().content_frame()
             look = lambda: Image.open(io.BytesIO(page.locator("#game-box iframe").screenshot())).convert("RGB").resize((160, 90))  # noqa: E731
             changed = lambda a, b: sum(max(abs(m - n) for m, n in zip(p, q)) > 40 for p, q in zip(a.getdata(), b.getdata()))  # noqa: E731
+            box = page.locator("#game-box iframe").bounding_box()
+            x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            page.mouse.move(x, y)
+            page.wait_for_timeout(1500)
             before = look()
-            # O rato preso não tem sítio, só quanto andou, e isso o Playwright não sabe fazer
-            frame.evaluate("for (let i = 0; i < 10; i++) document.getElementById('canvas').dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 4, bubbles: true }))")
+            page.mouse.move(x + 300, y + 30, steps=10)
+            page.wait_for_timeout(500)
+            assert changed(before, look()) < 1500, "mexer o rato sem carregar não pode virar a câmara"
+            page.mouse.down(button="right")
+            page.mouse.move(x - 100, y - 10, steps=10)
+            page.mouse.up(button="right")
             page.wait_for_timeout(1500)
             shot("camara")
             moved = changed(before, look())
@@ -182,8 +205,8 @@ def main(playwright, name):
             page.wait_for_timeout(1500)
             shot("primeira-pessoa")
             assert changed(before, look()) > 2500, "V não mudou para a primeira pessoa"
-            assert frame.evaluate("document.pointerLockElement?.id") == "canvas", "a tecla não prendeu o rato"
-            frame.evaluate("document.exitPointerLock()")  # é o que o Esc faz num browser: o jogo pára
+            assert not frame.evaluate("!!document.pointerLockElement"), "o rato tem de ficar solto"
+            page.keyboard.press("Escape", delay=120)
             page.wait_for_timeout(1500)
             shot("pausa")
         press("Voltar a editar")

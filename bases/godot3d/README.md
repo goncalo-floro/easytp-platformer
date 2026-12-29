@@ -9,7 +9,7 @@ Um jogo em 3D. Abre o `project.godot` no Godot 4.3 ou mais recente e carrega em 
 | Setas, ou W A S D | Andar |
 | Espaço | Saltar, e outra vez no ar |
 | J e L | Rodopio e investida, se não as mudaste |
-| O rato, ou Q, E, R e F | Virar a câmara. O Esc solta o rato |
+| Botão direito do rato carregado, ou Q, E, R e F | Virar a câmara |
 | V | Trocar entre primeira e terceira pessoa |
 | Esc ou P | Pausa |
 

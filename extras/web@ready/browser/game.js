@@ -1,7 +1,5 @@
 "use strict";
 // Arranca o jogo. O motor (Godot) e o jogo estão em game.data.js.
-const holdMouse = HTMLCanvasElement.prototype.requestPointerLock; // o browser pode recusar prender o rato, e isso não é um erro do jogo
-if (holdMouse) HTMLCanvasElement.prototype.requestPointerLock = function (...a) { try { holdMouse.apply(this, a)?.catch?.(() => {}); } catch { /* fica solto */ } };
 const NAME = "{{nome}}";
 const say = (pt, en) => /^pt/i.test(navigator.language) ? pt : en;
 const message = document.getElementById("message"), canvas = document.getElementById("canvas");

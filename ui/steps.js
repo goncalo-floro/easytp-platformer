@@ -20,7 +20,7 @@ function tutorialSteps() {
     "3d-levels": [
       [one(".chips"), L("Os teus níveis", "Your levels"), L("Passa-se de um para o outro por esta ordem. Junta os que quiseres.", "They are played in this order. Add as many as you like.")],
       [one(".tools"), L("Escolhe o que vais pôr", "Choose what to place"), L("Primeiro o chão, depois o que fica em cima.", "First the ground, then what goes on it.")],
-      [one("#view3d"), L("E pinta no mapa", "And paint on the map"), L("Carrega ou arrasta. Com Mexer, arrasta no vazio para rodar a vista.", "Click or drag. With Select, drag on empty space to turn the view.")],
+      [one("#view3d"), L("E pinta no mapa", "And paint on the map"), L("Carrega ou arrasta. Arrasta com o botão direito para rodar a vista.", "Click or drag. Drag with the right button to turn the view.")],
       [one(".range"), L("A altura do chão", "The height of the ground"), L("Escolhe-a antes de pintar, ou usa Subir e Descer.", "Choose it before painting, or use Raise and Lower.")],
       [one(".floors"), L("Uns por cima dos outros", "One above another"), L("Junta andares para fazeres pontes, túneis e torres. Os que estão por cima do que escolheste ficam transparentes.", "Add floors to make bridges, tunnels and towers. The ones above the chosen one turn see-through.")],
       [top("try"), L("Experimenta este nível", "Try this level"), L("Aqui, o Experimentar começa no nível que está aberto.", "Here, Try it starts at the open level.")]

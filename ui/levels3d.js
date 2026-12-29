@@ -1,7 +1,7 @@
 "use strict";
 // O editor de níveis em 3D: pinta-se a altura do chão e põem-se as coisas em cima. Vê-se logo de lado, e roda-se à volta.
 function levelEditor3d(root) {
-  const S = { index: 0, floor: 0, tool: { kind: "select" }, height: 1, chosen: null, yaw: .45, zoom: 1, cursor: null, drag: null, missed: new Set(), checked: "" };
+  const S = { index: 0, floor: 0, tool: { kind: "select" }, height: 1, chosen: null, yaw: .45, pitch: .85, zoom: 1, cursor: null, drag: null, missed: new Set(), checked: "" };
   const list = el("div", { className: "chips" }), tools = el("div", { className: "tools" }), canvas = el("canvas", { tabIndex: 0, className: "stage", id: "view3d" }), panel = el("div", { className: "panel" }), hint = el("p", { className: "hint" }), bar = el("div", { className: "bar" });
   root.append(el("div", { className: "center" }, el("div", { className: "bar" }, list), canvas, bar, tools, hint), panel);
   const level = () => M().levels[S.index = Math.min(S.index, M().levels.length - 1)], width = () => level().tiles[0].length, tilesOf = (l = level(), f = S.floor) => f ? l.floors[f - 1].tiles : l.tiles, every = l => [l, ...l.floors], floorName = f => f ? L("{n}.º andar", "Floor {n}", { n: f }) : L("Chão", "Ground"), chosen = () => S.chosen, find = o => Model3D.find(M(), o), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -12,7 +12,7 @@ function levelEditor3d(root) {
     const l = level(), k = devicePixelRatio || 1, w = Math.max(80, canvas.clientWidth) * k, h = Math.max(80, canvas.clientHeight) * k, g = canvas.getContext("2d"), world = M().worlds.find(x => x.id === l.world) ?? M().worlds[0], cols = width(), rows = l.tiles.length;
     if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) { canvas.width = Math.round(w); canvas.height = Math.round(h); }
     Paint3D.sky(g, w, h, world);
-    const tallest = S.tallest, pitch = .85, probe = Paint3D.view({ yaw: S.yaw, pitch, scale: 1 }), corners = [[0, 0], [cols, 0], [0, rows], [cols, rows]].flatMap(([x, z]) => [probe.at(x - .5, 0, z - .5), probe.at(x - .5, tallest, z - .5)]), xs = corners.map(c => c[0]), ys = corners.map(c => c[1]), scale = Math.min(w * .94 / (Math.max(...xs) - Math.min(...xs)), h * .92 / (Math.max(...ys) - Math.min(...ys))) * S.zoom, pan = S.pan ?? [0, 0];
+    const tallest = S.tallest, pitch = S.pitch, probe = Paint3D.view({ yaw: S.yaw, pitch, scale: 1 }), corners = [[0, 0], [cols, 0], [0, rows], [cols, rows]].flatMap(([x, z]) => [probe.at(x - .5, 0, z - .5), probe.at(x - .5, tallest, z - .5)]), xs = corners.map(c => c[0]), ys = corners.map(c => c[1]), scale = Math.min(w * .94 / (Math.max(...xs) - Math.min(...xs)), h * .92 / (Math.max(...ys) - Math.min(...ys))) * S.zoom, pan = S.pan ?? [0, 0];
     view = Paint3D.view({ yaw: S.yaw, pitch, scale, x: w / 2 - (Math.max(...xs) + Math.min(...xs)) / 2 * scale + pan[0] * k, y: h / 2 - (Math.max(...ys) + Math.min(...ys)) / 2 * scale + pan[1] * k });
     const things = [];
     const add = (o, alpha = 1, dx = 0, dy = 0, dz = 0) => { const t = find(o); if (!t) return; const { w: ow, d: od } = Model3D.spread(M(), o), flat = stretches(o); things.push({ o, thing: t, x: o.x + dx + (flat ? (ow - 1) / 2 : 0), y: Model3D.y(l, o) + dy, z: o.z + dz + (flat ? (od - 1) / 2 : 0), w: ow, d: od, turn: o.type === "player" ? Math.PI : 0, alpha }); };
@@ -32,7 +32,7 @@ function levelEditor3d(root) {
     const l = level(), key = JSON.stringify([l.tiles, l.floors, l.objects, M().player, M().props, M().traps]); if (S.checked === key || S.drag) return;
     S.checked = key; S.missed = new Set(l.tiles.length * width() > 3600 ? [] : Model3D.missed(M(), l)); hint.textContent = S.missed.size ? L("O que tem um círculo vermelho está fora do alcance do boneco, pelas minhas contas. Aproxima-o, ou põe uma plataforma pelo caminho.", "What has a red circle is out of the character's reach, by my calculations. Bring it closer, or put a platform on the way.") : HINTS()[S.tool.kind];
   }
-  const HINTS = () => ({ select: L("Carrega numa coisa para a mudar, ou arrasta-a. No vazio, arrastar roda a vista, o botão direito desloca-a e a roda do rato aproxima.", "Click a thing to change it, or drag it. On empty space, dragging turns the view, the right button moves it and the wheel zooms."), ground: L("Pinta o chão com esta altura. O botão direito apaga.", "Paint the ground at this height. Right-click erases."), up: L("Sobe o chão.", "Raises the ground."), down: L("Desce o chão.", "Lowers the ground."), water: L("Quem cai na água perde um coração.", "Falling into the water costs a heart."), erase: L("Tira o chão e o que estiver em cima.", "Removes the ground and what's on it."), object: L("Carrega no mapa para pôr.", "Click on the map to place it.") });
+  const HINTS = () => ({ select: L("Carrega numa coisa para a mudar, ou arrasta-a. O botão direito roda a vista, o do meio desloca-a e a roda do rato aproxima.", "Click a thing to change it, or drag it. The right button turns the view, the middle one moves it and the wheel zooms."), ground: L("Pinta o chão com esta altura. Um clique com o botão direito apaga, e arrastar com ele roda a vista.", "Paint the ground at this height. Right-click erases, and dragging with it turns the view."), up: L("Sobe o chão.", "Raises the ground."), down: L("Desce o chão.", "Lowers the ground."), water: L("Quem cai na água perde um coração.", "Falling into the water costs a heart."), erase: L("Tira o chão e o que estiver em cima.", "Removes the ground and what's on it."), object: L("Carrega no mapa para pôr.", "Click on the map to place it.") });
 
   // ---------- mexer ----------
   const spot = event => { const [x, y] = mouse(event, canvas); return [x, y]; };
@@ -61,19 +61,24 @@ function levelEditor3d(root) {
   canvas.addEventListener("pointerdown", event => {
     canvas.focus(); canvas.setPointerCapture(event.pointerId);
     const p = spot(event), cell = cellAt(p), right = event.button === 2;
-    if (event.button === 1 || right && (S.tool.kind === "select" || !cell)) { const [a, b] = S.pan ?? [0, 0]; S.drag = { pan: [event.clientX - a, event.clientY - b] }; return; }
-    if (S.tool.kind === "select" && !right) { const o = thingAt(p); S.chosen = o ?? null; S.drag = o ? { move: o, from: cell && [cell.x - o.x, cell.z - o.z] } : { turn: [event.clientX, S.yaw] }; drawPanel(); return; }
-    if (!cell) { S.drag = { turn: [event.clientX, S.yaw] }; return; }
-    S.drag = { paint: true, right, last: `${cell.x},${cell.z}` }; paint(cell, right);
+    if (right) { S.drag = { turn: [event.clientX, S.yaw, event.clientY, S.pitch], click: cell ?? true }; return; } // arrastar vira a vista, e só um clique é que apaga
+    if (event.button === 1) { const [a, b] = S.pan ?? [0, 0]; S.drag = { pan: [event.clientX - a, event.clientY - b] }; return; }
+    if (S.tool.kind === "select") { const o = thingAt(p); S.chosen = o ?? null; S.drag = o ? { move: o, from: cell && [cell.x - o.x, cell.z - o.z] } : { turn: [event.clientX, S.yaw, event.clientY, S.pitch] }; drawPanel(); return; }
+    if (!cell) { S.drag = { turn: [event.clientX, S.yaw, event.clientY, S.pitch] }; return; }
+    S.drag = { paint: true, last: `${cell.x},${cell.z}` }; paint(cell, false);
   });
   canvas.addEventListener("pointermove", event => {
     const p = spot(event), cell = cellAt(p); S.cursor = cell ?? null;
     if (S.drag?.pan) S.pan = [event.clientX - S.drag.pan[0], event.clientY - S.drag.pan[1]];
-    if (S.drag?.turn) S.yaw = S.drag.turn[1] - (event.clientX - S.drag.turn[0]) * .008;
+    if (S.drag?.turn) {
+      const [x, yaw, y, pitch] = S.drag.turn;
+      if (Math.hypot(event.clientX - x, event.clientY - y) > 4) S.drag.click = null;
+      if (!S.drag.click) { S.yaw = yaw - (event.clientX - x) * .008; S.pitch = clamp(pitch + (event.clientY - y) * .006, .35, 1.4); }
+    }
     if (S.drag?.move && cell) { const o = S.drag.move, [a, b] = S.drag.from ?? [0, 0]; o.x = clamp(cell.x - Math.round(a), 0, width() - 1); o.z = clamp(cell.z - Math.round(b), 0, level().tiles.length - 1); touch(); }
-    if (S.drag?.paint && cell && S.drag.last !== `${cell.x},${cell.z}`) { S.drag.last = `${cell.x},${cell.z}`; if (S.drag.right || S.tool.type !== "player") paint(cell, S.drag.right); }
+    if (S.drag?.paint && cell && S.drag.last !== `${cell.x},${cell.z}`) { S.drag.last = `${cell.x},${cell.z}`; if (S.tool.type !== "player") paint(cell, false); }
   });
-  for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { if (S.drag) { S.drag = null; drawPanel(); } });
+  for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { if (S.drag) { const c = S.drag.click; if (type === "pointerup" && c?.spot && S.tool.kind !== "select") paint(c, true); S.drag = null; drawPanel(); } });
   canvas.addEventListener("pointerleave", () => { S.cursor = null; });
   canvas.addEventListener("wheel", event => { event.preventDefault(); const r = canvas.getBoundingClientRect(), before = S.zoom, [a, b] = S.pan ?? [0, 0], x = event.clientX - r.left - r.width / 2, y = event.clientY - r.top - r.height / 2; S.zoom = clamp(S.zoom * (event.deltaY < 0 ? 1.12 : .89), .5, 6); const k = S.zoom / before; S.pan = [x - (x - a) * k, y - (y - b) * k]; }, { passive: false });
   canvas.addEventListener("keydown", event => {
