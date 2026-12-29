@@ -47,4 +47,4 @@ shape = SubResource("CylinderShape3D_2")
 script = ExtResource("3_follow_camera_gd")
 distance = 7.5
 follows = 0.7
-hint = "Clica no jogo para virar a câmara com o rato"
+hint = "O rato vira a câmara. {key} troca entre primeira e terceira pessoa."

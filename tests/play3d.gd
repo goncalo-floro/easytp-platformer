@@ -248,6 +248,24 @@ func _rules() -> void:
 	_say(absf(player.camera.yaw - yaw) > 0.5 and player.camera.pitch < pitch - 0.2, "as teclas da câmara viram-na")
 	Input.action_release("turn_right")
 	Input.action_release("look_down")
+	player.camera.switch_view()
+	await _wait(0.2)
+	var eyes := player.camera.global_position.distance_to(player.global_position + Vector3.UP * 0.95)
+	var ahead := -(player.camera._camera.global_basis.z)
+	var from := player.global_position
+	Input.action_press("move_up")
+	await _wait(0.3)
+	Input.action_release("move_up")
+	var went := (player.global_position - from).normalized()
+	_say(player.camera.inside() and eyes < 0.05 and not player._figure.visible, "em primeira pessoa vê-se pelos olhos do boneco")
+	_say(went.dot(Vector3(ahead.x, 0, ahead.z).normalized()) > 0.95, "e anda-se para onde se olha")
+	await _open(2)
+	_say(player.camera.inside(), "a vista escolhida passa para o nível seguinte")
+	Input.parse_input_event(_key(KEY_V))
+	await _wait(0.2)
+	_say(not player.camera.inside() and player._figure.visible, "V volta à terceira pessoa")
+	await _open(1)
+	player.camera.turn(Vector2.ZERO)
 	player.camera.follows = 0.7
 	yaw = player.camera.yaw
 	Input.action_press("move_left")
@@ -318,6 +336,13 @@ func _rules() -> void:
 	player.global_position = (get_tree().current_scene.get_node("Exits").get_child(0) as Node3D).global_position
 	await _wait(1.6)
 	_say(get_tree().current_scene.name == "Won", "a saída do último nível ganha o jogo")
+
+
+func _key(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = true
+	return event
 
 
 func _wait(seconds: float) -> void:

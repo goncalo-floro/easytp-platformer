@@ -7,10 +7,11 @@ const STICK := 24.0
 const FILL := Color(1.0, 0.96, 0.85, 0.45)
 const PRESSED := Color(1.0, 0.85, 0.35, 0.7)
 const LINE := Color(0.17, 0.13, 0.22, 0.6)
+const SMALL: Array[StringName] = [&"pause", &"view"] ## Os de cima, mais pequenos.
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 
 ## Onde fica cada botão, no ecrã de 320 por 180.
-var places := {&"jump": Vector2(296, 152), &"action_1": Vector2(262, 160), &"action_2": Vector2(300, 118), &"pause": Vector2(160, 14)}
+var places := {&"jump": Vector2(296, 152), &"action_1": Vector2(262, 160), &"action_2": Vector2(300, 118), &"pause": Vector2(160, 14), &"view": Vector2(186, 14)}
 
 var _center := Vector2(40, 142)
 var _stick := Vector2.ZERO
@@ -26,7 +27,7 @@ func _ready() -> void:
 			places.erase(action)
 	var more := Wide.extra(self)
 	for action: StringName in places:
-		places[action].x += more / 2.0 if action == &"pause" else more
+		places[action].x += more / 2.0 if action in SMALL else more
 	_board.draw.connect(_draw_buttons)
 	add_child(_board)
 	visible = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
@@ -57,10 +58,14 @@ func _input(event: InputEvent) -> void:
 
 func _press(finger: int, at: Vector2) -> void:
 	for action: StringName in places:
-		if at.distance_to(places[action]) < RADIUS * 1.5:
+		if at.distance_to(places[action]) < (12.0 if action in SMALL else RADIUS * 1.5):
 			_fingers[finger] = action
 			if action == &"pause":
 				get_tree().call_group.call_deferred("pause", "set_paused", true)
+			elif action == &"view":
+				var player: Player = get_tree().get_first_node_in_group("player")
+				if player:
+					player.camera.switch_view()
 			else:
 				Input.action_press(action)
 			_board.queue_redraw()
@@ -76,7 +81,7 @@ func _press(finger: int, at: Vector2) -> void:
 func _lift(finger: int) -> void:
 	var held: Variant = _fingers.get(finger, "")
 	_fingers.erase(finger)
-	if held is StringName and held != &"pause":
+	if held is StringName and held not in SMALL:
 		Input.action_release(held)
 	elif held is String and held == "stick":
 		_stick = Vector2.ZERO
@@ -102,7 +107,7 @@ func _draw_buttons() -> void:
 	_board.draw_circle(_center + _stick * STICK * 0.7, 11.0, PRESSED if _stick else FILL)
 	for action: StringName in places:
 		var center: Vector2 = places[action]
-		var radius := 9.0 if action == &"pause" else RADIUS
+		var radius := 9.0 if action in SMALL else RADIUS
 		_board.draw_circle(center, radius, PRESSED if action in _fingers.values() else FILL)
 		_board.draw_arc(center, radius, 0.0, TAU, 32, LINE, 1.0)
 		match action:
@@ -111,6 +116,10 @@ func _draw_buttons() -> void:
 			&"pause":
 				_board.draw_rect(Rect2(center - Vector2(3.5, 4), Vector2(2.5, 8)), LINE)
 				_board.draw_rect(Rect2(center + Vector2(1, -4), Vector2(2.5, 8)), LINE)
+			&"view": # um olho
+				_board.draw_arc(center + Vector2(0, 4), 7.0, -2.5, -0.64, 12, LINE, 1.5)
+				_board.draw_arc(center - Vector2(0, 4), 7.0, 0.64, 2.5, 12, LINE, 1.5)
+				_board.draw_circle(center, 2.2, LINE)
 			_:
 				_draw_icon(action, center)
 

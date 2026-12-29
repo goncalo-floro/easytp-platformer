@@ -29,7 +29,7 @@ Ao começar escolhes um dos dois. São projetos à parte, e um não se transform
 ![O editor de níveis em 3D](demo/3d-editor.png)
 ![Um jogo em 3D](demo/3d-jogo.png)
 
-No **3D** anda-se para todos os lados, com a câmara atrás. Pinta-se a altura do chão, juntam-se **andares uns por cima dos outros** e põem-se as coisas em cima. O editor avisa do que estiver fora do alcance do boneco. As personagens são feitas de formas simples a que mudas as cores, ou usas os teus modelos `.glb`. Quem joga vira a câmara com o rato, com as teclas, com o comando ou com o dedo. No telemóvel aparece um analógico.
+No **3D** anda-se para todos os lados, com a câmara atrás. Pinta-se a altura do chão, juntam-se **andares uns por cima dos outros** e põem-se as coisas em cima. O editor avisa do que estiver fora do alcance do boneco. As personagens são feitas de formas simples a que mudas as cores, ou usas os teus modelos `.glb`. Quem joga vira a câmara com o rato, com as teclas, com o comando ou com o dedo, e troca entre **primeira e terceira pessoa**. No telemóvel aparece um analógico.
 
 ## Exportar
 

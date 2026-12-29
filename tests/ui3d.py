@@ -166,21 +166,23 @@ def main(playwright, name):
         page.wait_for_timeout(5000)
         shot("jogo")
         assert page.evaluate("Try.problems") == []
-        if name == "chromium":  # um clique prende o rato, e mexê-lo vira a câmara
+        if name == "chromium":  # o rato vira a câmara sem ser preciso clicar no jogo
             frame = page.locator("#game-box iframe").element_handle().content_frame()
-            box = page.locator("#game-box iframe").bounding_box()
-            middle = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-            page.mouse.click(*middle)
-            page.wait_for_timeout(1500)
-            assert frame.evaluate("document.pointerLockElement?.id") == "canvas", "o clique não prendeu o rato"
             look = lambda: Image.open(io.BytesIO(page.locator("#game-box iframe").screenshot())).convert("RGB").resize((160, 90))  # noqa: E731
+            changed = lambda a, b: sum(max(abs(m - n) for m, n in zip(p, q)) > 40 for p, q in zip(a.getdata(), b.getdata()))  # noqa: E731
             before = look()
             # O rato preso não tem sítio, só quanto andou, e isso o Playwright não sabe fazer
             frame.evaluate("for (let i = 0; i < 10; i++) document.getElementById('canvas').dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 4, bubbles: true }))")
             page.wait_for_timeout(1500)
             shot("camara")
-            moved = sum(max(abs(a - b) for a, b in zip(p, q)) > 40 for p, q in zip(before.getdata(), look().getdata()))
+            moved = changed(before, look())
             assert moved > 2500, f"a câmara não virou com o rato: {moved}"
+            before = look()
+            page.keyboard.press("v", delay=120)
+            page.wait_for_timeout(1500)
+            shot("primeira-pessoa")
+            assert changed(before, look()) > 2500, "V não mudou para a primeira pessoa"
+            assert frame.evaluate("document.pointerLockElement?.id") == "canvas", "a tecla não prendeu o rato"
             frame.evaluate("document.exitPointerLock()")  # é o que o Esc faz num browser: o jogo pára
             page.wait_for_timeout(1500)
             shot("pausa")

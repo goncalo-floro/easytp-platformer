@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as temp:
     example = json.loads(re.search(r"```json\n(.*?)```", guide, re.S)[1])
     glb(os.path.join(temp, "heroi.glb"))
     full = {"kind": "3d", "name": "Tudo", "language": "pt", "world": "noite", "worlds": {"noite": {"from": "snow", "name": "Noite", "sky_top": "#101030", "ground": "#334466"}},
-            "player": {"model": "heroi.glb", "health": 5, "speed": 7, "extra_jumps": 0, "dash": False, "jump": 3}, "coin": {"colors": {"gold": "#ff00ff"}, "size": 1.4},
+            "player": {"model": "heroi.glb", "health": 5, "speed": 7, "extra_jumps": 0, "dash": False, "jump": 3, "first_person": True, "view_switch": False}, "coin": {"colors": {"gold": "#ff00ff"}, "size": 1.4},
             "enemies": {"rato": {"from": "walker", "behaviour": "chase", "figure": "cat", "health": 3, "size": 0.7}, "chefe": {"from": "king", "phases": 2, "health": 4}, "player": {"from": "flyer"}},
             "props": {"torre": {"from": "crate", "h": 2, "breaks": False, "figure": "rock", "size": 1.2}, "nave": {"from": "lift", "speed": 4}}, "traps": {"lava": {"from": "spikes", "time_on": 1, "time_off": 2, "figure": "torch"}, "mola": {"from": "spring", "launch": 7}},
             "levels": [{"title": "Um", "heights": ["22222222", "22222222", "........", "........", "11111111", "1111~~11", "11111111", "11111111"], "map": ["......F.", "..C.....", "", "", ".r....t.", ".o.....v", "...h...m", "P......."],

@@ -104,6 +104,8 @@ func _moves(wish: Vector3) -> void:
 	if attack_action and Input.is_action_just_pressed(attack_action):
 		_attack = 0.35
 		_rest = 0.45
+		if camera.inside(): # o corpo não se vê: vê-se o golpe
+			Burst.at(self, global_position + Vector3.UP * 0.8 + Vector3.FORWARD.rotated(Vector3.UP, camera.yaw) * 1.1, Color(1, 1, 1), 14, 4.0)
 		Sound.play("hit")
 	elif dash_action and Input.is_action_just_pressed(dash_action):
 		_dash_way = wish.normalized() if wish.length() > 0.2 else Vector3.BACK.rotated(Vector3.UP, _figure.rotation.y)
@@ -137,13 +139,15 @@ func bounce(height := 1.6) -> void:
 
 
 func _look(delta: float, wish: Vector3) -> void:
-	if wish.length() > 0.1:
+	if camera.inside(): # em primeira pessoa olha-se para onde a câmara aponta
+		_figure.rotation.y = camera.yaw + PI
+	elif wish.length() > 0.1:
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, atan2(wish.x, wish.z), minf(delta * 14.0, 1.0))
 	if _attack > 0.0:
 		_attack -= delta
 		_figure.rotation.y += delta * 32.0
 	_figure.animate(delta, clampf(Vector2(velocity.x, velocity.z).length() / speed, 0.0, 1.0), is_on_floor(), velocity.y > 0.0)
-	_figure.visible = dead or _safe <= 0.0 or fmod(_safe, 0.16) < 0.1
+	_figure.visible = not camera.inside() and (dead or _safe <= 0.0 or fmod(_safe, 0.16) < 0.1)
 
 
 ## O rodopio e a investida batem no que estiver perto.

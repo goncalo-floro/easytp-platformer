@@ -4,7 +4,7 @@ globalThis.Recipe3D = (() => {
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v), camel = key => key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 const BEHAVIOURS = ['walk', 'fly', 'still', 'chase'], KINDS = { enemies: 'enemy', props: 'prop', traps: 'trap' };
 const FIELDS = {
-    player: ['health', 'speed', 'jump', 'jump_time', 'extra_jumps', 'safe_time', 'size', 'camera_distance', 'camera_follows'],
+    player: ['health', 'speed', 'jump', 'jump_time', 'extra_jumps', 'safe_time', 'size', 'camera_distance', 'camera_follows', 'first_person', 'view_switch'],
     enemies: ['name', 'health', 'speed', 'sight', 'stompable', 'damage', 'shoots', 'every', 'boss', 'phases', 'rage', 'radius', 'height', 'size'],
     props: ['name', 'solid', 'breaks', 'moves', 'speed', 'pause', 'w', 'h', 'd', 'size'],
     traps: ['name', 'damage', 'launch', 'moves', 'speed', 'time_on', 'time_off', 'w', 'h', 'd', 'size'],

@@ -43,7 +43,7 @@ Write only what differs from the example game. Menus, camera, physics, options, 
 
 At the top there is also `description`, `hero` (`sprout`, `cat` or `robot`), `language` (`pt`, `en`, `es`, `fr` or `de`), `world` (`forest`, `desert` or `snow`) and `style` for the buttons.
 
-The player turns the camera with the mouse, with Q, E, R and F, with a gamepad or by dragging a finger, and can change those keys. This already exists.
+The player turns the camera with the mouse, with Q, E, R and F, with a gamepad or by dragging a finger, and switches between third and first person with V. All of it already exists, and those keys can be changed. `first_person` is the view the game starts in, and `"view_switch": false` keeps it there.
 
 ## Levels
 
@@ -80,7 +80,7 @@ In `enemies`, `props`, `traps` and `worlds` each entry has a name, and `from` sa
 
 | Part | Fields |
 |---|---|
-| `player` | `health` 3, `speed` 6 (squares per second), `jump` 2.3 (squares), `jump_time` 0.38, `extra_jumps` 1, `safe_time` 1.3, `attack` true, `dash` true, `camera_distance` 7.5, `camera_follows` true |
+| `player` | `health` 3, `speed` 6 (squares per second), `jump` 2.3 (squares), `jump_time` 0.38, `extra_jumps` 1, `safe_time` 1.3, `attack` true, `dash` true, `camera_distance` 7.5, `camera_follows` true, `first_person` false, `view_switch` true |
 | `enemies` (`walker`, `flyer`, `plant`, `king`) | `health`, `speed`, `behaviour` (`walk`, `fly`, `still`, `chase`), `sight`, `stompable`, `damage`, `shoots`, `every`, `boss`, `phases`, `rage`, `radius`, `height` |
 | `props` (`crate`, `platform`, `lift`, `tree`, `cactus`, `pine`, `rock`, `torch`) | `solid`, `breaks`, `moves`, `speed`, `pause`, `w`, `h`, `d` |
 | `traps` (`spikes`, `saw`, `spring`) | `damage`, `launch` (squares), `moves`, `speed`, `time_on`, `time_off`, `w`, `h`, `d` |
