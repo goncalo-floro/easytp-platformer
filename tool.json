@@ -5,7 +5,7 @@
     "pt": "Platformer",
     "en": "Platformer"
   },
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": {
     "pt": "Faz o teu jogo de plataformas, até de uma fotografia de um desenho, e exporta-o para Godot ou Pygame, ou já pronto a jogar no browser e no telemóvel.",
     "en": "Make your own platform game, even from a photo of a drawing, and export it to Godot or Pygame, or ready to play in browsers and on phones."
@@ -128,6 +128,12 @@
       "name": {
         "pt": "Página para o browser e o telemóvel (só pela interface)",
         "en": "Page for browsers and phones (only from the interface)"
+      }
+    },
+    "tests": {
+      "name": {
+        "pt": "Com testes, que correm sozinhos no GitHub (só na versão pronta a jogar)",
+        "en": "With tests that run by themselves on GitHub (only when ready to play)"
       }
     }
   }

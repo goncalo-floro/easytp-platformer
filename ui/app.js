@@ -119,10 +119,11 @@ async function iconOf(side = 128) {
 }
 /** O que se leva e para que plataformas: { base, platforms }, ou null se a pessoa desistir. */
 function askTarget() {
-  const list = Targets.list(L), names = Targets.names(L), chosen = Object.assign({ base: "ready", platforms: ["windows", "web"] }, askTarget.last);
+  const list = Targets.list(L), names = Targets.names(L), chosen = Object.assign({ base: "ready", platforms: ["windows", "web"], tests: true }, askTarget.last);
   return new Promise(resolve => {
     const platforms = el("div", { className: "platforms" }), hint = el("p", { className: "hint", id: "platform-hint" }), go = el("button", { value: "ok", className: "main" }, L("Exportar", "Export"));
-    const update = () => { hint.textContent = Targets.hint(L, chosen.base, chosen.platforms); go.disabled = !chosen.platforms.length; };
+    const tests = el("label", { className: "check" }, el("input", { type: "checkbox", name: "tests", checked: chosen.tests, onchange: e => { chosen.tests = e.target.checked; } }), el("span", {}, L("Levar também os testes: no GitHub, cada mudança é confirmada sozinha", "Take the tests too: on GitHub, each change is checked by itself")));
+    const update = () => { tests.hidden = chosen.base !== "ready" || !chosen.platforms.includes("web"); hint.textContent = Targets.hint(L, chosen.base, chosen.platforms); go.disabled = !chosen.platforms.length; };
     const draw = () => {
       const can = list.find(([id]) => id === chosen.base)[3];
       chosen.platforms = chosen.platforms.filter(p => can.includes(p));
@@ -132,7 +133,7 @@ function askTarget() {
     };
     const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Exportar", "Export")),
       el("fieldset", {}, el("legend", {}, L("O que queres levar?", "What do you want to take?")), ...list.map(([id, title, text]) => el("label", { className: "target" }, el("input", { type: "radio", name: "base", value: id, checked: id === chosen.base, onchange: () => { chosen.base = id; draw(); } }), el("b", {}, title), el("span", {}, text)))),
-      el("fieldset", {}, el("legend", {}, L("Para onde? Podes escolher várias.", "For what? You can choose several.")), platforms, hint),
+      el("fieldset", {}, el("legend", {}, L("Para onde? Podes escolher várias.", "For what? You can choose several.")), platforms, hint, tests),
       el("div", { className: "bar" }, go, el("button", { value: "", formNoValidate: true }, L("Cancelar", "Cancel")))));
     dialog.addEventListener("close", () => { dialog.remove(); if (dialog.returnValue) askTarget.last = { ...chosen }; resolve(dialog.returnValue ? chosen : null); });
     draw(); document.body.append(dialog); dialog.showModal();
@@ -143,13 +144,13 @@ async function create() {
   if (!await findFiles()) return;
   const target = await askTarget();
   if (!target) return;
-  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: lang === "pt" ? "pt" : "en", example: false, windows: Boolean(globalThis.SITE) && on("windows"), web: on("web") };
+  const { base, platforms } = target, model = { ...M(), assets: Assets.used(M()) }, on = p => platforms.includes(p), options = { hero: model.hero, language: lang === "pt" ? "pt" : "en", example: false, windows: Boolean(globalThis.SITE) && on("windows"), web: on("web"), tests: base === "ready" && on("web") && target.tests };
   let files = {};
   if (base === "ready") {
     notice(L("A juntar o jogo...", "Putting the game together..."), 60000);
     try {
       if (on("windows")) files["windows/game/game.zip"] = new Uint8Array(await Engine2D.pack(model));
-      if (on("web")) Object.assign(files, { "browser/game.data.js": await Engine2D.web(model), "browser/icon.png": await iconOf(512) });
+      if (on("web")) Object.assign(files, { "browser/game.data.js": await Engine2D.web(model), "browser/icon.png": await iconOf(512), ...(options.tests && { "browser/web-tests/tests.json": Targets.tests(model.levels.length, options.language) }) });
     } catch (e) { return notice(L("Não consegui exportar: ", "The export failed: ") + e.message); }
     notice("");
   } else {

@@ -42,7 +42,7 @@ export function skeleton(base, options, name, description) {
 }
 
 /** Os ficheiros que vêm da descrição, e que o update volta a escrever. */
-async function generated(recipe, folder, model, base, platforms) {
+async function generated(recipe, folder, model, base, platforms, tested = false) {
     const files = {}, used = Object.values(model.assets), frame = model.player.anims.idle.frames[0], drawn = Model.asset(model, frame.image), sheet = drawn.file ? drawn : frame.image === 'player' ? hero(model.hero) : { ...drawn, file: path.join(ROOT, 'common', drawn.path) };
     const picture = side => /\.png$/i.test(sheet.file) ? icon(readPng(readFileSync(sheet.file)), frame.i, frame.n, side) : readFileSync(path.join(ROOT, 'extras', 'hero', model.hero, 'assets', 'icon.png'));
     if (base === 'ready') {
@@ -50,6 +50,7 @@ async function generated(recipe, folder, model, base, platforms) {
         if (platforms.includes('web')) {
             const page = await Engine2D.web(model, async name => new Response(readFileSync(from(name))));
             files['browser/game.data.js'] = Buffer.from(await page.arrayBuffer()); files['browser/icon.png'] = picture(512);
+            if (tested) files['browser/web-tests/tests.json'] = Buffer.from(Targets.tests(model.levels.length, model.language));
         }
         return files;
     }
@@ -84,7 +85,7 @@ function write(target, files) {
 const keep = (files, made) => { const mark = JSON.parse(files['.easytp.json']); files['.easytp.json'] = Buffer.from(JSON.stringify({ ...mark, generated: Object.keys(made) }, null, 2) + '\n'); };
 
 async function main() {
-    const { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
+    const { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
     if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, 'RECIPE.md'), 'utf8'));
     if (command === 'draw') {
         if (!file || !existsSync(file)) stop(say('Diz qual é o desenho: node game.mjs draw desenho.jpg recipe.json', 'Say which drawing: node game.mjs draw drawing.jpg recipe.json'));
@@ -111,7 +112,7 @@ async function main() {
         if (base === 'ready' && platforms.includes('web')) try { from = await engine(ROOT, TOOL.version, url => console.error(say(`A descarregar o motor do jogo, só desta vez (9 MB): ${url}`, `Downloading the game engine, just this once (9 MB): ${url}`))); } catch { stop(say('Não consegui descarregar o motor do jogo. Faz com --base godot ou pygame. Depois abre https://goncalo-floro.github.io/easytp-platformer/, escolhe “Abrir ou recomeçar”, abre o platformer.json do projeto e exporta “Já pronto a jogar”.', `Couldn't download the game engine. Use --base godot or pygame. Then open https://goncalo-floro.github.io/easytp-platformer/, choose “Open or start over”, open the project's platformer.json and export “Ready to play”.`)); }
         const onWindows = platforms.includes('windows') && existsSync(path.join(ROOT, 'extras', `windows@${base}`));
         if (base === 'ready' && platforms.includes('windows') && !onWindows) stop(say('Esta cópia não traz o programa de Windows. Descarrega o repositório com git clone.', 'This copy doesn\'t include the Windows program. Get the repository with git clone.'));
-        const files = skeleton(base, { hero: model.hero, language: model.language === 'pt' ? 'pt' : 'en', example: false, windows: onWindows, web: base === 'ready' && platforms.includes('web') }, name, recipe.description ?? ''), made = await generated(recipe, folder, model, base, platforms);
+        const tests = base === 'ready' && platforms.includes('web') && !values['no-tests'], files = skeleton(base, { tests, hero: model.hero, language: model.language === 'pt' ? 'pt' : 'en', example: false, windows: onWindows, web: base === 'ready' && platforms.includes('web') }, name, recipe.description ?? ''), made = await generated(recipe, folder, model, base, platforms, tests);
         keep(files, made);
         write(target, { ...files, ...made });
         return console.log(target);

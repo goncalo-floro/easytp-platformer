@@ -465,7 +465,7 @@ def main(playwright, name):
         assert not [f for _, _, files in os.walk(python) for f in files if f.endswith((".tscn", ".gd", ".tres"))]
         for path in ("data/levels/level_4.json", "data/enemies/perseguidor.json", "data/traps/cola.json", "assets/sprites/corrida.png", "assets/audio/sfx/boing.wav"):
             assert os.path.isfile(os.path.join(python, *path.split("/"))), path
-        assert sorted(os.listdir(web)) == ["GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html", "manifest.json"], os.listdir(web)
+        assert sorted(os.listdir(web)) == [".github", "GODOT.txt", "README.md", "game.data.js", "game.js", "icon.png", "index.html", "manifest.json", "web-tests"], os.listdir(web)
         assert sorted(os.listdir(os.path.join(home, "Pronto"))) == [".easytp.json", "browser"], "a app não leva programas"
         with open(os.path.join(project, "export_presets.cfg"), encoding="utf-8") as file:
             assert file.read().count("platform=") == 5

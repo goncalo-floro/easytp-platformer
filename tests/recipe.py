@@ -47,7 +47,7 @@ def same_as_easy_templates():
     script = """const { skeleton } = await import(process.argv[1]), [base, options] = JSON.parse(process.argv[2]);
       console.log(JSON.stringify(Object.fromEntries(Object.entries(skeleton(base, options, "Olá Jogo", 'um "teste"')).map(([k, v]) => [k, v.toString("base64")]))));"""
     tool = tools.read(run.ROOT)
-    for base, options in (("godot", {"hero": "cat", "jump": 4, "double-jump": True}), ("pygame", {"language": "en", "windows": True, "theme": "snow"}), ("ready", {"windows": True, "web": True, "hero": "robot"})):
+    for base, options in (("godot", {"hero": "cat", "jump": 4, "double-jump": True}), ("pygame", {"language": "en", "windows": True, "theme": "snow"}), ("ready", {"windows": True, "web": True, "tests": True, "hero": "robot"})):
         there = tools.plan(run.ROOT, tool, "Olá Jogo", 'um "teste"', base=base, options=options)
         here = json.loads(subprocess.run(["node", "--input-type=module", "-e", script, pathlib.Path(GAME).as_uri(), json.dumps([base, options])], capture_output=True, text=True, check=True).stdout)
         assert set(there) == set(here), set(there) ^ set(here)
@@ -112,6 +112,10 @@ def main():
         source = save(os.path.join(temp, "recipe.json"), full)
         ready = game("new", source, temp, "--base", "ready", "--for", "windows,web", "--name", "Pronto").strip()
         assert os.path.getsize(os.path.join(ready, "browser", "game.data.js")) > 5_000_000 and os.path.isfile(os.path.join(ready, "windows", "Pronto.exe"))
+        with open(os.path.join(ready, "browser", "web-tests", "tests.json"), encoding="utf-8") as file:
+            assert json.load(file)["tests"][0]["do"] == ["open /", "gone #message"]  # leva os testes
+        bare = game("new", source, temp, "--base", "ready", "--no-tests", "--name", "Sem testes").strip()
+        assert not os.path.exists(os.path.join(bare, "browser", "web-tests")) and not os.path.exists(os.path.join(bare, "browser", ".github"))
         if os.environ.get("BROWSER"):
             from playwright.sync_api import sync_playwright
 

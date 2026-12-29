@@ -4,6 +4,7 @@
 // Falta uma? Aparece em inglês, e node making/lang.mjs diz qual é.
 globalThis.LANGS = ["es", "fr", "de"];
 globalThis.TEXTS = {
+  "Levar também os testes: no GitHub, cada mudança é confirmada sozinha": ["Llevar también las pruebas: en GitHub, cada cambio se comprueba solo", "Inclure aussi les tests : sur GitHub, chaque modification est vérifiée toute seule", "Auch die Tests mitnehmen: Auf GitHub wird jede Änderung von selbst geprüft"],
   "Personagem": ["Personaje", "Personnage", "Figur"],
   "Boneco": ["Personaje", "Personnage", "Figur"],
   "Inimigos": ["Enemigos", "Ennemis", "Gegner"],
