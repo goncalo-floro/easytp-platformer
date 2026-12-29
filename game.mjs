@@ -70,7 +70,7 @@ async function generated(recipe, folder, model, base, platforms, tested = false)
 function load(file) {
     if (!file) stop(say('Diz qual é a descrição: recipe.json', 'Say which recipe: recipe.json'));
     let recipe;
-    try { recipe = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { stop(`${file}: ${e.message}`); }
+    try { recipe = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { stop(`${file}: ${e.message}`); }
     const result = read(recipe, path.dirname(path.resolve(file)), say);
     for (const text of result.warnings) console.error(`${say('aviso', 'warning')}  ${text}`);
     if (result.problems.length) stop(result.problems.map(text => `${say('erro', 'error')}  ${text}`).join('\n'));
@@ -123,6 +123,9 @@ async function bring() {
     try { from = await engine(ROOT, TOOL.version, url => console.error(say(`A descarregar o motor do jogo, só desta vez (9 MB): ${url}`, `Downloading the game engine, just this once (9 MB): ${url}`))); } catch { stop(say('Não consegui descarregar o motor do jogo. Faz com --base godot ou pygame. Depois abre https://goncalo-floro.github.io/easytp-platformer/, escolhe “Abrir ou recomeçar”, abre o platformer.json do projeto e exporta “Já pronto a jogar”.', `Couldn't download the game engine. Use --base godot or pygame. Then open https://goncalo-floro.github.io/easytp-platformer/, choose “Open or start over”, open the project's platformer.json and export “Ready to play”.`)); }
 }
 
+// "Fase 2: O Regresso?" continua a ser o nome, mas a pasta não pode ter esses sinais
+const folderName = name => String(name).replace(/[<>:"/\\|?*\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1 1').slice(0, 80).trim();
+
 async function main() {
     let { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
     if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, /^3d$/i.test(file ?? '') ? 'RECIPE3D.md' : 'RECIPE.md'), 'utf8'));
@@ -136,8 +139,7 @@ async function main() {
         if (!can[base]) stop(say(`--base tem de ser ${Object.keys(can).join(', ')}`, `--base must be ${Object.keys(can).join(', ')}`));
         const platforms = (values.for ?? (base === 'ready' ? 'web' : 'windows,web')).split(',').filter(p => values.for || can[base].includes(p)), wrong = platforms.filter(p => !can[base].includes(p));
         if (wrong.length) stop(say(`--for ${wrong}: com ${base} podes usar ${can[base].join(',')}`, `--for ${wrong}: with ${base} you can use ${can[base].join(',')}`));
-        const name = values.name ?? recipe.name ?? say('O meu jogo', 'My game'), target = path.resolve(where ?? '.', name);
-        if (/[<>:"/\\|?*\u0000-\u001f]|^\.|[. ]$/.test(name) || !name) stop(say(`“${name}” não serve para nome de uma pasta`, `“${name}” can't be a folder name`));
+        const name = folderName(values.name ?? recipe.name ?? '') || say('O meu jogo', 'My game'), target = path.resolve(where ?? '.', name);
         if (existsSync(target)) stop(say(`Já existe ${target}. Para o atualizar: node game.mjs update ${file} "${target}"`, `${target} already exists. To update it: node game.mjs update ${file} "${target}"`));
         if (base === 'ready' && platforms.includes('web')) await bring();
         const program = three ? 'windows3d' : 'windows', onWindows = platforms.includes('windows') && existsSync(path.join(ROOT, 'extras', `${program}@${base}`));
@@ -157,7 +159,7 @@ async function main() {
         return attempt(page, true);
     }
     if (command === 'update') {
-        const { recipe, model, folder } = load(file), asked = path.resolve(where ?? folder), inside = path.join(asked, values.name ?? recipe.name ?? ''), target = existsSync(path.join(asked, '.easytp.json')) || !existsSync(path.join(inside, '.easytp.json')) ? asked : inside; // também serve a pasta que se deu ao new
+        const { recipe, model, folder } = load(file), asked = path.resolve(where ?? folder), inside = path.join(asked, folderName(values.name ?? recipe.name ?? '')), target = existsSync(path.join(asked, '.easytp.json')) || !existsSync(path.join(inside, '.easytp.json')) ? asked : inside; // também serve a pasta que se deu ao new
         let mark;
         try { mark = JSON.parse(readFileSync(path.join(target, '.easytp.json'), 'utf8')); } catch { stop(say(`${target} não é um projeto feito com esta ferramenta`, `${target} isn't a project made with this tool`)); }
         if (mark.tool !== TOOL.id || !mark.generated) stop(say('Só dá para atualizar projetos feitos com node game.mjs new', 'Only projects made with node game.mjs new can be updated'));

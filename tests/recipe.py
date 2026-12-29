@@ -130,6 +130,9 @@ def main():
             assert text in out and "at file" not in out, (recipe, out)
         out = game("check", save(os.path.join(temp, "recipe.json"), {"levels": [{"map": [".P................F.", "###..............###"]}]}))
         assert "não se consegue chegar à saída" in out, out
+        with open(os.path.join(temp, "sinais.json"), "w", encoding="utf-8-sig") as file:  # com a marca que o Bloco de Notas põe
+            json.dump({"name": "Fase 2: O Regresso?", "levels": [{"map": [".P...F", "######"]}]}, file)
+        assert game("new", os.path.join(temp, "sinais.json"), temp, "--base", "pygame").splitlines()[-1].endswith("Fase 2 O Regresso")
         print("OK erros")
         here = os.path.dirname(os.path.abspath(__file__))
         drawn = os.path.join(temp, "drawn.json")

@@ -14,7 +14,7 @@ const SPOKEN = {
 };
 /** { recipe, unknown, doubts }. names troca nomes: { "red circle": "inimigo" }. */
 export function draw(bytes, { say, names = {}, cols, name } = {}) {
-    const result = Reader.read(picture(bytes), { words: Words.all }), of = e => names[Reader.nameOf(e, say)] ?? Reader.nameOf(e, say), can = 'PFowfpB^smbeclCtv#=';
+    const result = Reader.read(Reader.straighten(picture(bytes)), { words: Words.all }), of = e => names[Reader.nameOf(e, say)] ?? Reader.nameOf(e, say), can = 'PFowfpB^smbeclCtv#=';
     const letters = {}, count = {}, unknown = {};
     for (const e of result.elements) { const own = Reader.nameOf(e, say), l = Words.meaning(of(e), Words.PLATFORMER); if (l && can.includes(l)) { letters[own] = l; if (!'#='.includes(l)) count[l] = (count[l] ?? 0) + 1; } else if (e.shape !== 'line') unknown[own] = (unknown[own] ?? 0) + 1; }
     // Sem nome no chão: é o que for comprido e estiver por baixo do personagem
