@@ -67,6 +67,7 @@ def pack3d():
             raise SystemExit(result.stdout + result.stderr)
         shutil.copy(made, OUT)
         shutil.copy(made, os.path.join(ROOT, "extras", "windows3d@ready", "windows", "{{nome}}.pck"))
+        subprocess.run(["node", os.path.join(ROOT, "making", "build.mjs"), "--engine"], check=True)  # fica escrito de que versão foi feito
 
 
 def main():

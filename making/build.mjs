@@ -1,5 +1,6 @@
 // Escreve o jogo de exemplo, para quem usa só os comandos. Uso: node making/build.mjs
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../ui/tileset.js';
@@ -49,4 +50,13 @@ for (const hero of Figures.HEROES) {
     const model = Model3D.create('pt'); model.player.figure = hero;
     write(`hero@godot3d/${hero}`, { 'src/core/figures.tres': Godot3D.build(model)['src/core/figures.tres'] });
     cpSync(path.join(extras, 'hero', hero, 'assets', 'icon.png'), path.join(extras, 'hero@godot3d', hero, 'assets', 'icon.png'));
+}
+
+// ---------- o jogo já montado (godot3d.pck) tem de ser feito a partir disto, e não de uma versão mais antiga ----------
+{
+    const root = fileURLToPath(new URL('../', import.meta.url)), hash = createHash('sha256'), mark = path.join(root, 'making', 'engine3d.txt');
+    for (const folder of ['bases/godot3d', 'common@godot3d']) for (const name of readdirSync(path.join(root, folder), { recursive: true }).map(n => n.replaceAll('\\', '/')).sort()) if (/\.(gd|gdshader|godot|tres|tscn)$/.test(name)) hash.update(name + readFileSync(path.join(root, folder, name), 'utf8').replaceAll('\r', ''));
+    const now = hash.digest('hex');
+    if (process.argv.includes('--engine')) writeFileSync(mark, now + '\n');
+    else if (readFileSync(mark, 'utf8').trim() !== now) { console.error('O godot3d.pck está desatualizado: corre GODOT=caminho python making/engine.py 3d'); process.exitCode = 1; }
 }
