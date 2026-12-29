@@ -112,21 +112,26 @@ globalThis.Model3D = (() => {
     const dx = b.x - a.x, dz = b.z - a.z, far = Math.hypot(dx, dz), dy = b.y - a.y, up = (launch || p.jump) + p.jump * .8 * p.extraJumps, most = far - .6;
     if (most > range(p, dy, launch)) return false;
     if ((cells.get(`${Math.round(b.x)},${Math.round(b.z)}`) ?? []).some(s => !s.from && s.lo > b.y + .1 && s.lo <= a.y + .3)) return false; // de cima não se cai para baixo de um andar
-    const g = 2 * p.jump / p.jumpTime ** 2; let roof = Infinity, hold = Infinity;
+    const g = 2 * p.jump / p.jumpTime ** 2; let roof = Infinity, hold = Infinity, wall = -Infinity;
     for (let k = 0, n = Math.max(1, Math.ceil(far * 3)); k <= n; k++) {
       const x = Math.round(a.x + dx * k / n), z = Math.round(a.z + dz * k / n), here = Math.hypot(x - a.x, z - a.z) < .6;
       for (const s of cells.get(`${x},${z}`) ?? []) {
         if (s.from && (s.from === a.ride || s.from === b.ride)) continue;
-        if (s.lo <= a.y + .3) { if (s.hi > Math.max(a.y + up - .4, b.y + .1)) return false; } // uma parede alta demais
+        if (s.lo <= a.y + .3) { if (s.hi > Math.max(a.y + up - .4, b.y + .1)) return false; wall = Math.max(wall, s.hi); } // uma parede alta demais
         else if (here || s.hi > b.y + .1) roof = Math.min(roof, s.lo); // um teto
         else hold = Math.min(hold, Math.max(0, far * k / n - .4)); // o andar para onde se vai: primeiro sobe-se, e só depois se entra
       }
     }
     if (hold < Infinity && far - hold - .4 > Math.sqrt(2 * (up - dy) / g) * p.speed * .75) return false;
     if (roof > a.y + up + BODY) return { hold };
-    const high = roof - a.y - BODY, v = Math.sqrt(2 * g * (launch || p.jump)); // bate com a cabeça e cai logo
-    if (high < .25 || dy > high - .3) return false;
-    return hold === Infinity && most <= ((v - Math.sqrt(Math.max(0, v * v - 2 * g * high))) / g + Math.sqrt(2 * (high - dy) / g)) * p.speed * .7 - p.speed ** 2 / 64 && { hold };
+    const high = roof - a.y - BODY, v = Math.sqrt(2 * g * (launch || p.jump)), rise = h => (v - Math.sqrt(Math.max(0, v * v - 2 * g * h))) / g; // bate com a cabeça e cai logo
+    if (high < .25 || dy > high - .3 || wall > Math.max(a.y + .1, a.y + high - .3)) return false; // nem se passa entre uma parede e o teto
+    if (hold < Infinity) { // sobe, com outro salto no ar se couber, e entra antes de voltar a descer
+      const one = launch || p.jump, twice = high > one && p.extraJumps > 0, top = twice ? Math.min(high, one + p.jump * .8) : Math.min(high, one), base = twice ? one : 0;
+      if (dy > top - .3 || most > (rise(base) + rise(top - base) + Math.sqrt(2 * (top - dy) / g)) * p.speed * .7) return false;
+      return far - hold - .4 <= (rise(top - base) - rise(Math.max(0, dy + .1 - base)) + Math.sqrt(2 * (top - dy) / g)) * p.speed * .45 && { hold };
+    }
+    return most <= (rise(high) + Math.sqrt(2 * (high - dy) / g)) * p.speed * .7 - p.speed ** 2 / 64 && { hold };
   }
   /** Corre o nível todo, a partir do começo, a andar sempre que dá e a saltar o menos possível. Devolve os sítios a que se chega; cada um diz de onde se veio (from). */
   function reach(model, l) {

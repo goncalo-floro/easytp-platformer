@@ -20,8 +20,8 @@ To move something, change the letters of the `map` in the project's `recipe.json
 
 1. `TOOL help` prints the format of the file. Read it once.
 2. Write a `recipe.json` with only what differs from the example.
-3. `TOOL check recipe.json` lists every mistake with where it is. Look at the warnings too: they usually point to a real problem.
-4. `TOOL new recipe.json FOLDER --base ready` makes the game, ready to play in a browser, and tries it. The other bases are `godot` and `pygame`. If the person didn't choose, use `ready` and say so.
+3. `TOOL check recipe.json` lists every mistake with where it is. Look at the warnings too: they usually point to a real problem. In 3D, when it says that every coin, checkpoint and exit can be reached, that is settled: a robot has played hundreds of those jumps. With both `OK`s the game works, so don't play it, script it or take pictures of it, unless the person asks.
+4. `TOOL new recipe.json FOLDER --base ready` makes the game, ready to play in a browser, and tries it. The game goes in a new folder inside FOLDER, with the game's name. The other bases are `godot` and `pygame`: with Godot installed (`GODOT` can say where), a `godot` project is also opened and every level run. If the person didn't choose, use `ready` and say so.
 5. Tell the person how to open it, in one or two sentences.
 
 ## Changing it later

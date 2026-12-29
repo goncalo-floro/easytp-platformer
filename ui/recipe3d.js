@@ -113,14 +113,15 @@ function read(recipe, say, locate = null) {
     const TEXTS = { one_player: ['tem de haver um P, e só um', 'there must be exactly one P'], one_goal: ['falta uma saída, F', 'an exit, F, is missing'], no_ground: ['falta o chão', 'there is no ground'], bad_exit: ['uma saída leva a um nível que não existe', 'an exit leads to a missing level'] };
     if (!problems.length) for (const [key, { n }] of Model3D.problems(model)) bad(`levels[${n - 1}]`, ...TEXTS[key]);
     if (!problems.length) model.levels.forEach((l, i) => {
+        const where = o => `x ${o.x}, z ${o.z}, ${say('altura', 'height')} ${+Model3D.y(l, o).toFixed(1)}`; // as mesmas contas que things: a partir de 0
         const names = { coin: ['à moeda', 'the coin'], exit: ['à saída', 'the exit'], checkpoint: ['ao ponto de controlo', 'the checkpoint'] };
         for (const o of l.objects) {
-            const spot = say(`coluna ${o.x + 1}, linha ${o.z + 1}`, `column ${o.x + 1}, row ${o.z + 1}`), y = Model3D.ground(l, Math.round(o.x), Math.round(o.z), o.floor);
+            const spot = where(o), y = Model3D.ground(l, Math.round(o.x), Math.round(o.z), o.floor);
             if (o.type !== 'prop' && o.type !== 'coin' && o.y === null && y === null && !(o.type === 'enemy' && Model3D.find(model, o).behaviour === 1)) problems.push(`levels[${i}]: ${say(`${o.ref || o.type} não tem chão por baixo (${spot})`, `${o.ref || o.type} has no ground under it (${spot})`)}`);
         }
         const start = l.objects.find(o => o.type === 'player');
         for (const o of l.objects) if (o.type === 'enemy' && Math.hypot(o.x - start.x, o.z - start.z) < 4) warnings.push(`levels[${i}]: ${say(`${o.ref} está a menos de 4 quadrados do começo: magoa quem ainda está parado`, `${o.ref} is less than 4 squares from the start: it hurts whoever is still standing there`)}`);
-        if (l.tiles.length * l.tiles[0].length <= 6400) for (const o of Model3D.missed(model, l)) warnings.push(`levels[${i}]: ${say(`não se chega ${names[o.type][0]} da coluna ${o.x + 1}, linha ${o.z + 1}`, `${names[o.type][1]} at column ${o.x + 1}, row ${o.z + 1} can't be reached`)}`);
+        if (l.tiles.length * l.tiles[0].length <= 6400) for (const o of Model3D.missed(model, l)) warnings.push(`levels[${i}]: ${say(`não se chega ${names[o.type][0]} em ${where(o)}`, `${names[o.type][1]} at ${where(o)} can't be reached`)}`);
     });
     if (problems.length) return { problems, warnings };
     return { model, problems, warnings };

@@ -23,7 +23,7 @@ if (!process.argv[2]) for (const player of [{}, { speed: 4, extraJumps: 0 }, { s
 }
 // Níveis ao acaso, sempre os mesmos, com andares uns por cima dos outros: cada salto que a conta usa tem de se conseguir dar
 const arenas = [];
-if (!process.argv[2]) for (let seed = 1; seed <= 24; seed++) {
+if (!process.argv[2]) for (let seed = 1; seed <= 40; seed++) {
     let n = seed * 7919; const random = (a, b) => { n = (n * 1103515245 + 12345) % 2147483648; return a + Math.floor(n / 2147483648 * (b - a + 1)); }, size = 11;
     const paint = (rows, times, low, high) => { for (let t = 0; t < times; t++) { const w = random(2, 5), d = random(2, 5), x = random(0, size - w), z = random(0, size - d), h = String(random(low, high)); for (let j = z; j < z + d; j++) for (let i = x; i < x + w; i++) rows[j][i] = h; } return rows.map(r => r.join('')); };
     const blank = () => Array.from({ length: size }, () => Array(size).fill('.')), base = paint(blank(), 6, 1, 3), floors = [{ thick: 1, heights: paint(blank(), 2, 4, 5) }, { thick: .5, heights: paint(blank(), 2, 6, 8) }];

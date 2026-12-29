@@ -39,8 +39,13 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.make_current()
 	snap()
+	_tell.call_deferred()
+
+
+## Só no primeiro nível, e depois de o nível dizer qual é.
+func _tell() -> void:
 	if Game.level == 1 and hint and not _on_phone():
-		Announce.show.call_deferred(get_tree().current_scene, hint.format({"key": OS.get_keycode_string(Settings.key_of("view"))}), 9, 158.0, 5.0)
+		Announce.show(get_tree().current_scene, hint.format({"key": OS.get_keycode_string(Settings.key_of("view"))}), 9, 146.0, 6.0)
 
 
 ## Um portátil com ecrã tátil também tem rato: só um telemóvel ou tablet é que não.

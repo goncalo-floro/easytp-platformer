@@ -83,7 +83,7 @@ def main():
             source = save(os.path.join(temp, "recipe.json"), recipe)
             assert "OK" in game("check", source)
             for base in ("godot", "pygame"):
-                project = game("new", source, temp, "--base", base, "--name", f"{recipe.get('name', 'Vazio')} {base}").strip()
+                project = game("new", source, temp, "--base", base, "--name", f"{recipe.get('name', 'Vazio')} {base}").strip().splitlines()[0]
                 check(project, base)
                 levels = os.path.join(project, "src" if base == "godot" else "data", "levels")
                 assert len([n for n in os.listdir(levels) if n.startswith("level_")]) == len(recipe.get("levels", "123")), os.listdir(levels)  # nada do exemplo
