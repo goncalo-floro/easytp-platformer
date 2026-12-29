@@ -141,12 +141,16 @@ static func water_paint(from: Scenery, pool := false) -> ShaderMaterial:
 	return paint
 
 
+## Uma linha aos altos e baixos, sempre igual, que ao dar a volta se une ao começo. Vai mais ou menos de -0.6 a 0.6.
+func _bumps(around: float, own: int) -> float:
+	var high := 0.0
+	for wave: Array in [[5, 0.26], [9, 0.2], [17, 0.12], [31, 0.07], [53, 0.04]]:
+		high += sin(around * wave[0] + own * wave[0] * 1.7) * wave[1]
+	return high
+
+
 ## Uma linha de montes ao longe, que em baixo se desfaz na cor do céu. No mar há menos, e parecem ilhas.
 func _ridge(far: float, pale: float, own: int) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = own
-	noise.frequency = 0.022
-	noise.fractal_octaves = 4
 	var gap := 0.08 if scenery.around == Scenery.Around.SEA else -0.45
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -154,7 +158,7 @@ func _ridge(far: float, pale: float, own: int) -> void:
 	var steps := 160
 	for i in steps:
 		var around := TAU * i / steps
-		tops.append(maxf(0.0, noise.get_noise_2d(cos(around) * far, sin(around) * far) - gap) * far * 0.24)
+		tops.append(maxf(0.0, _bumps(around, own) - gap) * far * 0.24)
 	for i in steps:
 		var ends: Array[Vector3] = []
 		var highs: Array[float] = [tops[i], tops[(i + 1) % steps]]
