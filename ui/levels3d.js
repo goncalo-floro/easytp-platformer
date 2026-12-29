@@ -12,7 +12,7 @@ function levelEditor3d(root) {
     const l = level(), k = devicePixelRatio || 1, w = Math.max(80, canvas.clientWidth) * k, h = Math.max(80, canvas.clientHeight) * k, g = canvas.getContext("2d"), world = M().worlds.find(x => x.id === l.world) ?? M().worlds[0], cols = width(), rows = l.tiles.length;
     if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) { canvas.width = Math.round(w); canvas.height = Math.round(h); }
     Paint3D.sky(g, w, h, world);
-    const pitch = .85, probe = Paint3D.view({ yaw: S.yaw, pitch, scale: 1 }), corners = [[0, 0], [cols, 0], [0, rows], [cols, rows]].flatMap(([x, z]) => [probe.at(x - .5, 0, z - .5), probe.at(x - .5, 5, z - .5)]), xs = corners.map(c => c[0]), ys = corners.map(c => c[1]), scale = Math.min(w * .94 / (Math.max(...xs) - Math.min(...xs)), h * .92 / (Math.max(...ys) - Math.min(...ys))) * S.zoom, pan = S.pan ?? [0, 0];
+    const tallest = Math.max(1, ...l.tiles.flatMap(r => [...r].map(Model3D.heightOf))) + .7, pitch = .85, probe = Paint3D.view({ yaw: S.yaw, pitch, scale: 1 }), corners = [[0, 0], [cols, 0], [0, rows], [cols, rows]].flatMap(([x, z]) => [probe.at(x - .5, 0, z - .5), probe.at(x - .5, tallest, z - .5)]), xs = corners.map(c => c[0]), ys = corners.map(c => c[1]), scale = Math.min(w * .94 / (Math.max(...xs) - Math.min(...xs)), h * .92 / (Math.max(...ys) - Math.min(...ys))) * S.zoom, pan = S.pan ?? [0, 0];
     view = Paint3D.view({ yaw: S.yaw, pitch, scale, x: w / 2 - (Math.max(...xs) + Math.min(...xs)) / 2 * scale + pan[0] * k, y: h / 2 - (Math.max(...ys) + Math.min(...ys)) / 2 * scale + pan[1] * k });
     const things = [];
     const add = (o, alpha = 1, dx = 0, dy = 0, dz = 0) => { const t = find(o); if (!t) return; const { w: ow, d: od } = Model3D.spread(M(), o), flat = stretches(o); things.push({ o, thing: t, x: o.x + dx + (flat ? (ow - 1) / 2 : 0), y: Model3D.y(l, o) + dy, z: o.z + dz + (flat ? (od - 1) / 2 : 0), w: ow, d: od, turn: o.type === "player" ? Math.PI : 0, alpha }); };
@@ -32,7 +32,7 @@ function levelEditor3d(root) {
     const l = level(), key = JSON.stringify([l.tiles, l.objects, M().player, M().props, M().traps]); if (S.checked === key || S.drag) return;
     S.checked = key; S.missed = new Set(l.tiles.length * width() > 3600 ? [] : Model3D.missed(M(), l)); hint.textContent = S.missed.size ? L("O que tem um círculo vermelho está fora do alcance do boneco, pelas minhas contas. Aproxima-o, ou põe uma plataforma pelo caminho.", "What has a red circle is out of the character's reach, by my calculations. Bring it closer, or put a platform on the way.") : HINTS()[S.tool.kind];
   }
-  const HINTS = () => ({ select: L("Carrega numa coisa para a mudar, ou arrasta-a. No vazio, arrastar roda a vista.", "Click a thing to change it, or drag it. On empty space, dragging turns the view."), ground: L("Pinta o chão com esta altura. O botão direito apaga.", "Paint the ground at this height. Right-click erases."), up: L("Sobe o chão.", "Raises the ground."), down: L("Desce o chão.", "Lowers the ground."), water: L("Quem cai na água perde um coração.", "Falling into the water costs a heart."), erase: L("Tira o chão e o que estiver em cima.", "Removes the ground and what's on it."), object: L("Carrega no mapa para pôr.", "Click on the map to place it.") });
+  const HINTS = () => ({ select: L("Carrega numa coisa para a mudar, ou arrasta-a. No vazio, arrastar roda a vista, o botão direito desloca-a e a roda do rato aproxima.", "Click a thing to change it, or drag it. On empty space, dragging turns the view, the right button moves it and the wheel zooms."), ground: L("Pinta o chão com esta altura. O botão direito apaga.", "Paint the ground at this height. Right-click erases."), up: L("Sobe o chão.", "Raises the ground."), down: L("Desce o chão.", "Lowers the ground."), water: L("Quem cai na água perde um coração.", "Falling into the water costs a heart."), erase: L("Tira o chão e o que estiver em cima.", "Removes the ground and what's on it."), object: L("Carrega no mapa para pôr.", "Click on the map to place it.") });
 
   // ---------- mexer ----------
   const spot = event => { const [x, y] = mouse(event, canvas); return [x, y]; };
@@ -54,19 +54,21 @@ function levelEditor3d(root) {
   canvas.addEventListener("pointerdown", event => {
     canvas.focus(); canvas.setPointerCapture(event.pointerId);
     const p = spot(event), cell = cellAt(p), right = event.button === 2;
+    if (event.button === 1 || right && (S.tool.kind === "select" || !cell)) { const [a, b] = S.pan ?? [0, 0]; S.drag = { pan: [event.clientX - a, event.clientY - b] }; return; }
     if (S.tool.kind === "select" && !right) { const o = thingAt(p); S.chosen = o ?? null; S.drag = o ? { move: o, from: cell && [cell.x - o.x, cell.z - o.z] } : { turn: [event.clientX, S.yaw] }; drawPanel(); return; }
     if (!cell) { S.drag = { turn: [event.clientX, S.yaw] }; return; }
     S.drag = { paint: true, right, last: `${cell.x},${cell.z}` }; paint(cell, right);
   });
   canvas.addEventListener("pointermove", event => {
     const p = spot(event), cell = cellAt(p); S.cursor = cell ?? null;
+    if (S.drag?.pan) S.pan = [event.clientX - S.drag.pan[0], event.clientY - S.drag.pan[1]];
     if (S.drag?.turn) S.yaw = S.drag.turn[1] - (event.clientX - S.drag.turn[0]) * .008;
     if (S.drag?.move && cell) { const o = S.drag.move, [a, b] = S.drag.from ?? [0, 0]; o.x = clamp(cell.x - Math.round(a), 0, width() - 1); o.z = clamp(cell.z - Math.round(b), 0, level().tiles.length - 1); touch(); }
     if (S.drag?.paint && cell && S.drag.last !== `${cell.x},${cell.z}`) { S.drag.last = `${cell.x},${cell.z}`; if (S.drag.right || S.tool.type !== "player") paint(cell, S.drag.right); }
   });
   for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { if (S.drag) { S.drag = null; drawPanel(); } });
   canvas.addEventListener("pointerleave", () => { S.cursor = null; });
-  canvas.addEventListener("wheel", event => { event.preventDefault(); S.zoom = clamp(S.zoom * (event.deltaY < 0 ? 1.12 : .89), .5, 5); }, { passive: false });
+  canvas.addEventListener("wheel", event => { event.preventDefault(); const r = canvas.getBoundingClientRect(), before = S.zoom, [a, b] = S.pan ?? [0, 0], x = event.clientX - r.left - r.width / 2, y = event.clientY - r.top - r.height / 2; S.zoom = clamp(S.zoom * (event.deltaY < 0 ? 1.12 : .89), .5, 6); const k = S.zoom / before; S.pan = [x - (x - a) * k, y - (y - b) * k]; }, { passive: false });
   canvas.addEventListener("keydown", event => {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key], o = chosen();
     if (o && way) { o.x = clamp(o.x + way[0], 0, width() - 1); o.z = clamp(o.z + way[1], 0, level().tiles.length - 1); } else if (o && (event.key === "Delete" || event.key === "Backspace")) remove(o); else if (o && (event.key === "PageUp" || event.key === "PageDown")) o.y = Math.max(0, Model3D.y(level(), o) + (event.key === "PageUp" ? .5 : -.5)); else return;
@@ -99,7 +101,7 @@ function levelEditor3d(root) {
     }
     panel.replaceChildren(...parts.flat(2).filter(Boolean));
   }
-  const drawList = () => list.replaceChildren(...M().levels.map((l, i) => button(`${i + 1}. ${l.title}`, () => { S.index = i; S.chosen = null; S.zoom = 1; refresh(); }, "small", { "aria-pressed": String(i === S.index) })), button(L("+ Nível", "+ Level"), () => { M().levels.push(Model3D.level(L("Nível {n}", "Level {n}", { n: M().levels.length + 1 }), level().world, ["...........", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", "..........."], ["", ".....F.....", "", "", "", "", "", "", ".....P.....", ""])); S.index = M().levels.length - 1; S.chosen = null; touch(); refresh(); }, "small"));
+  const drawList = () => list.replaceChildren(...M().levels.map((l, i) => button(`${i + 1}. ${l.title}`, () => { S.index = i; S.chosen = null; S.zoom = 1; S.pan = null; refresh(); }, "small", { "aria-pressed": String(i === S.index) })), button(L("+ Nível", "+ Level"), () => { M().levels.push(Model3D.level(L("Nível {n}", "Level {n}", { n: M().levels.length + 1 }), level().world, ["...........", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", ".111111111.", "..........."], ["", ".....F.....", "", "", "", "", "", "", ".....P.....", ""])); S.index = M().levels.length - 1; S.chosen = null; touch(); refresh(); }, "small"));
   function drawTools() {
     const same = t => t.kind === S.tool.kind && t.type === S.tool.type && t.ref === S.tool.ref, make = (tool, name, drawIt) => { const c = el("canvas", { width: 32, height: 32, "aria-hidden": "true" }), b = button("", () => { S.tool = tool; if (tool.kind !== "select") S.chosen = null; S.checked = ""; drawTools(); drawPanel(); }, "", { "aria-pressed": String(same(tool)) }); b.append(c, el("span", {}, name)); b.redraw = () => { const g = c.getContext("2d"); g.clearRect(0, 0, 32, 32); drawIt(g); }; return b; };
     const world = M().worlds.find(x => x.id === level().world) ?? M().worlds[0], tile = (h, color = world.ground, mark) => g => { const v = Paint3D.view({ yaw: .6, pitch: .6, scale: 17, x: 16, y: 23 }); Paint3D.level(g, v, [h], { ...world, ground: color, ground2: color }, [], { grid: false }); if (mark) { g.fillStyle = "#2b2238"; g.font = "bold 17px system-ui"; g.textAlign = "center"; g.fillText(mark, 16, 21); } }, icon = thing => g => Paint3D.thumb(g, thing), section = (title, ...buttons) => el("section", {}, el("h2", {}, title), el("div", { className: "palette" }, buttons));

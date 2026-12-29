@@ -35,7 +35,7 @@ FOLDER = """delete window.showOpenFilePicker; window.showDirectoryPicker = () =>
 
 # Os outros testes são de quem já viu o tutorial em todas as abas.
 SEEN = """(() => { let real = null; try { real = localStorage; } catch { /* dentro do Easy Templates não há */ }
-  Object.defineProperty(window, "localStorage", { value: { getItem: key => key === "platformer-tutorial" ? '["player","enemies","projectiles","world","levels","screens","particles","sounds"]' : real?.getItem(key) ?? null, setItem: (key, value) => real?.setItem(key, value), removeItem: key => real?.removeItem(key) } }); })()"""
+  Object.defineProperty(window, "localStorage", { value: { getItem: key => key === "platformer-tutorial" ? '["player","enemies","projectiles","world","levels","screens","particles","sounds", "3d-player", "3d-enemies", "3d-world", "3d-levels", "3d-screens", "3d-sounds"]' : real?.getItem(key) ?? null, setItem: (key, value) => real?.setItem(key, value), removeItem: key => real?.removeItem(key) } }); })()"""
 
 
 def launch(playwright, name, tutorial=False):  # com WebGL, mesmo sem placa gráfica
@@ -52,6 +52,13 @@ def launch(playwright, name, tutorial=False):  # com WebGL, mesmo sem placa grá
     return browser
 
 
+def flat(ui):
+    """Da primeira vez, a ferramenta pergunta se o jogo é em 2D ou em 3D."""
+    ui.locator("body.ready").wait_for()
+    if ui.locator("dialog.kinds").count():
+        ui.locator("dialog.kinds button[value='2d']").click()
+
+
 def tutorial(playwright, name, address, find=lambda page: page):
     """Aparece uma vez em cada aba, passa à frente com um clique, e salta tudo se se mantiver o botão."""
     browser = launch(playwright, name, tutorial=True)
@@ -60,6 +67,7 @@ def tutorial(playwright, name, address, find=lambda page: page):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(address)
     ui = find(page)
+    flat(ui)
     box, title, hold = ui.locator("dialog.tutorial"), ui.locator("dialog.tutorial h2"), ui.locator("dialog.tutorial .hold")
 
     def press(seconds):
@@ -217,6 +225,7 @@ def main(playwright, name):
         page.goto(address)
         page.evaluate("home => localStorage.setItem('files', home)", home)
         ui = page.frame_locator("iframe.tool")
+        flat(ui)
         frame = page.locator("iframe.tool").element_handle().content_frame()
         press = lambda text, **k: ui.get_by_role("button", name=text, **k).first.click()  # noqa: E731
         tab = lambda text: ui.get_by_role("tab", name=text).click()  # noqa: E731
@@ -491,6 +500,7 @@ def languages(browser, address):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(address)
+    flat(page)
     choice = page.locator("#language")
     expect(page.get_by_role("tab", name="Personaje")).to_be_visible()
     assert page.evaluate("document.documentElement.lang") == "es"
@@ -516,6 +526,7 @@ def languages(browser, address):
         page = context.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(address)
+        flat(page)
         expect(page.get_by_role("tab", name="en>it Enemies" if translator else "Enemies", exact=True)).to_be_visible()
         context.close()
     assert not errors, errors
@@ -548,6 +559,7 @@ def site(playwright, name, folders=False):
         page.on("console", lambda m: errors.append(m.text) if "SCRIPT ERROR" in m.text or "Failed loading" in m.text or "Security Policy" in m.text else None)
         page.goto(os.environ.get("LIVE") or f"http://127.0.0.1:{server.server_port}/")
         ui, picker = page, page.locator("dialog.host")
+        flat(ui)
 
         def drop(*paths):
             expect(picker.locator(".drop")).to_be_visible()

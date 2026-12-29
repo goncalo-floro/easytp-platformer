@@ -1,6 +1,6 @@
 # Platformer
 
-Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates) que cria um jogo de plataformas já a funcionar, em Godot, em Pygame ou já pronto a jogar.
+Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates) que cria um jogo de plataformas já a funcionar, em **2D** ou em **3D**: em Godot, em Pygame (só o 2D) ou já pronto a jogar.
 
 ### [▶ Abrir o Platformer](https://goncalo-floro.github.io/easytp-platformer/) · [Instalar no Claude](https://claude.ai/customize/plugins/id/35d8e358-7fca-4007-9054-a715f9166ed2%40anthropic-plugin-directory?via=directory)
 
@@ -22,6 +22,15 @@ easytp platformer new "O meu jogo"         # cria logo o jogo de exemplo, em God
 
 Também dá na app, em **Ferramentas**, ou [no browser](https://goncalo-floro.github.io/easytp-platformer/), sem instalar nada. `easytp platformer help` mostra todas as opções.
 
+## 2D ou 3D
+
+Ao começar escolhes um dos dois. São projetos à parte, e um não se transforma no outro. Podes ter um de cada e passar de um para o outro no botão **2D | 3D**, sem perder nada.
+
+![O editor de níveis em 3D](demo/3d-editor.png)
+![Um jogo em 3D](demo/3d-jogo.png)
+
+No **3D** anda-se para todos os lados, com a câmara atrás. Pinta-se a altura do chão e põem-se as coisas em cima. O editor avisa do que estiver fora do alcance do boneco. As personagens são feitas de formas simples a que mudas as cores, ou usas os teus modelos `.glb`. No telemóvel aparece um analógico.
+
 ## Exportar
 
 Escolhes duas coisas: o que levas e para que plataformas, uma ou várias.
@@ -31,6 +40,8 @@ Escolhes duas coisas: o que levas e para que plataformas, uma ou várias.
 | **Já pronto a jogar** | Windows, browser e telemóvel | Um `.exe`, ou uma página para pôr no itch.io ou no GitHub Pages. No telemóvel aparecem botões no ecrã |
 | **Godot** | Windows, Linux, Mac, browser e Android | Um projeto para o [Godot](https://godotengine.org/download) 4.3 ou mais recente, com as plataformas já preparadas em **Projeto > Exportar** |
 | **Pygame** | Windows, Linux e Mac | O jogo todo em Python 3.9 ou mais recente, com o que é preciso para fazer um programa |
+
+O 3D não vai para Pygame, que só sabe fazer 2D.
 
 O jogo é o mesmo em todos: saltos, golpes, inimigos e armadilhas funcionam da mesma maneira. Só a letra dos textos muda no Pygame.
 
@@ -45,11 +56,11 @@ npx -y github:goncalo-floro/easytp-platformer help                              
 npx -y github:goncalo-floro/easytp-platformer new recipe.json --base godot      # ou pygame, ou ready
 ```
 
-O formato está em [RECIPE.md](RECIPE.md). Precisa do Node 20 ou mais recente. Cada projeto traz também um `AGENTS.md`, que diz a uma IA onde está cada coisa, e um teste rápido que corre todos os níveis sozinho.
+O formato está em [RECIPE.md](RECIPE.md), e o do 3D em [RECIPE3D.md](RECIPE3D.md). Precisa do Node 20 ou mais recente. Cada projeto traz também um `AGENTS.md`, que diz a uma IA onde está cada coisa, e um teste rápido que corre todos os níveis sozinho.
 
 Não tens onde correr comandos? Pede a uma IA que escreva esse ficheiro, com o guia [FORMAT.md](FORMAT.md), e no site escolhe **Abrir ou recomeçar**: abre-se o ficheiro ou cola-se o texto. Se tiver erros, o site diz quais são.
 
-## O que dá para fazer
+## O que dá para fazer em 2D
 
 | Aba | |
 |---|---|
@@ -77,11 +88,11 @@ O teu trabalho fica guardado sozinho. Os projetos em Godot e em Pygame levam um 
 
 | Pasta | |
 |---|---|
-| `bases/godot/`, `bases/pygame/` | O código do jogo |
+| `bases/godot/`, `bases/godot3d/`, `bases/pygame/` | O código do jogo |
 | `common/assets/` | Imagens de todos os jogos |
-| `extras/` | O que depende das opções: boneco, língua e jogo de exemplo. Com `@pygame` ou `@ready`, é só dessa forma de exportar |
-| `ui/` | A interface. `model.js` tem os dados. `godot.js` transforma-os em cenas do Godot, `pygame.js` nos ficheiros que o Pygame lê, e `targets.js` tem as plataformas |
-| `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** e na página que se exporta. O motor para Windows está em `extras/windows@ready/`, e faz-se no GitHub, em **Actions > Motor de Windows**. O `.gitattributes` tira-o da versão que se instala |
+| `extras/` | O que depende das opções: boneco, língua e jogo de exemplo. Com `@pygame`, `@godot3d` ou `@ready`, é só dessa forma de exportar |
+| `ui/` | A interface. `model.js` tem os dados. `godot.js` transforma-os em cenas do Godot, `pygame.js` nos ficheiros que o Pygame lê, e `targets.js` tem as plataformas. No 3D são `model3d.js`, `godot3d.js` e `figures.js`, que tem as formas dos bonecos |
+| `ui/engine/` | O jogo exportado para a web, usado em **Experimentar** e na página que se exporta. O motor para Windows está em `extras/windows@ready/`, e o do 3D em `extras/windows3d@ready/`, e faz-se no GitHub, em **Actions > Motor de Windows**. O `.gitattributes` tira-o da versão que se instala |
 | `game.mjs`, `cli/` | Fazem um jogo a partir de um `recipe.json`, com o mesmo código da interface |
 | `site/` | O que o site próprio precisa a mais: escolher ficheiros, guardar e criar o projeto |
 | `making/` | O que gera as imagens, o exemplo, as definições e o motor |
@@ -92,7 +103,7 @@ export GODOT=caminho/do/godot
 node making/lang.mjs        # confirma que ui/lang.js tem todos os textos
 node making/build.mjs       # depois de mexer em ui/model.js, ui/godot.js ou ui/pygame.js
 node making/site.mjs pronto # monta o site numa pasta
-python making/engine.py     # depois de mexer em bases/godot
+python making/engine.py     # depois de mexer em bases/godot; com 3d no fim, só o do 3D
 python tests/run.py         # precisa do pygame-ce
 python tests/recipe.py      # jogos feitos a partir de uma descrição
 python tests/ui.py          # precisa do Playwright e do Pillow

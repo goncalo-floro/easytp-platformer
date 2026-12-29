@@ -78,7 +78,7 @@ globalThis.Model3D = (() => {
   /** Até onde se salta para um sítio que está dy mais acima. launch é a altura a que atira um trampolim. */
   function range(p, dy, launch = 0) {
     const g = 2 * p.jump / p.jumpTime ** 2, one = launch || p.jump, top = one + p.jump * .8 * p.extraJumps, rise = Math.sqrt(2 * one / g) + p.extraJumps * Math.sqrt(2 * p.jump * .8 / g);
-    return dy > top - .35 ? -1 : (rise + Math.sqrt(2 * (top - dy) / g)) * p.speed * .82 - p.speed ** 2 / 64; // menos o que se perde a ganhar balanço
+    return dy > top - .35 ? -1 : (rise + Math.sqrt(2 * (top - dy) / g)) * p.speed * .78 - p.speed ** 2 / 64; // menos o que se perde a ganhar balanço
   }
   /** Os sítios onde se pode estar em cima de alguma coisa: { x, z, y, launch, from }. */
   function spots(model, l) {
@@ -121,7 +121,7 @@ globalThis.Model3D = (() => {
   /** O que não se consegue apanhar ou alcançar: [objeto]. */
   function missed(model, l) {
     const been = reach(model, l), p = model.player;
-    return l.objects.filter(o => ["coin", "exit", "checkpoint"].includes(o.type) && !been.some(s => { const dy = level_y(l, o) - s.y, far = Math.hypot(o.x - s.x, o.z - s.z); return far < .8 && dy > -1 && dy < 1 || o.type === "coin" && far - .6 <= range(p, dy, s.launch) / 2; }));
+    return l.objects.filter(o => ["coin", "exit", "checkpoint"].includes(o.type) && !been.some(s => { const dy = level_y(l, o) - s.y, far = Math.hypot(o.x - s.x, o.z - s.z); return far < .8 && dy > -1 && dy < 1 || o.type === "coin" && range(p, dy, s.launch) > 0 && far - .6 <= range(p, dy, s.launch) / 2; }));
   }
 
   // ---------- o que impede o jogo de se criar: [chave do texto, valores] ----------

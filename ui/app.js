@@ -221,6 +221,7 @@ async function switchKind(kind) {
   const answer = await new Promise(resolve => { dialog.addEventListener("close", () => { dialog.remove(); resolve(dialog.returnValue); }); document.body.append(dialog); dialog.showModal(); });
   if (!answer) return;
   const next = answer === "go" && other ? other : freshModel(three);
+  if (next !== other) App.tab = "player"; // um jogo novo começa pela primeira aba
   App.other = M(); open(next); save(); await findFiles();
 }
 /** Abre um projeto novo no lugar do que há do mesmo tipo. O do outro tipo fica como está. */
@@ -240,17 +241,18 @@ easytp.ready.then(({ lang: wanted, draft }) => {
   $("kinds").replaceChildren(...["2d", "3d"].map(kind => button(kind.toUpperCase(), () => switchKind(kind), "", { value: kind })));
   const names = { undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), help: L("Tutorial", "Tutorial"), try: L("Experimentar", "Try it"), create: L("Exportar", "Export"), "game-stop": L("Voltar a editar", "Back to editing"), "game-again": L("Recomeçar", "Restart") };
   for (const [id, text] of Object.entries(names)) $(id).append(text);
-  let saved = null, seen;
+  let saved = null, seen, fresh = ""; // fresh: já se escolheu 2D ou 3D, mas ainda não se mexeu em nada
   try { const old = draft && JSON.parse(draft), up = one => one && (one.kind === "3d" ? Model3D : Model).upgrade(one, lang), other = old?.other;
     if (old) delete old.other;
-    saved = up(old); if (saved) { seen = saved.seen; delete saved.seen; }
+    fresh = old?.fresh ?? ""; if (fresh) seen = old.seen;
+    saved = fresh ? null : up(old); if (saved) { seen = saved.seen; delete saved.seen; }
     try { App.other = up(other) || null; } catch { /* um projeto estragado não estraga o outro */ } } catch { /* um rascunho estragado não impede de começar */ }
-  open(saved || freshModel(false));
-  if (!saved) askKind(true).then(kind => { if (kind === "3d") open(freshModel(true)); save(); if (go.ready) Tutorial.visit(); });
+  open(saved || freshModel(fresh === "3d"));
+  if (!saved && !fresh) askKind(true).then(kind => { if (kind === "3d") open(freshModel(true)); easytp.save(JSON.stringify({ fresh: kind ?? "2d" })); if (go.ready) Tutorial.visit(); });
   let looking = Boolean(saved);
   if (saved) findFiles().finally(() => { looking = false; });
   go.ready = true;
-  Tutorial.setup({ button: $("help"), lang, key: "platformer-tutorial", page: () => App.tab, steps: tutorialSteps, seen, save, blocked: () => looking || !$("game").hidden,
+  Tutorial.setup({ button: $("help"), lang, key: "platformer-tutorial", page: () => is3d() ? `3d-${App.tab}` : App.tab, steps: tutorialSteps, seen, save, blocked: () => looking || !$("game").hidden,
     changed: on => { if (!on) notice(L("Tutorial desligado. Liga-o outra vez quando quiseres.", "Tutorial off. Turn it on again whenever you like.")); },
     face(g, step) { // quem fala é o boneco da pessoa
       if (is3d()) { Paint3D.thumb(g, M().player, 24, App.clock); return; }
@@ -263,12 +265,12 @@ easytp.ready.then(({ lang: wanted, draft }) => {
   $("game-stop").onclick = stopPlaying; $("game-again").onclick = $("try").onclick;
   $("file").onclick = () => {
     const pasted = el("textarea", { rows: 4, spellcheck: false, placeholder: "{ … }", "aria-label": L("O texto do jogo", "The game's text") });
-    const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Abrir ou recomeçar", "Open or start over")), el("p", {}, L("O que tens agora é substituído. Se ainda o quiseres, exporta-o primeiro para Godot ou Pygame: fica lá um platformer.json que podes abrir aqui.", "What you have now is replaced. If you still want it, export it to Godot or Pygame first: they include a platformer.json you can open here.")),
+    const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Abrir ou recomeçar", "Open or start over")), el("p", {}, L("O jogo que abrires fica no lugar do que tens do mesmo tipo, 2D ou 3D. Se ainda o quiseres, exporta-o primeiro para Godot ou Pygame: fica lá um platformer.json que podes abrir aqui.", "The game you open takes the place of the one you have of the same kind, 2D or 3D. If you still want that one, export it to Godot or Pygame first: they include a platformer.json you can open here.")),
       el("div", { className: "bar" }, el("button", { value: "open", className: "main" }, L("Abrir um ficheiro", "Open a file")), el("button", { value: "new" }, L("Jogo novo", "New game")), el("button", { value: "" }, L("Cancelar", "Cancel"))),
       el("p", {}, L("Uma IA escreveu-te o jogo? Abre o ficheiro que ela te deu, ou cola aqui o texto.", "Did an AI write your game? Open the file it gave you, or paste the text here."), globalThis.SITE && [" ", el("a", { href: "https://claude.ai/customize/plugins/id/35d8e358-7fca-4007-9054-a715f9166ed2%40anthropic-plugin-directory?via=directory", target: "_blank", rel: "noopener" }, L("Fazer com o Claude", "Make it with Claude"))]), pasted, el("div", { className: "bar" }, el("button", { value: "paste" }, L("Abrir o texto colado", "Open the pasted text")))));
     dialog.addEventListener("close", async () => {
       dialog.remove();
-      if (dialog.returnValue === "new") { const kind = await askKind(); if (kind) replace(freshModel(kind === "3d")); }
+      if (dialog.returnValue === "new") { const kind = await askKind(); if (kind && App.other && (kind === "3d") !== is3d()) switchKind(kind); else if (kind) { App.tab = "player"; replace(freshModel(kind === "3d")); } }
       if (dialog.returnValue === "open") { const [file] = await pickFiles("game"); if (file) openText(await (await fetch(easytp.url(file.file))).text(), file.file); }
       if (dialog.returnValue === "paste") openText(pasted.value);
     });

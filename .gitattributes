@@ -1,7 +1,9 @@
 *.bat -text
 extras/windows@ready/windows/LEIA-ME.txt -text
+extras/windows3d@ready/windows/LEIA-ME.txt -text
 
 # O que o GitHub não põe no .zip, que é o que o Easy Templates instala: a lista de ferramentas não aceita programas.
 # Estas pastas só chegam às pessoas pelo site, que copia o repositório inteiro.
 /extras/windows@ready export-ignore
 /extras/windows@pygame export-ignore
+/extras/windows3d@ready export-ignore

@@ -14,7 +14,7 @@ const levels = model.levels.map((l, i) => {
 });
 // Duas ilhas, o mais longe que a conta deixa, em várias direções e alturas, e com bonecos diferentes
 const limits = [];
-for (const player of [{}, { speed: 4, extraJumps: 0 }, { speed: 9, jump: 3.4, extraJumps: 0 }, { jump: 1.6, extraJumps: 2 }]) for (const dy of [-2, 0, 1, 2, 3, 4]) for (const [ax, az] of [[0, -1], [1, 0], [.7, .7], [-.5, -.9]]) {
+if (!process.argv[2]) for (const player of [{}, { speed: 4, extraJumps: 0 }, { speed: 9, jump: 3.4, extraJumps: 0 }, { jump: 1.6, extraJumps: 2 }]) for (const dy of [-2, 0, 1, 2, 3, 4]) for (const [ax, az] of [[0, -1], [1, 0], [.7, .7], [-.5, -.9]]) {
     const own = { ...p, ...player }, most = Model3D.range(own, dy) + .6; if (most < 1.5) continue;
     let best = null; for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) { const far = Math.hypot(i, j); if (far <= most && (i * ax + j * az) / far > .9 && (!best || far > best.far)) best = { i, j, far }; }
     if (!best || best.far < 1.9) continue;

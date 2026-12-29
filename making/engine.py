@@ -66,6 +66,7 @@ def pack3d():
         if not os.path.exists(made):
             raise SystemExit(result.stdout + result.stderr)
         shutil.copy(made, OUT)
+        shutil.copy(made, os.path.join(ROOT, "extras", "windows3d@ready", "windows", "{{nome}}.pck"))
 
 
 def main():

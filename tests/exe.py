@@ -42,17 +42,20 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
     print("OK Pygame", flush=True)
 
     if WINDOWS:
-        folder = os.path.join(tools.create(run.ROOT, tool, temp, "Olá Jogo", base="ready", options={"windows": True})["path"], "windows")
-        # O jogo da pessoa, com um título diferente do que o motor leva dentro.
-        files = exports.node("const m = Model.create('pt'); m.screens.main.elements[0].text = '{game}!'; m.screens.main.background = { ...m.screens.main.background, world: 'snow' }; console.log(JSON.stringify(Godot.build(m, { preview: true })))")
-        with zipfile.ZipFile(os.path.join(folder, "game", "game.zip"), "w") as file:
-            for path, text in files.items():
-                file.writestr(path, text)
-        log = os.path.join(temp, "registo.txt")
-        stays_open(os.path.join(folder, "Olá Jogo.exe"), temp, "--rendering-driver", "opengl3_angle", "--log-file", log, shot="pronto.png")
-        time.sleep(1)
-        with open(log, encoding="utf-8", errors="replace") as file:
-            text = file.read()
-        print(text)
-        assert "SCRIPT ERROR" not in text and "Failed loading" not in text and "is_null" not in text, text
-        print("OK Pronto a jogar", flush=True)
+        flat = "const m = Model.create('pt'); m.screens.main.elements[0].text = '{game}!'; m.screens.main.background = { ...m.screens.main.background, world: 'snow' }; console.log(JSON.stringify(Godot.build(m, { preview: true })))"
+        solid = "const m = Model3D.create('pt'); m.screens.main.elements[0].text = '{game}!'; m.screens.main.background.world = 'snow'; console.log(JSON.stringify(Godot3D.build(m, { preview: true })))"
+        for title, option, script in (("Olá Jogo", "windows", flat), ("Olá 3D", "windows3d", solid)):
+            folder = os.path.join(tools.create(run.ROOT, tool, temp, title, base="ready", options={option: True})["path"], "windows")
+            # O jogo da pessoa, com um título diferente do que o motor leva dentro.
+            files = exports.node(script)
+            with zipfile.ZipFile(os.path.join(folder, "game", "game.zip"), "w") as file:
+                for path, text in files.items():
+                    file.writestr(path, text)
+            log = os.path.join(temp, f"{option}.txt")
+            stays_open(os.path.join(folder, f"{title}.exe"), temp, "--rendering-driver", "opengl3_angle", "--log-file", log, shot=f"{option}.png")
+            time.sleep(1)
+            with open(log, encoding="utf-8", errors="replace") as file:
+                text = file.read()
+            print(text)
+            assert "SCRIPT ERROR" not in text and "Failed loading" not in text and "is_null" not in text, text
+            print(f"OK {title}, pronto a jogar", flush=True)

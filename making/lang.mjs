@@ -6,7 +6,7 @@ import '../ui/lang.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), used = new Set(), wrong = [];
 const text = String.raw`("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')`;
-const files = [...readdirSync(path.join(root, 'ui')).filter(f => f.endsWith('.js') && !['lang.js', 'tutorial.js', 'recipe.js'].includes(f)).map(f => `ui/${f}`), 'site/host.js'];
+const files = [...readdirSync(path.join(root, 'ui')).filter(f => f.endsWith('.js') && !['lang.js', 'tutorial.js', 'recipe.js', 'recipe3d.js'].includes(f)).map(f => `ui/${f}`), 'site/host.js'];
 for (const file of files) {
     const code = readFileSync(path.join(root, file), 'utf8');
     const calls = code.match(/(?<![\w.$])(?:L|say)\((?=["'`])/g)?.length ?? 0, found = [...code.matchAll(new RegExp(String.raw`(?<![\w.$])(?:L|say)\(${text},\s*${text}`, 'g'))];

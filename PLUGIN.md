@@ -1,5 +1,11 @@
 This tool makes complete platform games. The menu, keys, phone buttons, coins, lives, enemies that hurt and can be stomped, falling, and winning at the exit are already made, and tested on every release of the tool. Don't read the tool's code or the finished project, and don't write tests for those things.
 
+## 2D or 3D
+
+They are separate kinds of game, and neither turns into the other. Make 2D unless the person asks for 3D, or for walking in every direction. If they already have a 2D game and want 3D, say that it will be a new game.
+
+**For 3D**, everything under “From an idea” works the same, with `TOOL help 3d` for the format, `"kind": "3d"` in the file, and the bases `ready` and `godot`. A drawing seen from the side can't become a 3D level: read it yourself as a view from above, or ask.
+
 ## From a drawing or a photo
 
 Don't open the picture, and don't read the help. One command reads the handwriting, builds the level, checks that it can be finished, makes the game and tries it:

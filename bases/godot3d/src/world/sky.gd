@@ -11,15 +11,17 @@ func _ready() -> void:
 	environment.background_color = scenery.sky_low
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = scenery.sky_low.lerp(Color.WHITE, 0.5)
-	environment.ambient_light_energy = 0.4
+	# Num telemóvel não há sombras, para o jogo ser leve. Com elas, este motor soma a luz do sol de outra maneira, e fica mais clara.
+	var shadows := not DisplayServer.is_touchscreen_available()
+	environment.ambient_light_energy = 0.36 if shadows else 0.4
 	var holder := WorldEnvironment.new()
 	holder.environment = environment
 	add_child(holder)
 	var sun := DirectionalLight3D.new()
 	sun.light_color = scenery.sun
-	sun.light_energy = 0.68
+	sun.light_energy = 0.19 if shadows else 0.68
 	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.shadow_enabled = not DisplayServer.is_touchscreen_available() # num telemóvel, o jogo tem de ser leve
+	sun.shadow_enabled = shadows
 	sun.shadow_blur = 1.5
 	sun.directional_shadow_max_distance = 45.0
 	add_child(sun)

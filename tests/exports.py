@@ -16,15 +16,16 @@ from easy_templates import tools
 
 def node(script, *args):
     """Corre um bocado da interface sem browser."""
-    names = json.dumps([os.path.join(run.ROOT, "ui", f"{n}.js") for n in ("tileset", "model", "godot", "targets")])
+    names = json.dumps([os.path.join(run.ROOT, "ui", f"{n}.js") for n in ("tileset", "model", "figures", "model3d", "godot", "godot3d", "targets")])
     return json.loads(subprocess.run(["node", "-e", f"for (const n of {names}) require(n); {script}", *args], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 
 
 def main():
-    platforms = sys.argv[1:]
+    three = "3d" in sys.argv  # o jogo em 3D
+    platforms = [p for p in sys.argv[1:] if p != "3d"]
     files = node("console.log(JSON.stringify(Targets.presets(process.argv.slice(1))))", *platforms)
     with tempfile.TemporaryDirectory() as temp:
-        project = tools.create(run.ROOT, tools.read(run.ROOT), temp, "O meu jogo", files=files)["path"]
+        project = tools.create(run.ROOT, tools.read(run.ROOT), temp, "O meu jogo", base="godot3d" if three else "godot", files=files)["path"]
         run.godot(project, "--headless", "--import")
         for name, path in re.findall(r'\nname="(.+?)".*?export_path="(.+?)"', files["export_presets.cfg"], re.S):
             out = run.godot(project, "--headless", "--export-debug" if name == "Android" else "--export-release", name)

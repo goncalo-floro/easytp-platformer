@@ -45,8 +45,9 @@ jobs:
           echo "GODOT=$RUNNER_TEMP/Godot_v${{ matrix.godot }}-stable_linux.x86_64" >> "$GITHUB_ENV"
       - run: python tests/run.py
       - run: python tests/recipe.py
+      - run: python -m pip install -q playwright && python tests/recipe3d.py
       - name: O jogo de exemplo é o da interface
-        run: node making/build.mjs && git diff --exit-code extras
+        run: node making/build.mjs && git diff --exit-code extras bases common@godot3d
       - name: Os textos estão em todas as línguas
         run: node making/lang.mjs
       - name: A versão é a mesma nos dois sítios
@@ -103,6 +104,7 @@ jobs:
           keytool -genkeypair -keyalg RSA -alias androiddebugkey -keypass android -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12 2>/dev/null
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME_17_X64" "$ANDROID_HOME" "$RUNNER_TEMP/debug.keystore" > ~/.config/godot/editor_settings-4.4.tres
           GODOT="$RUNNER_TEMP/Godot_v4.4.1-stable_linux.x86_64" python tests/exports.py windows linux mac web android
+          GODOT="$RUNNER_TEMP/Godot_v4.4.1-stable_linux.x86_64" python tests/exports.py 3d windows linux mac web android
 
   interface:
     runs-on: ubuntu-latest
@@ -115,6 +117,7 @@ jobs:
       - run: python -m pip install -q playwright pillow pygame-ce https://github.com/goncalo-floro/easy_templates/archive/refs/heads/${{ env.EASY }}.zip
       - run: python -m playwright install --with-deps chromium firefox webkit
       - run: mkdir -p fotos/game && SHOTS=fotos xvfb-run -a python tests/ui.py
+      - run: SHOTS=fotos xvfb-run -a python tests/ui3d.py
       - name: Os testes que cada jogo leva passam no exemplo
         run: |
           node game.mjs draw tests/desenho.jpg "$RUNNER_TEMP/recipe.json"

@@ -9,11 +9,13 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	await get_tree().create_timer(0.2).timeout
 	var paths: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://caminhos.json"))
-	await _limits(paths.limits)
+	if paths.limits:
+		await _limits(paths.limits)
 	for level: Dictionary in paths.levels:
 		for target: Variant in level.targets:
 			await _try(level.level, target)
-	await _rules()
+	if paths.limits: # só no jogo de exemplo
+		await _rules()
 	print("OK" if _bad == 0 else "FALHOU: %d" % _bad)
 	get_tree().quit(mini(_bad, 1))
 
@@ -153,6 +155,10 @@ func _go(from: Dictionary, to: Dictionary) -> bool:
 	var gravity := player._gravity()
 	for i in 900:
 		var at := player.global_position
+		var left := Vector2(goal.x - at.x, goal.z - at.z)
+		if player.is_on_floor() and left.length() < 0.45 and absf(at.y - goal.y) < 0.35:
+			Input.action_release("jump")
+			return true
 		if on and on != lift: # espera que o elevador chegue
 			if absf(on.position.y - start.y) > 0.25 and player.is_on_floor():
 				_steer(Vector2(on.position.x - at.x, on.position.z - at.z) * 2.0)
@@ -162,10 +168,6 @@ func _go(from: Dictionary, to: Dictionary) -> bool:
 			_steer(Vector2(start.x - at.x, start.z - at.z) * 2.0)
 			await get_tree().physics_frame
 			continue
-		var left := Vector2(goal.x - at.x, goal.z - at.z)
-		if player.is_on_floor() and left.length() < 0.45 and absf(at.y - goal.y) < 0.35:
-			Input.action_release("jump")
-			return true
 		if on and on == lift:
 			_steer(Vector2(on.position.x - at.x, on.position.z - at.z) * 2.0)
 			if absf(at.y - goal.y) < 0.3:

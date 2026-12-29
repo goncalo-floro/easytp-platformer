@@ -13,6 +13,7 @@ func _ready() -> void:
 	add_child(sky)
 	($Ground as Ground).scenery = scenery
 	_camera.fov = 42.0
+	_camera.h_offset = 2.3 # a ilha fica ao lado dos botões
 	_camera.far = 400.0
 	add_child(_camera)
 	_camera.make_current()
