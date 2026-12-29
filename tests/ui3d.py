@@ -68,7 +68,7 @@ def main(playwright, name):
         page = context.new_page()
         page.set_default_timeout(20000)
         errors = []
-        page.on("pageerror", lambda e: errors.append(f"{e} {e.stack}"))
+        page.on("pageerror", lambda e: errors.append(f"{e} {e.stack}") if "Cross-origin script load" not in str(e) else None)  # o som: o motor do Safari recusa a primeira maneira, e o jogo usa a segunda
         page.on("console", lambda m: errors.append(m.text) if any(t in m.text for t in ("SCRIPT ERROR", "Failed loading", "Security Policy", "Não consegui")) else None)
         address = f"http://127.0.0.1:{server.server_port}/"
         page.goto(address)
