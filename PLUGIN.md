@@ -1,0 +1,23 @@
+This tool makes complete platform games. The menu, keys, phone buttons, coins, lives, enemies that hurt and can be stomped, falling, and winning at the exit are already made, and tested on every release of the tool. Don't read the tool's code or the finished project, and don't write tests for those things.
+
+## From a drawing or a photo
+
+Don't open the picture, and don't read the help. One command reads the handwriting, builds the level, checks that it can be finished, makes the game and tries it:
+
+`TOOL new drawing.jpg FOLDER --base ready`
+
+It prints the map, the new folder and `OK`. That is the whole job: tell the person to open `browser/index.html`. Only if it warns that it doesn't know a thing, run it again with `--names "red circle=enemy"`. Other options: `--name "Game name"`, and `--base godot` or `--base pygame` for a project to keep programming.
+
+## From an idea
+
+1. `TOOL help` prints the format of the file. Read it once.
+2. Write a `recipe.json` with only what differs from the example.
+3. `TOOL check recipe.json` lists every mistake with where it is. Look at the warnings too: they usually point to a real problem.
+4. `TOOL new recipe.json FOLDER --base ready` makes the game, ready to play in a browser, and tries it. The other bases are `godot` and `pygame`. If the person didn't choose, use `ready` and say so.
+5. Tell the person how to open it, in one or two sentences.
+
+## Changing it later
+
+Change the `recipe.json` that is in the project, or the one you wrote, and run `TOOL update recipe.json FOLDER`. Read the help first if you haven't. Write code only for what the file can't describe, and only in Godot or Pygame projects.
+
+People who prefer the mouse have a visual editor: the README at https://github.com/goncalo-floro/easytp-platformer links to it.

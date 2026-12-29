@@ -110,11 +110,11 @@ def main():
             print(f"OK {recipe.get('name', 'sem nada')}", flush=True)
         full["player"].pop("anims")  # aqui as imagens têm de ser PNG
         source = save(os.path.join(temp, "recipe.json"), full)
-        ready = game("new", source, temp, "--base", "ready", "--for", "windows,web", "--name", "Pronto").strip()
+        ready = game("new", source, temp, "--base", "ready", "--for", "windows,web", "--name", "Pronto").splitlines()[0]
         assert os.path.getsize(os.path.join(ready, "browser", "game.data.js")) > 5_000_000 and os.path.isfile(os.path.join(ready, "windows", "Pronto.exe"))
         with open(os.path.join(ready, "browser", "web-tests", "tests.json"), encoding="utf-8") as file:
             assert json.load(file)["tests"][0]["do"] == ["open /", "gone #message"]  # leva os testes
-        bare = game("new", source, temp, "--base", "ready", "--no-tests", "--name", "Sem testes").strip()
+        bare = game("new", source, temp, "--base", "ready", "--no-tests", "--name", "Sem testes").splitlines()[0]
         assert not os.path.exists(os.path.join(bare, "browser", "web-tests")) and not os.path.exists(os.path.join(bare, "browser", ".github"))
         if os.environ.get("BROWSER"):
             from playwright.sync_api import sync_playwright
@@ -138,13 +138,26 @@ def main():
             rows = "".join(json.load(file)["levels"][0]["map"])
         assert [rows.count(c) for c in "PFow^"] == [1, 1, 5, 2, 1] and "aviso" not in out, out
         assert "Já existe" in game("draw", os.path.join(here, "desenho.jpg"), drawn, ok=False)
-        made = game("new", drawn, temp, "--base", "ready").strip()
+        made = game("new", drawn, temp, "--base", "ready").splitlines()[0]
         assert "Dá para apanhar tudo" in out, out
         if os.environ.get("CHROMIUM"):
             assert game("try", made).startswith("OK"), made
             page = os.path.join(made, "browser", "game.data.js")
             os.rename(page, page + "x")
             assert "Falta o game.data.js" in game("try", made, ok=False)
+        # Do desenho ao jogo num comando só, e na língua do desenho. Depois muda-se a descrição que ficou lá dentro.
+        out = game("new", os.path.join(here, "desenho.jpg"), temp, "--base", "ready")
+        whole = os.path.join(temp, "Jogo do desenho")
+        assert "Dá para apanhar tudo" in out and whole in out, out
+        own = os.path.join(whole, "recipe.json")
+        with open(own, encoding="utf-8") as file:
+            recipe = json.load(file)
+        assert recipe["language"] == "pt" and os.path.isfile(os.path.join(whole, "browser", "web-tests", "run.mjs"))
+        with open(os.path.join(whole, "browser", "game.data.js"), "rb") as file:
+            before = file.read()
+        assert "3 ficheiros escritos" in game("update", save(own, {**recipe, "player": {"health": 5}}), whole)
+        with open(os.path.join(whole, "browser", "game.data.js"), "rb") as file:
+            assert file.read() != before
         # O motor não pode trazer níveis do exemplo: a saída do último nível da pessoa ia lá parar
         with open(os.path.join(run.ROOT, "ui", "engine", "godot.pck"), "rb") as file:
             assert b"level_2" not in file.read()

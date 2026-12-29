@@ -25,7 +25,7 @@ export async function attempt(page, picture) {
         if (text !== '') problems.push(text || 'index.html'); else {
             await wait(1500); const before = await shot(), key = type => ask('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
             await key('rawKeyDown'); await wait(900); const now = await shot(); await key('keyUp'); if (now === before) problems.push('ArrowRight');
-            writeFileSync(picture, Buffer.from(before, 'base64'));
+            if (picture) writeFileSync(picture, Buffer.from(before, 'base64'));
         }
     } finally { socket?.close(); app.kill(); await wait(300); try { rmSync(home, { recursive: true, force: true }); } catch { /* o Chrome ainda está a fechar */ } }
     return { problems: [...new Set(problems)] };

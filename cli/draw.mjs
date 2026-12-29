@@ -8,6 +8,10 @@ import '../ui/drawing/reader.js';
 import { read, unreachable } from './recipe.mjs';
 
 const { Reader, Words } = globalThis;
+const SPOKEN = {
+    pt: 'jogador heroi personagem boneco inicio chao moeda moedas inimigo inimigos saida porta espinhos prancha ponte caixa voador tocha', en: 'player hero start ground floor coin coins enemy enemies exit door flag spikes platform platforms bridge crate box torch',
+    es: 'jugador heroe personaje suelo moneda monedas enemigo enemigos salida puerta pinchos puente caja antorcha', fr: 'joueur heros depart sol piece pieces ennemi ennemis sortie porte piques plateforme pont caisse torche', de: 'spieler held boden munze munzen gegner feind ausgang tur ziel stacheln plattform brucke kiste fackel'
+};
 /** { recipe, unknown, doubts }. names troca nomes: { "red circle": "inimigo" }. */
 export function draw(bytes, { say, names = {}, cols, name } = {}) {
     const result = Reader.read(picture(bytes), { words: Words.all }), of = e => names[Reader.nameOf(e, say)] ?? Reader.nameOf(e, say), can = 'PFowfpB^smbeclCtv#=';
@@ -21,7 +25,9 @@ export function draw(bytes, { say, names = {}, cols, name } = {}) {
     let wide = cols ?? Math.max(20, Math.min(60, Math.round(result.width / (hero ? hero.h / 1.5 : result.width / 36)))), rows;
     const make = () => rows = Reader.trim(Reader.map(result, letters, { cols: wide, say }));
     for (make(); !cols && !whole(rows) && wide < 100; make()) wide++;
-    const title = result.texts.find(t => t.use === 'title')?.text, recipe = { name: name ?? (title ? title[0].toUpperCase() + title.slice(1) : say('Jogo do desenho', 'Drawn game')), language: say('pt', 'en'), levels: [{ map: rows }] };
+    // A língua do jogo é a dos nomes que estão no desenho
+    const said = result.texts.map(t => Words.plain(t.text ?? "")).join(" ").split(" "), votes = Object.entries(SPOKEN).map(([l, words]) => [l, said.filter(w => words.split(" ").includes(w)).length]).sort((a, b) => b[1] - a[1]), language = votes[0][1] > votes[1][1] ? votes[0][0] : say('pt', 'en');
+    const title = result.texts.find(t => t.use === 'title')?.text, recipe = { name: name ?? (title ? title[0].toUpperCase() + title.slice(1) : { pt: 'Jogo do desenho', es: 'Juego del dibujo', fr: 'Jeu du dessin', de: 'Gezeichnetes Spiel' }[language] ?? 'Drawn game'), language, levels: [{ map: rows }] };
     // Um desenho não sabe quanto se salta: sobe-se o salto até se chegar a tudo.
     const far = () => { const { model, problems } = read(recipe, '.', say); return !problems.length && Boolean(unreachable(model, model.levels[0], true)); };
     for (let jump = 3; far() && jump < 9;) recipe.player = { jump: ++jump, jump_time: +(.36 * Math.sqrt(jump / 3)).toFixed(2) };

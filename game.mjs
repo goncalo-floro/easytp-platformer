@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Faz um jogo a partir de uma descrição curta, sem abrir a interface. Uso: node game.mjs help
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -84,23 +85,41 @@ function write(target, files) {
 }
 const keep = (files, made) => { const mark = JSON.parse(files['.easytp.json']); files['.easytp.json'] = Buffer.from(JSON.stringify({ ...mark, generated: Object.keys(made) }, null, 2) + '\n'); };
 
+/** De um desenho faz a descrição, e mostra o mapa. */
+async function sketch(file, to, values, quiet) {
+    if (!file || !existsSync(file)) stop(say('Diz qual é o desenho: node game.mjs draw desenho.jpg recipe.json', 'Say which drawing: node game.mjs draw drawing.jpg recipe.json'));
+    const { draw } = await import('./cli/draw.mjs'), names = Object.fromEntries((values.names ?? []).flatMap(t => t.split(',')).map(t => t.split('=').map(x => x.trim())).filter(p => p.length === 2));
+    let made; try { made = draw(readFileSync(file), { say, names, name: values.name, cols: values.cols ? Math.max(12, Math.min(200, +values.cols || 40)) : undefined }); } catch { stop(say(`Não consigo abrir ${file}. Dá um PNG ou um JPG`, `Can't open ${file}. Give a PNG or a JPG`)); }
+    const { recipe, unknown, doubts, floor } = made, odd = Object.entries(unknown);
+    if (existsSync(to)) stop(say(`Já existe ${to}`, `${to} already exists`));
+    writeFileSync(to, JSON.stringify(recipe, null, 2) + '\n'); console.log(`${quiet ? '' : `${to}\n`}${recipe.levels[0].map.join('\n')}`);
+    if (floor) console.error(say('aviso  o chão não tinha nome: usei a forma comprida que está por baixo', 'warning  the ground had no name: I used the long shape at the bottom'));
+    if (odd.length) console.error(say(`aviso  não sei o que são: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Diz com --names "${odd[0][0]}=inimigo"`, `warning  I don't know what these are: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Say it with --names "${odd[0][0]}=enemy"`));
+    if (doubts.length) console.error(say(`aviso  li mal: ${doubts.join(', ')}`, `warning  not sure I read: ${doubts.join(', ')}`));
+    const { model } = load(to), { unreachable } = await import('./cli/recipe.mjs'); if (!unreachable(model, model.levels[0], true)) console.log(say('Dá para apanhar tudo e chegar à saída.', 'Everything can be collected, and the exit can be reached.'));
+}
+/** Abre um jogo do browser, joga um bocadinho e diz se está bem. */
+async function attempt(page, must) {
+    const { attempt: play } = await import('./cli/try.mjs'), picture = must && path.join(path.dirname(page), '..', 'try.jpg'); let r; try { r = await play(path.resolve(page), picture); } catch (e) { r = { problems: [e.message] }; }
+    if (!must && (!r || r.problems.includes('chrome'))) return; // sem browser, não há como ver
+    if (!r) stop(say('Para isto é preciso Node 22 e o Chrome ou o Edge. O jogo abre-se com dois cliques no index.html.', 'This needs Node 22 and Chrome or Edge. The game opens with a double click on index.html.'));
+    if (r.problems.length) stop(r.problems.map(t => `${say('erro', 'error')}  ${t}`).join('\n'));
+    (must ? console.log : console.error)(say('OK: abre, começa o nível 1 e o personagem anda.', 'OK: it opens, level 1 starts and the character moves.') + (must ? say(` Imagem: ${path.normalize(picture)}`, ` Picture: ${path.normalize(picture)}`) : ''));
+}
+
+/** Vai buscar o motor do browser, se faltar. */
+async function bring() {
+    try { from = await engine(ROOT, TOOL.version, url => console.error(say(`A descarregar o motor do jogo, só desta vez (9 MB): ${url}`, `Downloading the game engine, just this once (9 MB): ${url}`))); } catch { stop(say('Não consegui descarregar o motor do jogo. Faz com --base godot ou pygame. Depois abre https://goncalo-floro.github.io/easytp-platformer/, escolhe “Abrir ou recomeçar”, abre o platformer.json do projeto e exporta “Já pronto a jogar”.', `Couldn't download the game engine. Use --base godot or pygame. Then open https://goncalo-floro.github.io/easytp-platformer/, choose “Open or start over”, open the project's platformer.json and export “Ready to play”.`)); }
+}
+
 async function main() {
-    const { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
+    let { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
     if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, 'RECIPE.md'), 'utf8'));
-    if (command === 'draw') {
-        if (!file || !existsSync(file)) stop(say('Diz qual é o desenho: node game.mjs draw desenho.jpg recipe.json', 'Say which drawing: node game.mjs draw drawing.jpg recipe.json'));
-        const { draw } = await import('./cli/draw.mjs'), names = Object.fromEntries((values.names ?? []).flatMap(t => t.split(',')).map(t => t.split('=').map(x => x.trim())).filter(p => p.length === 2)), to = where ?? 'recipe.json';
-        let made; try { made = draw(readFileSync(file), { say, names, name: values.name, cols: values.cols ? Math.max(12, Math.min(200, +values.cols || 40)) : undefined }); } catch { stop(say(`Não consigo abrir ${file}. Dá um PNG ou um JPG`, `Can't open ${file}. Give a PNG or a JPG`)); }
-        const { recipe, unknown, doubts, floor } = made, odd = Object.entries(unknown);
-        if (existsSync(to)) stop(say(`Já existe ${to}`, `${to} already exists`));
-        writeFileSync(to, JSON.stringify(recipe, null, 2) + '\n'); console.log(`${to}\n${recipe.levels[0].map.join('\n')}`);
-        if (floor) console.error(say('aviso  o chão não tinha nome: usei a forma comprida que está por baixo', 'warning  the ground had no name: I used the long shape at the bottom'));
-        if (odd.length) console.error(say(`aviso  não sei o que são: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Diz com --names "${odd[0][0]}=inimigo"`, `warning  I don't know what these are: ${odd.map(([n, c]) => `${n} (${c})`).join(', ')}. Say it with --names "${odd[0][0]}=enemy"`));
-        if (doubts.length) console.error(say(`aviso  li mal: ${doubts.join(', ')}`, `warning  not sure I read: ${doubts.join(', ')}`));
-        const { model } = load(to), { unreachable } = await import('./cli/recipe.mjs'); if (!unreachable(model, model.levels[0], true)) console.log(say('Dá para apanhar tudo e chegar à saída.', 'Everything can be collected, and the exit can be reached.')); return;
-    }
+    if (command === 'draw') return sketch(file, where ?? 'recipe.json', values);
     if (command === 'check') { const { model } = load(file); return console.log(`OK: ${model.levels.length} ${say('níveis', 'levels')}`); }
     if (command === 'new') {
+        const drawn = /\.(png|jpe?g)$/i.test(file ?? '');
+        if (drawn) { const at = path.join(mkdtempSync(path.join(tmpdir(), 'jogo-')), 'recipe.json'); await sketch(file, at, values, true); file = at; }
         const { recipe, model, folder } = load(file), base = values.base ?? 'godot', can = Object.fromEntries(Targets.list((pt, en) => en).map(([id, , , list]) => [id, list]));
         can.ready = ['web', 'windows'];
         if (!can[base]) stop(say(`--base tem de ser ${Object.keys(can).join(', ')}`, `--base must be ${Object.keys(can).join(', ')}`));
@@ -109,33 +128,35 @@ async function main() {
         const name = values.name ?? recipe.name ?? say('O meu jogo', 'My game'), target = path.resolve(where ?? '.', name);
         if (/[<>:"/\\|?*\u0000-\u001f]|^\.|[. ]$/.test(name) || !name) stop(say(`“${name}” não serve para nome de uma pasta`, `“${name}” can't be a folder name`));
         if (existsSync(target)) stop(say(`Já existe ${target}. Para o atualizar: node game.mjs update ${file} "${target}"`, `${target} already exists. To update it: node game.mjs update ${file} "${target}"`));
-        if (base === 'ready' && platforms.includes('web')) try { from = await engine(ROOT, TOOL.version, url => console.error(say(`A descarregar o motor do jogo, só desta vez (9 MB): ${url}`, `Downloading the game engine, just this once (9 MB): ${url}`))); } catch { stop(say('Não consegui descarregar o motor do jogo. Faz com --base godot ou pygame. Depois abre https://goncalo-floro.github.io/easytp-platformer/, escolhe “Abrir ou recomeçar”, abre o platformer.json do projeto e exporta “Já pronto a jogar”.', `Couldn't download the game engine. Use --base godot or pygame. Then open https://goncalo-floro.github.io/easytp-platformer/, choose “Open or start over”, open the project's platformer.json and export “Ready to play”.`)); }
+        if (base === 'ready' && platforms.includes('web')) await bring();
         const onWindows = platforms.includes('windows') && existsSync(path.join(ROOT, 'extras', `windows@${base}`));
         if (base === 'ready' && platforms.includes('windows') && !onWindows) stop(say('Esta cópia não traz o programa de Windows. Descarrega o repositório com git clone.', 'This copy doesn\'t include the Windows program. Get the repository with git clone.'));
         const tests = base === 'ready' && platforms.includes('web') && !values['no-tests'], files = skeleton(base, { tests, hero: model.hero, language: model.language === 'pt' ? 'pt' : 'en', example: false, windows: onWindows, web: base === 'ready' && platforms.includes('web') }, name, recipe.description ?? ''), made = await generated(recipe, folder, model, base, platforms, tests);
         keep(files, made);
+        if (base === 'ready' && drawn) files['recipe.json'] = readFileSync(file);
         write(target, { ...files, ...made });
-        return console.log(target);
+        console.log(target);
+        if (drawn) rmSync(path.dirname(file), { recursive: true, force: true });
+        if (tests) await attempt(path.join(target, 'browser', 'index.html'));
+        return;
     }
     if (command === 'try') {
         const page = [file, path.join(file ?? '', 'browser', 'index.html'), path.join(file ?? '', 'index.html')].find(p => p && existsSync(p) && /\.html$/.test(p)); if (!page) stop(say('Diz qual é a pasta de um jogo feito com --base ready', 'Say which folder has a game made with --base ready'));
-        const { attempt } = await import('./cli/try.mjs'), picture = path.join(path.dirname(page), '..', 'try.jpg'); let r; try { r = await attempt(path.resolve(page), picture); } catch (e) { r = { problems: [e.message] }; }
-        if (!r) stop(say('Para isto é preciso Node 22 e o Chrome ou o Edge. O jogo abre-se com dois cliques no index.html.', 'This needs Node 22 and Chrome or Edge. The game opens with a double click on index.html.'));
-        if (r.problems.length) stop(r.problems.map(t => `${say('erro', 'error')}  ${t}`).join('\n'));
-        return console.log(say(`OK: abre, começa o nível 1 e o personagem anda. Imagem: ${path.normalize(picture)}`, `OK: it opens, level 1 starts and the character moves. Picture: ${path.normalize(picture)}`));
+        return attempt(page, true);
     }
     if (command === 'update') {
         const { recipe, model, folder } = load(file), target = path.resolve(where ?? folder);
         let mark;
         try { mark = JSON.parse(readFileSync(path.join(target, '.easytp.json'), 'utf8')); } catch { stop(say(`${target} não é um projeto feito com esta ferramenta`, `${target} isn't a project made with this tool`)); }
-        if (mark.tool !== TOOL.id || !mark.generated || mark.base === 'ready') stop(say('Só dá para atualizar projetos de Godot ou Pygame feitos com node game.mjs new', 'Only Godot or Pygame projects made with node game.mjs new can be updated'));
-        const presets = mark.generated.filter(f => f.startsWith('build/') && f.endsWith('.gitkeep')).map(f => f.split('/')[1]), made = await generated(recipe, folder, model, mark.base, presets);
+        if (mark.tool !== TOOL.id || !mark.generated) stop(say('Só dá para atualizar projetos feitos com node game.mjs new', 'Only projects made with node game.mjs new can be updated'));
+        if (mark.base === 'ready' && mark.options.web) await bring();
+        const presets = mark.base === 'ready' ? ['windows', 'web'].filter(p => mark.options[p]) : mark.generated.filter(f => f.startsWith('build/') && f.endsWith('.gitkeep')).map(f => f.split('/')[1]), made = await generated(recipe, folder, model, mark.base, presets, mark.options.tests);
         // As plataformas são da pessoa: o Godot guarda lá as escolhas que ela fizer.
         for (const name of Object.keys(made)) if (name === 'export_presets.cfg' || name.startsWith('build/')) delete made[name];
         const old = mark.generated.filter(f => !(f in made) && f !== 'export_presets.cfg' && !f.startsWith('build/') && /^(src|data|assets)\//.test(f) && !f.split('/').includes('..'));
         for (const name of old) rmSync(path.join(target, name), { force: true });
         write(target, { ...made, '.easytp.json': Buffer.from(JSON.stringify({ ...mark, generated: [...new Set([...mark.generated.filter(f => !old.includes(f)), ...Object.keys(made)])] }, null, 2) + '\n') });
-        return console.log(`${target}: ${Object.keys(made).length} ${say('ficheiros escritos', 'files written')}, ${old.length} ${say('apagados', 'deleted')}`);
+        return console.log(`${target}: ${Object.keys(made).length} ${say('ficheiros escritos', 'files written')}, ${old.length} ${say('apagados', 'deleted')}`), mark.base === 'ready' && mark.options.web ? attempt(path.join(target, 'browser', 'index.html')) : undefined;
     }
     stop(say(`Não conheço “${command}”. Há draw, new, try, update, check e help.`, `Unknown “${command}”. There are draw, new, try, update, check and help.`));
 }

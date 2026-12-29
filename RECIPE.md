@@ -3,14 +3,15 @@
 Escreve só o que é diferente do jogo de exemplo num `recipe.json`. O resto (menus, física, sons, opções, comandos, telemóvel) já vem feito.
 
 ```bash
-node game.mjs draw   desenho.jpg recipe.json           # de um desenho ou fotografia: faz a descrição, com o nível já do tamanho certo
+node game.mjs new    desenho.jpg [pasta] --base ready  # de um desenho ou fotografia faz logo o jogo, e experimenta-o
+node game.mjs draw   desenho.jpg recipe.json           # ou só a descrição, para a mudares antes
 node game.mjs check  recipe.json                       # diz o que está mal, e se há sítios onde não se chega
 node game.mjs new    recipe.json [pasta] --base godot  # godot, pygame ou ready (já pronto a jogar)
-node game.mjs try    "pasta/O meu jogo"                # só com ready: abre-o, joga um bocadinho e diz OK ou o erro
+node game.mjs try    "pasta/O meu jogo"                # só com ready: volta a abri-lo, joga um bocadinho e guarda uma imagem
 node game.mjs update recipe.json "pasta/O meu jogo"    # volta a escrever níveis, inimigos e ecrãs, sem tocar no resto do código
 ```
 
-`--for windows,web` escolhe as plataformas: `windows,linux,mac,web,android` em Godot, `windows,linux,mac` em Pygame, e `windows,web` em ready. O `new` cria uma pasta com o nome do jogo. Um projeto de Godot ou Pygame leva o seu próprio `recipe.json`: muda esse, e corre `update` só com ele.
+`--for windows,web` escolhe as plataformas: `windows,linux,mac,web,android` em Godot, `windows,linux,mac` em Pygame, e `windows,web` em ready. O `new` cria uma pasta com o nome do jogo. Um projeto de Godot ou Pygame, ou feito de um desenho, leva o seu próprio `recipe.json`: muda esse, e corre `update` só com ele. Com ready, o `new` e o `update` já abrem o jogo e dizem OK ou o erro.
 
 ## Exemplo
 
@@ -34,7 +35,7 @@ node game.mjs update recipe.json "pasta/O meu jogo"    # volta a escrever nívei
 
 ## Níveis
 
-**Há um desenho ou uma fotografia do nível? Não o abras.** `draw` lê os nomes escritos à mão, põe cada coisa no sítio, e aumenta o salto até se chegar a tudo. Mostra o mapa, e avisa do que não percebeu: `--names "círculo vermelho=inimigo"` diz-lho. Depois é só `new`, e `try` se for para o browser. **Não é preciso escrever testes:** menu, moedas, inimigos, vidas, comandos e botões no telemóvel são testados em cada versão da ferramenta.
+**Há um desenho ou uma fotografia do nível? Não o abras.** `new desenho.jpg` lê os nomes escritos à mão, põe cada coisa no sítio, e aumenta o salto até se chegar a tudo. Mostra o mapa, e avisa do que não percebeu: `--names "círculo vermelho=inimigo"` diz-lho. **Não é preciso escrever testes:** menu, moedas, inimigos, vidas, comandos e botões no telemóvel são testados em cada versão da ferramenta.
 
 Cada letra do `map` é um quadrado de 16 pontos. As linhas curtas enchem-se com vazio, e por cima juntam-se linhas até haver 12.
 
