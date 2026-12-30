@@ -283,7 +283,7 @@ easytp.ready.then(({ lang: wanted, draft, can, gift }) => {
     });
     document.body.append(dialog); dialog.showModal();
   };
-  addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && !/INPUT|TEXTAREA/.test(event.target.tagName) && ["z", "y"].includes(event.key.toLowerCase())) { event.preventDefault(); event.key.toLowerCase() === "y" || event.shiftKey ? redo() : undo(); } });
+  Keys.setup({ undo, redo, blocked: () => !$("game").hidden });
   Runner.setup();
   document.body.classList.add("ready");
   let before = performance.now();

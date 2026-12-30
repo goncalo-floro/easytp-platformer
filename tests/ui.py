@@ -404,9 +404,9 @@ def main(playwright, name):
 
         # Desfazer e refazer
         page.wait_for_timeout(500)
-        press("Desfazer")
+        ui.get_by_role("tab", name="Sons").press("Control+z")
         assert frame.evaluate("M().sounds.jump.id") == ""
-        press("Refazer")
+        ui.get_by_role("tab", name="Sons").press("Control+y")
         assert frame.evaluate("M().sounds.jump.id") == "boing"
         expect(ui.locator("#problem")).to_have_text("")
 
