@@ -109,3 +109,4 @@ dialog .target:has(:checked) { border-color: var(--ink); background: var(--paper
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .4rem; }
 #view3d { cursor: crosshair; image-rendering: auto; } .bar .range { grid-template-columns: auto auto minmax(6rem, 12rem); align-items: center; gap: .5rem; } .bar .range input { grid-column: auto; }
 .floors { display: flex; gap: .2rem; flex-wrap: wrap; } .floors button { margin: 0 !important; transform: none !important; } .floors button[aria-pressed=true] { background: var(--gold); color: #2b2238; }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: 0; }

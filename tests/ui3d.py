@@ -114,6 +114,7 @@ def main(playwright, name):
         # ---------- até ao horizonte ----------
         page.locator(".side").get_by_role("button", name="Deserto").first.click()
         shown().get_by_label("O que há à volta").select_option(label="Nuvens")
+        page.evaluate("() => { const g = document.createElement('canvas').getContext('2d'); for (const around of [0, 1, 2]) for (const above of [false, true]) Paint3D.sky(g, 90, 50, { ...M().worlds[0], around }, above); }")  # mar, nuvens e terra, de lado e de cima
         assert page.evaluate("M().worlds.map(w => w.around).join()") == "0,1,1"
         shot("mundo")
 

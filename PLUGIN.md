@@ -29,3 +29,7 @@ To move something, change the letters of the `map` in the project's `recipe.json
 Change the `recipe.json` that is in the project, or the one you wrote, and run `TOOL update recipe.json FOLDER`. Read the help first if you haven't. Write code only for what the file can't describe, and only in Godot or Pygame projects.
 
 People who prefer the mouse have a visual editor: the README at https://github.com/goncalo-floro/easytp-platformer links to it.
+
+## To show it to people
+
+For covers, a video, a GIF, or the texts for itch.io and GitHub, don't take pictures or write them yourself. If the Showcase plugin is installed, run its command with this project's folder, `make FOLDER`: it recognizes the project, plays the levels and makes everything. It needs the `ready` base.

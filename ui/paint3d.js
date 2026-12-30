@@ -61,7 +61,7 @@ globalThis.Paint3D = (() => {
     g.fillStyle = mix(world.hills, world.skyLow, .5); for (const [x, wide, tall] of world.around ? [[0, .3, .2], [.35, .36, .14], [.72, .3, .22], [1, .3, .16]] : [[.12, .16, .09], [.8, .22, .12]]) { g.beginPath(); g.ellipse(w * x, line, w * wide, h * tall, 0, Math.PI, 0); g.fill(); }
     const ground = g.createLinearGradient(0, line, 0, h); ground.addColorStop(0, world.skyLow); ground.addColorStop(.5, low); g.fillStyle = ground; g.fillRect(0, line, w, h - line);
   }
-  const mix = (a, b, k) => { const n = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), x = n(a), y = n(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(" ")})`; };
+  const mix = (a, b, k) => { const n = c => c[0] === "#" ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).map(Number), x = n(a), y = n(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(" ")})`; };
   /** Um nível inteiro: floors são os andares, de baixo para cima, cada um { tiles, thick }. things: [{ thing, x, y, z, w, d, turn, alpha }].
    * picks recebe os topos do andar active, para se saber onde está o rato. Os andares por cima dele ficam transparentes. plane é a altura em que se pinta no vazio. */
   function level(g, v, floors, world, things, { picks, grid = true, time = 0, active = 0, plane = 0 } = {}) {

@@ -145,8 +145,9 @@ function askTarget() {
     const dialog = el("dialog", {}, el("form", { method: "dialog" }, el("h2", {}, L("Exportar", "Export")),
       el("fieldset", {}, el("legend", {}, L("O que queres levar?", "What do you want to take?")), ...list.map(([id, title, text]) => el("label", { className: "target" }, el("input", { type: "radio", name: "base", value: id, checked: id === chosen.base, onchange: () => { chosen.base = id; draw(); } }), el("b", {}, title), el("span", {}, text)))),
       el("fieldset", {}, el("legend", {}, L("Para onde? Podes escolher várias.", "For what? You can choose several.")), platforms, hint, tests),
+      App.can.includes("pass") && el("p", { className: "next" }, el("button", { value: "showcase", id: "to-showcase" }, L("Fazer capas e vídeo", "Make covers and a video")), el("span", {}, L("Leva imagens dos níveis para a Montra.", "Takes pictures of the levels to Showcase."))),
       el("div", { className: "bar" }, go, el("button", { value: "", formNoValidate: true }, L("Cancelar", "Cancel")))));
-    dialog.addEventListener("close", () => { dialog.remove(); if (dialog.returnValue) askTarget.last = { ...chosen }; resolve(dialog.returnValue ? chosen : null); });
+    dialog.addEventListener("close", () => { dialog.remove(); if (dialog.returnValue === "showcase") { resolve(null); return toShowcase(); } if (dialog.returnValue) askTarget.last = { ...chosen }; resolve(dialog.returnValue ? chosen : null); });
     draw(); document.body.append(dialog); dialog.showModal();
   });
 }
@@ -235,7 +236,8 @@ function go(tab) {
   if (go.ready) Tutorial.visit();
 }
 
-easytp.ready.then(({ lang: wanted, draft }) => {
+easytp.ready.then(({ lang: wanted, draft, can, gift }) => {
+  App.can = can ?? [];
   lang = ["pt", ...LANGS].includes(wanted) ? wanted : "en"; document.documentElement.lang = lang === "pt" ? "pt-PT" : lang;
   $("kinds").setAttribute("aria-label", L("Tipo de jogo", "Kind of game"));
   $("kinds").replaceChildren(...["2d", "3d"].map(kind => button(kind.toUpperCase(), () => switchKind(kind), "", { value: kind })));
@@ -248,7 +250,12 @@ easytp.ready.then(({ lang: wanted, draft }) => {
     saved = fresh ? null : up(old); if (saved) { seen = saved.seen; delete saved.seen; }
     try { App.other = up(other) || null; } catch { /* um projeto estragado não estraga o outro */ } } catch { /* um rascunho estragado não impede de começar */ }
   open(saved || freshModel(fresh === "3d"));
-  if (!saved && !fresh) askKind(true).then(kind => { if (kind === "3d") open(freshModel(true)); easytp.save(JSON.stringify({ fresh: kind ?? "2d" })); if (go.ready) Tutorial.visit(); });
+  const drawn = gift?.from === "scribble" && gift.work?.elements;
+  if (drawn) { // um desenho que já vem lido do Rabisco: passa a um nível do jogo em 2D
+    if (is3d()) { const other = App.other ?? freshModel(false); App.other = M(); open(other); }
+    const first = !saved, url = new URL(easytp.url(gift.files["drawing.png"]), document.baseURI).href;
+    Sketch.open(M().levels[0], l => { if (first) { if (/^\d+$/.test(l.title)) l.title = "1"; M().levels = [l]; } else M().levels.push(l); go("levels"); App.tabs.levels.state.index = M().levels.length - 1; touch(); App.refresh(); }, { url, result: gift.work });
+  } else if (!saved && !fresh) askKind(true).then(kind => { if (kind === "3d") open(freshModel(true)); easytp.save(JSON.stringify({ fresh: kind ?? "2d" })); if (go.ready) Tutorial.visit(); });
   let looking = Boolean(saved);
   if (saved) findFiles().finally(() => { looking = false; });
   go.ready = true;

@@ -38,10 +38,11 @@ const Sketch = (() => {
   }
   const PENCILS = ["#d8412f", "#1f77b4", "#2f8f4e", "#b8640a", "#7d4fb5", "#c43d84", "#14808a", "#6b6f12"];
   /** Pede uma imagem e mostra o que percebeu dela. done recebe o nível. */
-  async function open(before, done) {
-    const [file] = await easytp.pick([".png", ".jpg", ".jpeg", ".webp"]); if (!file) return;
-    notice(L("A olhar para o desenho...", "Looking at the drawing..."), 20000); await new Promise(r => setTimeout(r, 60)); const url = new URL(easytp.url(file.file), document.baseURI).href; let result;
-    try { await load(); result = await see(url); } catch { return notice(L("Não consegui abrir esta imagem. Usa PNG, JPG ou WebP.", "I couldn't open this picture. Use PNG, JPG or WebP.")); }
+  /** given é um desenho já lido no Rabisco: { url, result }. */
+  async function open(before, done, given) {
+    const [file] = given ? [{}] : await easytp.pick([".png", ".jpg", ".jpeg", ".webp"]); if (!file) return;
+    notice(L("A olhar para o desenho...", "Looking at the drawing..."), 20000); await new Promise(r => setTimeout(r, 60)); const url = given?.url ?? new URL(easytp.url(file.file), document.baseURI).href; let result;
+    try { await load(); result = given ? { ...given.result, url } : await see(url); } catch { return notice(L("Não consegui abrir esta imagem. Usa PNG, JPG ou WebP.", "I couldn't open this picture. Use PNG, JPG or WebP.")); }
     notice(""); if (!result.elements.length) return notice(L("Não encontrei nada neste desenho. Experimenta uma imagem com mais luz, ou com traços mais fortes.", "I found nothing in this drawing. Try a picture with more light, or stronger lines."), 9000);
     const can = choices(), names = [...new Set(result.elements.map(e => Reader.nameOf(e, saying)))], what = Object.fromEntries(names.map(n => [n, guess(n, can)])), S = { cols: squares(result) }, pencil = n => PENCILS[names.indexOf(n) % PENCILS.length];
     const svg = (tag, props) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) n.setAttribute(k, v); return n; }, picture = svg("svg", { viewBox: `0 0 ${result.width} ${result.height}`, role: "img", "aria-label": L("O desenho", "The drawing") }); picture.append(svg("image", { href: result.url, width: result.width, height: result.height }));
