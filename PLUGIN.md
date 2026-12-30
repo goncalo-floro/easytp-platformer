@@ -32,4 +32,4 @@ People who prefer the mouse have a visual editor: the README at https://github.c
 
 ## To show it to people
 
-For covers, a video, a GIF, or the texts for itch.io and GitHub, don't take pictures or write them yourself. If the Showcase plugin is installed, run its command with this project's folder, `make FOLDER`: it recognizes the project, plays the levels and makes everything. It needs the `ready` base.
+Don't take pictures, film, or make the website yourself. The Showcase plugin does everything with one command, `all recipe.json texts.json`: it makes this game, photographs the levels, makes the covers and the video, makes a website with the game inside it, and runs all the tests. Read that plugin's skill before `TOOL new`, because it replaces it. It needs the `ready` base.
