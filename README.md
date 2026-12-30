@@ -15,12 +15,13 @@ Fazes tudo numa interface e experimentas logo ali, com o jogo a sério. No fim f
 ## Usar
 
 ```bash
-easytp install goncalo-floro/easytp-platformer
+easytp install platformer
 easytp platformer                          # abre a interface
 easytp platformer new "O meu jogo"         # cria logo o jogo de exemplo, em Godot
+easytp help platformer                # os comandos todos
 ```
 
-Também dá na app, em **Ferramentas**, ou [no browser](https://goncalo-floro.github.io/easytp-platformer/), sem instalar nada. `easytp platformer help` mostra todas as opções.
+Também dá na app, em **Ferramentas**, ou [no browser](https://goncalo-floro.github.io/easytp-platformer/), sem instalar nada. `easytp help platformer` mostra todas as opções.
 
 ## 2D ou 3D
 
@@ -54,7 +55,7 @@ Para o mostrares, o Exportar também leva imagens para a [Montra](https://github
 Em vez de escrever o jogo todo, descreves o que é diferente num ficheiro pequeno, e a ferramenta faz o resto:
 
 ```bash
-npx -y github:goncalo-floro/easytp-platformer help                              # o guia da descrição
+npx -y github:goncalo-floro/easytp-platformer help guide                          # o guia da descrição
 npx -y github:goncalo-floro/easytp-platformer new recipe.json --base godot      # ou pygame, ou ready
 ```
 

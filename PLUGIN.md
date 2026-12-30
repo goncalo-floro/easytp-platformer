@@ -18,7 +18,7 @@ To move something, change the letters of the `map` in the project's `recipe.json
 
 ## From an idea
 
-1. `TOOL help` prints the format of the file. Read it once.
+1. `TOOL help guide` prints the format of the file. Read it once.
 2. Write a `recipe.json` with only what differs from the example.
 3. `TOOL check recipe.json` lists every mistake with where it is. Look at the warnings too: they usually point to a real problem. In 3D, when it says that every coin, checkpoint and exit can be reached, that is settled: a robot has played hundreds of those jumps. `new` and `update` then run the game and print their own `OK`. With that the game works, so don't play it, script it or take pictures of it, unless the person asks.
 4. `TOOL new recipe.json FOLDER --base ready` makes the game, ready to play in a browser, and tries it. The game goes in a new folder inside FOLDER, with the game's name. The other bases are `godot` and `pygame`: with Godot installed (`GODOT` can say where), a `godot` project is also opened and every level run. If the person didn't choose, use `ready` and say so.
@@ -26,7 +26,7 @@ To move something, change the letters of the `map` in the project's `recipe.json
 
 ## Changing it later
 
-Change the `recipe.json` that is in the project, or the one you wrote, and run `TOOL update recipe.json FOLDER`. Read the help first if you haven't. Write code only for what the file can't describe, and only in Godot or Pygame projects.
+Change the `recipe.json` that is in the project, or the one you wrote, and run `TOOL update recipe.json FOLDER`. Read `TOOL help guide` first if you haven't. Write code only for what the file can't describe, and only in Godot or Pygame projects.
 
 People who prefer the mouse have a visual editor: the README at https://github.com/goncalo-floro/easytp-platformer links to it.
 

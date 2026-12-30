@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { parseArgs } from 'node:util';
+import { start } from './cli/help.mjs';
 import { icon, readPng, readWav } from './cli/media.mjs';
 import { engine } from './cli/engine.mjs';
 import { read } from './cli/recipe.mjs';
@@ -17,7 +17,7 @@ import './ui/engine.js';
 
 let from; // onde está cada ficheiro do motor do browser
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), TOOL = JSON.parse(readFileSync(path.join(ROOT, 'tool.json'), 'utf8'));
-const portuguese = /^pt/i.test(process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale), say = (pt, en) => portuguese ? pt : en;
+const portuguese = /^pt/i.test(process.env.EASY_TEMPLATES_LANG || process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale), say = (pt, en) => portuguese ? pt : en;
 const stop = text => { console.error(text); process.exit(1); };
 const hero = name => ({ ...Model.BUILTIN.player, file: path.join(ROOT, 'extras', 'hero', name, 'assets', 'sprites', 'player.png') });
 const png = asset => { try { return readPng(readFileSync(asset.file)); } catch { return stop(`${asset.from ?? asset.name}: ${say('para isto a imagem tem de ser PNG. As outras só dão na interface.', 'the image must be PNG for this. Others only work in the interface.')}`); } };
@@ -127,8 +127,7 @@ async function bring() {
 const folderName = name => String(name).replace(/[<>:"/\\|?*\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1 1').slice(0, 80).trim();
 
 async function main() {
-    let { values, positionals: [command = 'help', file, where] } = parseArgs({ allowPositionals: true, options: { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
-    if (values.help || command === 'help') return console.log(readFileSync(path.join(ROOT, /^3d$/i.test(file ?? '') ? 'RECIPE3D.md' : 'RECIPE.md'), 'utf8'));
+    let { values, positionals: [command = 'help', file, where] } = start(ROOT, { '': ['RECIPE.md', 'FORMAT.md'], '3d': ['RECIPE3D.md', 'RECIPE3D.md'] }, { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' } });
     if (command === 'draw') return sketch(file, where ?? 'recipe.json', values);
     if (command === 'check') { const { model } = load(file); return console.log(`OK: ${model.levels.length} ${say('níveis', 'levels')}${model.kind === '3d' && model.levels.every(l => !Model3D.missed(model, l).length) ? say('. Chega-se a todas as moedas, pontos de controlo e saídas', '. Every coin, checkpoint and exit can be reached') : ''}`); }
     if (command === 'new') {
@@ -172,6 +171,5 @@ async function main() {
         write(target, { ...made, '.easytp.json': Buffer.from(JSON.stringify({ ...mark, generated: [...new Set([...mark.generated.filter(f => !old.includes(f)), ...Object.keys(made)])] }, null, 2) + '\n') });
         return console.log(`${target}: ${Object.keys(made).length} ${say('ficheiros escritos', 'files written')}, ${old.length} ${say('apagados', 'deleted')}`), mark.base === 'ready' && mark.options.web ? attempt(path.join(target, 'browser', 'index.html')) : /^godot/.test(mark.base) ? runGodot(target) : undefined;
     }
-    stop(say(`Não conheço “${command}”. Há draw, new, try, update, check e help.`, `Unknown “${command}”. There are draw, new, try, update, check and help.`));
 }
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

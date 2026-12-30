@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory() as temp:
     with open(os.path.join(ready, "browser", "web-tests", "tests.json"), encoding="utf-8") as file:
         assert json.load(file)["tests"]
     assert "ready, godot3d" in game("new", os.path.join(temp, "recipe.json"), temp, "--base", "pygame", "--name", "x", ok=False)
-    assert "seen from above" in game("help", "3d") and "seen from above" not in game("help")
+    assert "seen from above" in game("help", "3d") and "seen from above" not in game("help", "guide")
 
     # Cada erro diz onde está
     level = example["levels"][0]

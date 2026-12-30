@@ -5,7 +5,7 @@
     "pt": "Platformer",
     "en": "Platformer"
   },
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": {
     "pt": "Faz o teu jogo de plataformas em 2D ou em 3D, e exporta-o para Godot ou Pygame, ou já pronto a jogar no browser e no telemóvel.",
     "en": "Make your own platform game in 2D or 3D, and export it to Godot or Pygame, or ready to play in browsers and on phones."
@@ -143,5 +143,19 @@
         "en": "With tests that run by themselves on GitHub (only when ready to play)"
       }
     }
+  },
+  "can": [
+    {"pt": "Jogos de plataformas em 2D ou em 3D", "en": "Platform games in 2D or 3D"},
+    {"pt": "Inimigos, chefes, power-ups, pontos de controlo e vários mundos", "en": "Enemies, bosses, power-ups, checkpoints and several worlds"},
+    {"pt": "Fazer um nível a partir de um desenho em papel", "en": "Make a level from a drawing on paper"},
+    {"pt": "Confirmar sozinho que se chega às moedas e à saída", "en": "Check by itself that coins and exits can be reached"},
+    {"pt": "Sai para browser, telemóvel, Windows, Godot e Pygame", "en": "Exports to browsers, phones, Windows, Godot and Pygame"}
+  ],
+  "commands": {
+    "new": {"use": {"pt": "JOGO.json|DESENHO.jpg [PASTA]", "en": "GAME.json|DRAWING.jpg [FOLDER]"}, "about": {"pt": "Fazer o jogo", "en": "Make the game"}, "first": true, "more": {"pt": "Cria uma pasta com o nome do jogo. Com ready, abre-o e experimenta-o logo.", "en": "Creates a folder with the game's name. With ready, it opens and tries it straight away."}, "options": {"--base": {"arg": "ready|godot|pygame", "about": {"pt": "ready já sai pronto a jogar. Os outros são projetos para programar. O normal é godot", "en": "ready comes out ready to play. The others are projects to program. The default is godot"}}, "--for": {"arg": "windows,web", "about": {"pt": "As plataformas. Em Godot há também linux, mac e android", "en": "The platforms. Godot also has linux, mac and android"}}, "--name": {"arg": {"pt": "NOME", "en": "NAME"}, "about": {"pt": "Outro nome para o projeto", "en": "Another name for the project"}}, "--names": {"arg": "\"X=Y\"", "about": {"pt": "Quando o desenho não foi bem lido: a coisa X é Y", "en": "When the drawing was misread: thing X is Y"}}, "--no-tests": {"about": {"pt": "Sem os testes que cada projeto leva", "en": "Without the tests that come with each project"}}}, "examples": ["new recipe.json --base ready", {"pt": "new desenho.jpg --base ready", "en": "new drawing.jpg --base ready"}, "new recipe.json --base godot --for windows,android"]},
+    "check": {"use": {"pt": "JOGO.json", "en": "GAME.json"}, "about": {"pt": "Dizer o que está mal, e se há sítios onde não se chega", "en": "Say what is wrong, and which places can't be reached"}, "first": true, "examples": ["check recipe.json"]},
+    "update": {"use": {"pt": "JOGO.json PASTA", "en": "GAME.json FOLDER"}, "about": {"pt": "Levar para o jogo o que mudaste na descrição", "en": "Bring your changes in the description into the game"}, "more": {"pt": "Volta a escrever níveis, inimigos e ecrãs, sem tocar no resto do código.", "en": "Rewrites levels, enemies and screens, without touching the rest of the code."}, "examples": [{"pt": "update recipe.json \"O meu jogo\"", "en": "update recipe.json \"My game\""}]},
+    "try": {"use": {"pt": "PASTA", "en": "FOLDER"}, "about": {"pt": "Abrir um jogo, jogar um bocadinho e guardar uma imagem", "en": "Open a game, play a little and save a picture"}, "more": {"pt": "Só com jogos feitos com --base ready.", "en": "Only for games made with --base ready."}, "examples": [{"pt": "try \"O meu jogo\"", "en": "try \"My game\""}]},
+    "draw": {"use": {"pt": "DESENHO.jpg [JOGO.json]", "en": "DRAWING.jpg [GAME.json]"}, "about": {"pt": "Só a descrição de um desenho, para a mudares antes", "en": "Only the description of a drawing, to change it first"}, "options": {"--names": {"arg": "\"X=Y\"", "about": {"pt": "Quando o desenho não foi bem lido: a coisa X é Y", "en": "When the drawing was misread: thing X is Y"}}, "--cols": {"arg": "40", "about": {"pt": "Quantos quadrados de largura tem o nível", "en": "How many squares wide the level is"}}}, "examples": [{"pt": "draw desenho.jpg recipe.json", "en": "draw drawing.jpg recipe.json"}]}
   }
 }

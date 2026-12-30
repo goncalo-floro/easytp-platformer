@@ -1,6 +1,6 @@
 # The short file that describes a 3D platform game
 
-A 3D game is a separate kind of game: you walk in every direction and the camera follows behind. Start the file with `"kind": "3d"`. The 2D format is in `help`, and neither turns into the other.
+A 3D game is a separate kind of game: you walk in every direction and the camera follows behind. Start the file with `"kind": "3d"`. The 2D format is in `help guide`, and neither turns into the other.
 
 Write only what differs from the example game. Menus, camera, physics, options, controls, touch joystick and sounds already exist. `{ "kind": "3d" }` is a complete game with three levels.
 
