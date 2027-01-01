@@ -236,6 +236,7 @@ globalThis.SITE = true; // só o site traz os programas de Windows: a versão qu
       try { select.value ? localStorage.setItem("lang", select.value) : localStorage.removeItem("lang"); } catch { /* só não fica lembrada */ }
       settle();
       if (App.past.length) await write("draft", draftOf()).catch(() => {}); // o que se mudou há menos de um segundo
+      await new Promise(done => setTimeout(done, 60)); await saved; // e a escolha entre 2D e 3D, acabada de fazer
       location.reload();
     });
     document.querySelector("header .actions").prepend(select);
