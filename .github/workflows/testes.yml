@@ -46,6 +46,9 @@ jobs:
       - run: python tests/run.py
       - run: python tests/recipe.py
       - run: python -m pip install -q playwright && python tests/recipe3d.py
+      - name: O jogador automático, que o vídeo mostra, joga tudo até ao fim
+        if: matrix.godot == '4.4.1'
+        run: python tests/film.py
       - name: O jogo de exemplo é o da interface
         run: node making/build.mjs && git diff --exit-code extras bases common@godot3d
       - name: Os textos estão em todas as línguas

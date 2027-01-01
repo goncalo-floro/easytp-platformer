@@ -55,12 +55,12 @@ globalThis.Engine2D = (() => {
     if (stereo) for (let i = 0; i < left.length; i++) { pcm[i * 2] = level(left[i]); pcm[i * 2 + 1] = level(right[i]); } else for (let i = 0; i < left.length; i++) pcm[i] = level(left[i]);
     return `[gd_resource type="AudioStreamWAV" format=4]\n\n[resource]\ndata = PackedByteArray("${base64(new Uint8Array(pcm.buffer))}")\nformat = 1\nmix_rate = ${buffer.sampleRate}\nstereo = ${stereo}\n`;
   }
-  async function pack(model) {
+  async function pack(model, more = {}) {
     const files = (model.kind === "3d" ? Godot3D : Godot).build(model, { preview: true }), used = Object.values(files).join("\n");
     const list = [...Object.values(model.assets), ...(model.hero === "sprout" ? [] : [Assets.hero(model.hero)])];
     for (const asset of list) if (used.includes(`${asset.path}.tres`)) files[`${asset.path}.tres`] = await (asset.kind === "image" ? texture(asset, model.smooth) : audio(asset));
     for (const asset of Object.values(model.assets)) if (asset.kind === "model") files[asset.path] = await Assets.bytes(asset); // o jogo lê os .glb tal como são
-    return zip(files);
+    return zip({ ...files, ...more });
   }
   const packOf = model => model.kind === "3d" ? "godot3d.pck" : "godot.pck";
 
@@ -110,7 +110,7 @@ globalThis.Engine2D = (() => {
   async function web(model, read = async name => { const r = await fetch(`engine/${name}`); if (!r.ok) throw new Error(r.status); return r; }) {
     const squeeze = async data => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
     const bytes = async name => (await read(name)).arrayBuffer();
-    const files = { "godot.wasm": new Uint8Array(await bytes("godot.wasm.gz")), "godot.pck": await squeeze(await bytes(packOf(model))), "game.zip": await squeeze(await pack(model)) };
+    const files = { "godot.wasm": new Uint8Array(await bytes("godot.wasm.gz")), "godot.pck": await squeeze(await bytes(packOf(model))), "game.zip": await squeeze(await pack(model, { "film.json": JSON.stringify(Film.plan(model)) })) };
     for (const name of ["godot.audio.worklet.js", "godot.audio.position.worklet.js"]) files[name] = await squeeze(await bytes(name));
     return new Blob([await (await read("godot.js")).text(), "\nconst FILES = {\n", ...Object.entries(files).flatMap(([name, data]) => [JSON.stringify(name), ': "', base64(data), '",\n']), "};\n"], { type: "text/javascript" });
   }

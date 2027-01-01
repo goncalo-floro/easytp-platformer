@@ -13,6 +13,7 @@ import './ui/godot.js';
 import './ui/godot3d.js';
 import './ui/pygame.js';
 import './ui/targets.js';
+import './ui/film.js';
 import './ui/engine.js';
 
 let from; // onde está cada ficheiro do motor do browser
@@ -126,6 +127,12 @@ async function bring() {
 // "Fase 2: O Regresso?" continua a ser o nome, mas a pasta não pode ter esses sinais
 const folderName = name => String(name).replace(/[<>:"/\\|?*\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1 1').slice(0, 80).trim();
 
+/** Num jogo já pronto, a descrição também fica lá, para o mudar e para a Montra saber que níveis tem. */
+function described(recipe, folder, model, target) {
+    const used = Object.values(model.assets).map(a => a.file).filter(Boolean), moved = v => typeof v === 'string' ? used.includes(path.resolve(folder, v)) ? path.relative(target, path.resolve(folder, v)).split(path.sep).join('/') : v : Array.isArray(v) ? v.map(moved) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, moved(x)])) : v;
+    return Buffer.from(JSON.stringify(moved(recipe), null, 2) + '\n');
+}
+
 async function main() {
     let { values, positionals: [command = 'help', file, where] } = start(ROOT, { '': ['RECIPE.md', 'FORMAT.md'], '3d': ['RECIPE3D.md', 'RECIPE3D.md'] }, { base: { type: 'string' }, for: { type: 'string' }, name: { type: 'string' }, names: { type: 'string', multiple: true }, cols: { type: 'string' }, 'no-tests': { type: 'boolean' } });
     if (command === 'draw') return sketch(file, where ?? 'recipe.json', values);
@@ -145,7 +152,7 @@ async function main() {
         if (base === 'ready' && platforms.includes('windows') && !onWindows) stop(say('Esta cópia não traz o programa de Windows. Descarrega o repositório com git clone.', 'This copy doesn\'t include the Windows program. Get the repository with git clone.'));
         const tests = base === 'ready' && platforms.includes('web') && !values['no-tests'], files = skeleton(base, { tests, hero: model.hero, language: model.language === 'pt' ? 'pt' : 'en', example: false, [program]: onWindows, web: base === 'ready' && platforms.includes('web') }, name, recipe.description ?? ''), made = await generated(recipe, folder, model, base, platforms, tests);
         keep(files, made);
-        if (base === 'ready' && drawn) files['recipe.json'] = readFileSync(file);
+        if (base === 'ready') made['recipe.json'] = described(recipe, folder, model, target);
         write(target, { ...files, ...made });
         console.log(target);
         if (drawn) rmSync(path.dirname(file), { recursive: true, force: true });
@@ -164,6 +171,7 @@ async function main() {
         if (mark.tool !== TOOL.id || !mark.generated) stop(say('Só dá para atualizar projetos feitos com node game.mjs new', 'Only projects made with node game.mjs new can be updated'));
         if (mark.base === 'ready' && mark.options.web) await bring();
         const presets = mark.base === 'ready' ? ['windows', 'web'].filter(p => mark.options[p] || mark.options[`${p}3d`]) : mark.generated.filter(f => f.startsWith('build/') && f.endsWith('.gitkeep')).map(f => f.split('/')[1]), made = await generated(recipe, folder, model, mark.base, presets, mark.options.tests);
+        if (mark.base === 'ready') made['recipe.json'] = described(recipe, folder, model, target);
         // As plataformas são da pessoa: o Godot guarda lá as escolhas que ela fizer.
         for (const name of Object.keys(made)) if (name === 'export_presets.cfg' || name.startsWith('build/')) delete made[name];
         const old = mark.generated.filter(f => !(f in made) && f !== 'export_presets.cfg' && !f.startsWith('build/') && /^(src|data|assets)\//.test(f) && !f.split('/').includes('..'));

@@ -1,4 +1,4 @@
-"""Exporta o jogo para a web, para se experimentar dentro da interface. Uso: GODOT=caminho python making/engine.py [3d]
+"""Exporta o jogo para a web, para se experimentar dentro da interface. Uso: GODOT=caminho python making/engine.py [packs | 3d]
 
 Precisa do Easy Templates e dos export templates web (nothreads) da mesma versão do Godot.
 """
@@ -39,6 +39,7 @@ def prepare(base, temp):
     """O projeto de exemplo, pronto a que o jogo da pessoa fique por cima dele."""
     project = tools.create(ROOT, tools.read(ROOT), temp, "Platformer", base=base)["path"]
     shutil.copy(os.path.join(ROOT, "making", "preview.gd"), project)
+    shutil.copy(os.path.join(ROOT, "making", "film3d.gd" if base == "godot3d" else "film.gd"), os.path.join(project, "film.gd"))
     path = os.path.join(project, "project.godot")
     with open(path, encoding="utf-8") as file:
         text = file.read()
@@ -57,17 +58,23 @@ def prepare(base, temp):
     return project
 
 
-def pack3d():
-    """O jogo em 3D corre no mesmo motor: só muda o godot3d.pck."""
+def pack(kind=""):
+    """Só os ficheiros do jogo de exemplo, sem o motor: kind é "" ou "3d", e os dois correm no mesmo motor."""
     with tempfile.TemporaryDirectory() as temp:
-        project = prepare("godot3d", temp)
-        result = subprocess.run([GODOT, "--headless", "--path", project, "--export-pack", "Web", "out/godot3d.pck"], capture_output=True, text=True)
-        made = os.path.join(project, "out", "godot3d.pck")
+        name = f"godot{kind}.pck"
+        project = prepare("godot" + kind, temp)
+        result = subprocess.run([GODOT, "--headless", "--path", project, "--export-pack", "Web", "out/" + name], capture_output=True, text=True)
+        made = os.path.join(project, "out", name)
         if not os.path.exists(made):
             raise SystemExit(result.stdout + result.stderr)
         shutil.copy(made, OUT)
-        shutil.copy(made, os.path.join(ROOT, "extras", "windows3d@ready", "windows", "{{nome}}.pck"))
-        subprocess.run(["node", os.path.join(ROOT, "making", "build.mjs"), "--engine"], check=True)  # fica escrito de que versão foi feito
+        shutil.copy(made, os.path.join(ROOT, "extras", f"windows{kind}@ready", "windows", "{{nome}}.pck"))
+
+
+def packs(*kinds):
+    for kind in kinds:
+        pack(kind)
+    subprocess.run(["node", os.path.join(ROOT, "making", "build.mjs"), "--engine"], check=True)  # fica escrito de que versão foi feito
 
 
 def main():
@@ -85,7 +92,7 @@ def main():
         # Comprimido, porque são 40 MB. A interface descomprime-o.
         with open(os.path.join(project, "out", "godot.wasm"), "rb") as file, open(os.path.join(OUT, "godot.wasm.gz"), "wb") as out:
             out.write(gzip.compress(file.read(), 9, mtime=0))
-    pack3d()
+    packs("3d")
     hashes()
 
 
@@ -99,8 +106,11 @@ def hashes():
 
 
 if __name__ == "__main__":
-    if "3d" in sys.argv:  # só o jogo em 3D, que não precisa dos export templates
-        pack3d()
+    if "3d" in sys.argv:
+        packs("3d")
+        hashes()
+    elif "packs" in sys.argv:  # só os jogos, que não precisam dos export templates. O motor fica como está
+        packs("", "3d")
         hashes()
     else:
         main()

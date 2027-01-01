@@ -16,6 +16,8 @@ func _init() -> void:
 func _ready() -> void:
 	get_window().title = ProjectSettings.get_setting("application/config/name")
 	for argument in OS.get_cmdline_user_args():
+		if argument == "--film":
+			add_child((load("res://film.gd") as GDScript).new())
 		if argument.begins_with("--level="):
 			await get_tree().process_frame
 			Game.go_to_level(argument.get_slice("=", 1).to_int())

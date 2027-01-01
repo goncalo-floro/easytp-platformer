@@ -106,7 +106,7 @@ export GODOT=caminho/do/godot
 node making/lang.mjs        # confirma que ui/lang.js tem todos os textos
 node making/build.mjs       # depois de mexer em ui/model.js, ui/godot.js ou ui/pygame.js
 node making/site.mjs pronto # monta o site numa pasta
-python making/engine.py     # depois de mexer em bases/godot; com 3d no fim, só o do 3D
+python making/engine.py     # depois de mexer em bases/godot; com packs no fim, só os jogos, sem o motor
 python tests/run.py         # precisa do pygame-ce
 python tests/recipe.py      # jogos feitos a partir de uma descrição
 python tests/ui.py          # precisa do Playwright e do Pillow
@@ -114,6 +114,6 @@ python tests/ui.py          # precisa do Playwright e do Pillow
 
 **Lançar uma versão:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v0.7.0`. O site e as atualizações usam sempre a última release, nunca o que está só na `main`.
 
-O `engine.py` precisa dos *export templates* web do Godot 4.4.1.
+Sem `packs`, o `engine.py` precisa dos *export templates* web do Godot 4.4.1.
 
 </details>

@@ -158,7 +158,7 @@ def main():
         assert recipe["language"] == "pt" and os.path.isfile(os.path.join(whole, "browser", "web-tests", "run.mjs"))
         with open(os.path.join(whole, "browser", "game.data.js"), "rb") as file:
             before = file.read()
-        assert "3 ficheiros escritos" in game("update", save(own, {**recipe, "player": {"health": 5}}), whole)
+        assert "4 ficheiros escritos" in game("update", save(own, {**recipe, "player": {"health": 5}}), whole)
         with open(os.path.join(whole, "browser", "game.data.js"), "rb") as file:
             assert file.read() != before
         # O motor não pode trazer níveis do exemplo: a saída do último nível da pessoa ia lá parar
