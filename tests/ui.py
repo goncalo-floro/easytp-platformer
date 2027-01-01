@@ -81,8 +81,13 @@ def tutorial(playwright, name, address, find=lambda page: page):
     while box.count() and steps < 20:  # todos os passos, um a um, com o balão sempre dentro do ecrã e sem tapar o que mostra
         steps += 1
         page.wait_for_timeout(600)
-        assert ui.locator("dialog.tutorial").evaluate("""d => { const c = d.querySelector(".card").getBoundingClientRect(), h = d.querySelector(".hold").getBoundingClientRect(), o = d.querySelector(".hole").getBoundingClientRect();
-          return c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= h.top && o.width > 20 && o.height > 20 && (!d.querySelector(".card").dataset.side || c.right <= o.left || c.left >= o.right || c.bottom <= o.top || c.top >= o.bottom); }"""), title.inner_text()
+        fits = lambda: ui.locator("dialog.tutorial").evaluate("""d => { const c = d.querySelector(".card").getBoundingClientRect(), h = d.querySelector(".hold").getBoundingClientRect(), o = d.querySelector(".hole").getBoundingClientRect();
+          return c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= h.top && o.width > 20 && o.height > 20 && (!d.querySelector(".card").dataset.side || c.right <= o.left || c.left >= o.right || c.bottom <= o.top || c.top >= o.bottom); }""")
+        for _ in range(16):  # num computador lento, o balão ainda vai a caminho
+            if fits():
+                break
+            page.wait_for_timeout(250)
+        assert fits(), title.inner_text()
         ui.locator("dialog.tutorial .card").click()
         page.wait_for_timeout(600)
     assert steps == 9, steps
